@@ -54,4 +54,4 @@ spec:
     name: flux-system
     namespace: flux-system
   targetNamespace: cert-manager
-  wait: true
+  wait: false
