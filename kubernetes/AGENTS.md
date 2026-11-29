@@ -59,6 +59,9 @@ A Flux Kustomization lists in `dependsOn` what its application needs:
 | PostgreSQL              | `cloudnative-pg-cluster` in `database`                          |
 | Dragonfly               | `dragonfly-cluster` in `database`                               |
 
+A `healthCheckExprs` entry takes effect only for the objects in `healthChecks`, or for every object
+with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/cert-manager/ks.yaml`.
+
 ## Persistent Data
 
 - Persistent data uses the `volsync` component, as in
