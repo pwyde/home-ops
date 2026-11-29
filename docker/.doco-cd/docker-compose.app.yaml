@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/refs/heads/main/schema/compose-spec.json
 # Main Doco-CD instance. It is deployed by doco-cd-updater through
 # .doco-cd.updater.yaml; the TrueNAS SCALE UI runs the updater instance.
 
@@ -14,9 +15,9 @@ networks:
     name: internal
     driver: bridge
     ipam:
-     config:
-       - subnet: 172.16.2.0/24
-         gateway: 172.16.2.1
+      config:
+        - subnet: 172.16.2.0/24
+          gateway: 172.16.2.1
 
 services:
   doco-cd:
