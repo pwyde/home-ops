@@ -14,15 +14,76 @@ spec:
       qbittorrent:
         annotations:
           reloader.stakater.com/auto: "true"
+        initContainers:
+          # A native sidecar, so that wg0 exists before qBittorrent starts and binds.
+          gluetun:
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+            env:
+              # Ports to allow through the default interface. This is needed for Kubernetes sidecars.
+              FIREWALL_INPUT_PORTS: "80,9999"
+              # Ports to allow from the VPN server side.
+              FIREWALL_VPN_INPUT_PORTS: &qbPort 60112
+              # Allow access to K8s subnets.
+              FIREWALL_OUTBOUND_SUBNETS: "10.42.0.0/16,10.43.0.0/16"
+              # Internal health check server listening address.
+              HEALTH_SERVER_ADDRESS: ":9999"
+              TZ: &tz Europe/Stockholm
+              VPN_SERVICE_PROVIDER: custom
+              VPN_TYPE: wireguard
+              VPN_INTERFACE: wg0
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 9999
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 9999
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+                # Request the /dev/net/tun device that is exposed on the node
+                # using generic-device-plugin. For more information, see:
+                # - https://www.talos.dev/v1.8/introduction/what-is-new/#accessing-devnettun-in-kubernetes-pods
+                # - https://www.talos.dev/v1.8/kubernetes-guides/configuration/device-plugins/
+                squat.ai/tun: "1"
+              limits:
+                memory: 768Mi
+                squat.ai/tun: "1"
+            restartPolicy: Always
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { add: ["NET_ADMIN"] }
         containers:
           app:
             image:
               repository: ghcr.io/home-operations/qbittorrent
               tag: 5.3.0@sha256:5a858e61f94cf2712391db32ed03556576c700858f3e62c4c6fcde262443ebd8
             env:
-              QBT_TORRENTING_PORT: &qbPort 60112
+              QBT_TORRENTING_PORT: *qbPort
               QBT_WEBUI_PORT: &port 80
-              TZ: &tz Europe/Stockholm
+              TZ: *tz
             probes:
               liveness: &probes
                 enabled: true
@@ -56,62 +117,7 @@ spec:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
-          gluetun:
-            image:
-              repository: ghcr.io/qdm12/gluetun
-              tag: v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
-            env:
-              # Ports to allow through the default interface. This is needed for Kubernetes sidecars.
-              FIREWALL_INPUT_PORTS: "80,9999"
-              # Ports to allow from the VPN server side.
-              FIREWALL_VPN_INPUT_PORTS: *qbPort
-              # Allow access to K8s subnets.
-              FIREWALL_OUTBOUND_SUBNETS: "10.42.0.0/16,10.43.0.0/16"
-              # Internal health check server listening address.
-              HEALTH_SERVER_ADDRESS: ":9999"
-              TZ: *tz
-              VPN_SERVICE_PROVIDER: custom
-              VPN_TYPE: wireguard
-              VPN_INTERFACE: wg0
-            envFrom:
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /
-                    port: 9999
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-              startup:
-                enabled: true
-                spec:
-                  initialDelaySeconds: 10
-                  periodSeconds: 10
-                  timeoutSeconds: 10
-                  failureThreshold: 5
-            resources:
-              requests:
-                cpu: 100m
-                memory: 512Mi
-                # Request the /dev/net/tun device that is exposed on the node
-                # using generic-device-plugin. For more information, see:
-                # - https://www.talos.dev/v1.8/introduction/what-is-new/#accessing-devnettun-in-kubernetes-pods
-                # - https://www.talos.dev/v1.8/kubernetes-guides/configuration/device-plugins/
-                squat.ai/tun: "1"
-              limits:
-                memory: 768Mi
-                squat.ai/tun: "1"
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities: { add: ["NET_ADMIN"] }
           vuetorrent:
-            dependsOn: gluetun
             image:
               repository: registry.k8s.io/git-sync/git-sync
               tag: v4.8.1@sha256:6eabb33faf08810811756f364a8e2ec9a3a2622363352e469f7bef78cc2294f5
