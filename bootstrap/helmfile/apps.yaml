@@ -38,7 +38,7 @@ releases:
         events:
           - postsync
         showlogs: true
-      - # Apply Resources.
+      - # Apply the resources in the config directory of the release.
         command: kubectl
         args:
           - apply
@@ -96,7 +96,7 @@ releases:
         events:
           - postsync
         showlogs: true
-      - # Apply Resources.
+      - # Apply the ClusterSecretStore.
         command: kubectl
         args:
           - apply

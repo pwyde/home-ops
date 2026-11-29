@@ -69,8 +69,8 @@ machine:
     gpu.home-ops/amd: true
     topology.kubernetes.io/region: home-k8s
   sysctls:
-    fs.inotify.max_user_instances: 8192       # Watchdog
-    fs.inotify.max_user_watches: 1048576      # Watchdog
+    fs.inotify.max_user_instances: 8192       # Raise inotify limits
+    fs.inotify.max_user_watches: 1048576      # Raise inotify limits
     net.core.default_qdisc: fq                # 10Gb/s
     net.core.netdev_max_backlog: 50000        # 10Gb/s
     net.core.somaxconn: 65535                 # 10Gb/s

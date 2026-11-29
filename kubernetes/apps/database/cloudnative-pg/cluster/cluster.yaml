@@ -39,7 +39,7 @@ spec:
     storageClass: openebs-hostpath
   superuserSecret:
     name: cloudnative-pg-secret
-  # Remove comments during full cluster restore from object store.
+  # Uncomment for a full restore of the cluster from the object store.
   # bootstrap:
   #   recovery:
   #     source: source
@@ -51,8 +51,8 @@ spec:
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters: *parameters
-  # Remove comments during major version upgrades.
-  #   - name: &oldCluster ppg17-cluster
+  # Uncomment for a major version upgrade.
+  #   - name: &oldCluster pg17-cluster
   #     connectionParameters:
   #       host: pg17-cluster-rw.database.svc.cluster.local
   #       user: postgres
@@ -124,7 +124,7 @@ spec:
     storageClass: openebs-hostpath
   superuserSecret:
     name: cloudnative-pg-secret
-  # Remove comments during full cluster restore from object store.
+  # Uncomment for a full restore of the cluster from the object store.
   # bootstrap:
   #   recovery:
   #     source: source
@@ -136,7 +136,7 @@ spec:
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters: *parameters
-  # Remove comments during major version upgrades.
+  # Uncomment for a major version upgrade.
   #   - name: &oldCluster pg17-immich
   #     connectionParameters:
   #       host: pg17-immich-rw.database.svc.cluster.local

@@ -72,7 +72,7 @@ spec:
             target:
               kind: Deployment
               name: kustomize-controller
-          # Enable Helm repositories caching.
+          # Enable caching of Helm repositories.
           # Ref: https://fluxcd.io/flux/installation/configuration/vertical-scaling/#enable-helm-repositories-caching
           - patch: |-
               - op: add
@@ -95,7 +95,7 @@ spec:
             target:
               kind: Deployment
               name: source-controller
-          # Flux near OOM detection for Helm.
+          # Let helm-controller stop releases safely before it runs out of memory.
           # Ref: https://fluxcd.io/flux/installation/configuration/helm-oom-detection/
           - patch: |-
               - op: add
@@ -118,7 +118,7 @@ spec:
             target:
               kind: Deployment
               name: helm-controller
-          # Watch configmaps and secrets attached to HelmReleases and Kustomizations.
+          # Watch the ConfigMaps and Secrets that HelmReleases and Kustomizations reference.
           - patch: |-
               - op: add
                 path: /spec/template/spec/containers/0/args/-
@@ -126,7 +126,7 @@ spec:
             target:
               kind: Deployment
               name: (helm-controller|kustomize-controller)
-          # Cancel health checks on new Kustomizations revisions.
+          # Cancel health checks when a new Kustomization revision arrives.
           - patch: |-
               - op: add
                 path: /spec/template/spec/containers/0/args/-

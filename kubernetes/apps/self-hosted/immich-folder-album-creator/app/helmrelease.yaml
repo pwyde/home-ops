@@ -33,14 +33,13 @@ spec:
               LOG_LEVEL: DEBUG
               ROOT_PATH: /photos
               SET_ALBUM_THUMBNAIL: random
-              # Synchronization mode to use. Synchronization mode helps synchronizing changes in
-              # external libraries structures to Immich after albums have already been created.
-              # Possible modes:
+              # Synchronization mode, which applies changes in the structure of external libraries
+              # to albums that already exist. Possible modes:
               # 0 = Do nothing.
               # 1 = Delete any empty albums.
               # 2 = Delete offline assets AND any empty albums.
               SYNC_MODE: 1
-              # Comment to perform dry run (only list albums that would be created).
+              # Comment out for a dry run that only lists the albums it would create.
               UNATTENDED: 1
               TZ: *tz
             envFrom:
