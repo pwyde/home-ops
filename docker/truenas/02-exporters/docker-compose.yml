@@ -5,9 +5,9 @@ networks:
     name: internal
     driver: bridge
     ipam:
-     config:
-       - subnet: 172.16.2.0/24
-         gateway: 172.16.2.1
+      config:
+        - subnet: 172.16.2.0/24
+          gateway: 172.16.2.1
 
 services:
   node-exporter:
@@ -62,4 +62,3 @@ services:
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
-

@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/refs/heads/main/schema/compose-spec.json
 # This is the bootstrap Doco-CD instance deployed through the TrueNAS SCALE UI.
 # It polls the repository and deploys the main Doco-CD instance through the
 # `updater` deployment target in .doco-cd.updater.yaml.
