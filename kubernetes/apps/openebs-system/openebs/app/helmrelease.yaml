@@ -39,7 +39,6 @@ spec:
           enabled: false
           keep: false
     zfs-localpv:
-      # enabled: false
       enabled: true
       zfsNode:
         # /home is read-only on Talos. Use a writable path instead.
@@ -83,7 +82,6 @@ spec:
         lvm:
           enabled: false
         zfs:
-          # enabled: false
           enabled: true
       replicated:
         mayastor:
