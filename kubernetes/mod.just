@@ -43,7 +43,7 @@ list-resources cli-args='-A':
         kubectl get "$resource" {{ cli-args }};
     done
 
-[doc('Prune pods in Failed, Pending, or Succeeded state')]
+[doc('Prune pods in the Failed, Pending or Succeeded state')]
 [script]
 prune-pods:
     for phase in Failed Pending Succeeded; do

@@ -16,4 +16,5 @@ resources:
   - ./generic-device-plugin/ks.yaml
   - ./metrics-server/ks.yaml
   - ./reloader/ks.yaml
+  # TODO: Re-enable prior to multi-node cluster deployment.
   # - ./spegel/ks.yaml

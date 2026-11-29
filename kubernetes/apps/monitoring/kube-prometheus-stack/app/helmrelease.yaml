@@ -50,7 +50,9 @@ spec:
     kubeEtcd:
       service:
         selector:
-          component: kube-apiserver # etcd runs on control plane nodes.
+          # Talos runs etcd as a service without a pod, so the selector targets the
+          # kube-apiserver pods on the same nodes.
+          component: kube-apiserver
     kubeProxy:
       enabled: false # Replaced with Cilium.
     kube-state-metrics:

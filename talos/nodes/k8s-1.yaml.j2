@@ -37,8 +37,8 @@ provisioning:
   diskSelector:
     match: disk.model == "SAMSUNG MZ1L21T9HCLS-00A07"
   minSize: 20GB
-  maxSize: 256GB # Limit EPHEMERAL to 256GB.
-  grow: false # Do not auto-grow.
+  maxSize: 256GB
+  grow: false
 ---
 apiVersion: v1alpha1
 kind: UserVolumeConfig

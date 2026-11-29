@@ -10,7 +10,7 @@ spec:
   interval: 1h
   path: ./kubernetes/apps
   patches:
-    - # Add Kustomization defaults for all child Kustomizations.
+    - # Give every HelmRelease in a child Kustomization the CRD, rollback and remediation defaults.
       patch: |-
         apiVersion: kustomize.toolkit.fluxcd.io/v1
         kind: Kustomization

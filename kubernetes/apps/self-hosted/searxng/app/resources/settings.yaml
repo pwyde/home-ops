@@ -193,9 +193,9 @@ search:
   safe_search: 0
   # Existing autocomplete backends: "dbpedia", "duckduckgo", "google", "yandex",
   # "mwmbl", "seznam", "startpage", "stract", "swisscows", "qwant", "wikipedia".
-  # leave blank to turn it off by default.
+  # Leave blank to turn it off by default.
   autocomplete: "duckduckgo"
-  # Minimun characters to type before autocompleter starts.
+  # Minimum characters to type before autocompleter starts.
   autocomplete_min: 2
   # Default search language - leave blank to detect from browser information or
   # use codes from 'languages.py'.
@@ -218,16 +218,16 @@ server:
   # Proxy image results through SearXNG. Is overwritten by
   # ${SEARXNG_IMAGE_PROXY}.
   image_proxy: true
-  # POST queries are more secure as they don't show up in history but may cause
-  # problems when using Firefox containers
+  # POST queries are more secure, because they do not show up in the history, but they
+  # can cause problems with Firefox containers.
   method: "GET" # https://github.com/searxng/searxng/pull/3619
 
 ui:
   # Enables cache busting of static files. Is overwritten by
   # ${SEARXNG_STATIC_USE_HASH}.
   static_use_hash: true
-  # When true, the result page's titles contains the query it decreases the
-  # privacy, since the browser can records the page titles.
+  # When true, the title of the result page contains the query, which decreases
+  # privacy, because the browser can record the page titles.
   query_in_title: true
   # User interface theme.
   default_theme: simple
@@ -246,7 +246,7 @@ enabled_plugins:
   - Tracker URL remover
   - Unit converter plugin
 
-# Configuration of the "Hostnames plugin". For more informatio, see
+# Configuration of the "Hostnames plugin". For more information, see
 # https://docs.searxng.org/src/searx.plugins.hostnames.html
 hostnames:
   high_priority:

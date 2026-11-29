@@ -13,7 +13,7 @@ mise_tools := "node@lts github:home-operations/flate@latest oxfmt@latest"
 plugins := "browse-pvc cert-manager cnpg node-shell view-secret"
 
 [confirm('Bootstrap cluster? [y|N]')]
-[doc('Bootstrap a Talos & Kubernetes cluster end-to-end')]
+[doc('Bootstrap a Talos and Kubernetes cluster end to end')]
 cluster: nodes k8s (kubeconfig "node") base apps kubeconfig
 
 [confirm('Bootstrap workstation? [y|N]')]
@@ -96,7 +96,7 @@ base: ready
         just log fatal "Failed to apply base manifests" "stage" "{{ recipe_name() }}" "file" "$f"
     fi
     if ! helmfile -f "{{ source_directory() }}/helmfile/crds.yaml" template -q | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' | kubectl apply --server-side --force-conflicts -f -; then
-        just log fatal "Failed to apply base crds" "stage" "{{ recipe_name() }}"
+        just log fatal "Failed to apply base CRDs" "stage" "{{ recipe_name() }}"
     fi
 
 [private]
