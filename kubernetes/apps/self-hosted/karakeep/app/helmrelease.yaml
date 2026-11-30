@@ -100,8 +100,7 @@ spec:
                 memory: 4Gi
             securityContext:
               allowPrivilegeEscalation: false
-              # Error while receiving the playload. `Read-only file system (os error 30)`
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
     defaultPodOptions:
       securityContext:
@@ -139,6 +138,10 @@ spec:
           karakeep:
             chrome:
               - path: /tmp
+                subPath: chrome
+            meilisearch:
+              - path: /tmp
+                subPath: meilisearch
     route:
       app:
         hostnames:
