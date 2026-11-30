@@ -14,6 +14,93 @@ spec:
       searxng:
         annotations:
           reloader.stakater.com/auto: "true"
+        initContainers:
+          # Native sidecars, so that SearXNG starts only after the VPN and its firewall are up.
+          # dnsdist starts first, because the gluetun health checks resolve names through it.
+          dnsdist:
+            image:
+              repository: docker.io/powerdns/dnsdist-19
+              tag: 1.9.16@sha256:260b1120947a10c494fad4d93cde33ebace34bf4800c88ebb114dd7f9e829809
+            probes:
+              # dnsdist listens only on 127.0.0.2, which the kubelet cannot reach.
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 128Mi
+            restartPolicy: Always
+            securityContext: &securityContext
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+          gluetun:
+            dependsOn: dnsdist
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+            env:
+              DNS_ADDRESS: "127.0.0.2"
+              # DNS over TLS stays off in gluetun, because dnsdist provides it.
+              DNS_SERVER: off
+              # Ports that the firewall allows on the default interface, so that the Service and
+              # the probes reach the pod.
+              FIREWALL_INPUT_PORTS: "8080,9999"
+              # Allow access to K8s subnets.
+              FIREWALL_OUTBOUND_SUBNETS: "10.42.0.0/16,10.43.0.0/16"
+              # Internal health check server listening address.
+              HEALTH_SERVER_ADDRESS: ":9999"
+              TZ: &tz Europe/Stockholm
+              VPN_SERVICE_PROVIDER: custom
+              VPN_TYPE: wireguard
+              VPN_INTERFACE: wg0
+            envFrom: &envFrom
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 9999
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 9999
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+                # Request the /dev/net/tun device that generic-device-plugin exposes on the node:
+                # https://docs.siderolabs.com/kubernetes-guides/advanced-guides/device-plugins
+                squat.ai/tun: "1"
+              limits:
+                memory: 256Mi
+                squat.ai/tun: "1"
+            restartPolicy: Always
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { add: ["NET_ADMIN"] }
         containers:
           app:
             image:
@@ -23,10 +110,8 @@ spec:
               SEARXNG_BASE_URL: https://search.wyde.network
               SEARXNG_URL: https://search.wyde.network
               SEARXNG_PORT: &port 8080
-              TZ: &tz Europe/Stockholm
-            envFrom: &envFrom
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
+              TZ: *tz
+            envFrom: *envFrom
             probes:
               liveness: &probes
                 enabled: true
@@ -46,81 +131,7 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 2Gi
-            securityContext: &securityContext
-              runAsNonRoot: true
-              runAsUser: 65534
-              runAsGroup: 65534
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
-          dnsdist:
-            image:
-              repository: docker.io/powerdns/dnsdist-19
-              tag: 1.9.16@sha256:260b1120947a10c494fad4d93cde33ebace34bf4800c88ebb114dd7f9e829809
-            probes:
-              liveness:
-                enabled: true
-              readiness:
-                enabled: true
-            resources:
-              requests:
-                cpu: 10m
-                memory: 64Mi
-              limits:
-                memory: 128Mi
             securityContext: *securityContext
-          gluetun:
-            image:
-              repository: ghcr.io/qdm12/gluetun
-              tag: v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
-            env:
-              DNS_ADDRESS: "127.0.0.2"
-              # DNS over TLS stays off in gluetun, because dnsdist provides it.
-              DOT: off
-              # Ports that the firewall allows on the default interface, so that the Service and
-              # the probes reach the pod.
-              FIREWALL_INPUT_PORTS: "8080,9999"
-              # Allow access to K8s subnets.
-              FIREWALL_OUTBOUND_SUBNETS: "10.42.0.0/16,10.43.0.0/16"
-              # Internal health check server listening address.
-              HEALTH_SERVER_ADDRESS: ":9999"
-              TZ: *tz
-              VPN_SERVICE_PROVIDER: custom
-              VPN_TYPE: wireguard
-              VPN_INTERFACE: wg0
-            envFrom: *envFrom
-            probes:
-              liveness:
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /
-                    port: 9999
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-              startup:
-                enabled: true
-                spec:
-                  initialDelaySeconds: 10
-                  periodSeconds: 10
-                  timeoutSeconds: 10
-                  failureThreshold: 5
-            resources:
-              requests:
-                cpu: 50m
-                memory: 128Mi
-                # Request the /dev/net/tun device that generic-device-plugin exposes on the node:
-                # https://docs.siderolabs.com/kubernetes-guides/advanced-guides/device-plugins
-                squat.ai/tun: "1"
-              limits:
-                memory: 256Mi
-                squat.ai/tun: "1"
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities: { add: ["NET_ADMIN"] }
     persistence:
       dnsdist-config:
         type: configMap
