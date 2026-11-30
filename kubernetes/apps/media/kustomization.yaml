@@ -10,5 +10,5 @@ resources:
   # Flux-Kustomizations
   - ./audiobookshelf/ks.yaml
   - ./jellyfin/ks.yaml
-  - ./jellyseerr/ks.yaml
   - ./navidrome/ks.yaml
+  - ./seerr/ks.yaml
