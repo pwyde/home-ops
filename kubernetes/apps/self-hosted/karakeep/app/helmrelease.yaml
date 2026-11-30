@@ -33,6 +33,8 @@ spec:
               INFERENCE_ENABLE_AUTO_SUMMARIZATION: true
               MEILI_ADDR: http://karakeep-meilisearch.self-hosted.svc.cluster.local:7700
               NEXTAUTH_URL: "https://{{ .Release.Name }}.wyde.network"
+              # Keeps the OCR models across restarts, so that they download only once.
+              OCR_CACHE_DIR: /karakeep_data
               OCR_LANGS: eng,swe
               # s6-overlay starts from the /run emptyDir, which is root-owned and world-writable.
               S6_READ_ONLY_ROOT: 1
