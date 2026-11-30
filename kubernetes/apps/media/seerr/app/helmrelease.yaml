@@ -76,7 +76,6 @@ spec:
       app:
         hostnames:
           - "{{ .Release.Name }}.wyde.network"
-          - jellyseerr.wyde.network
         parentRefs:
           - name: envoy-internal
             namespace: networking

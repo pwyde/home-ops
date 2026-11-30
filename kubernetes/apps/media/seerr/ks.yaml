@@ -13,15 +13,6 @@ spec:
     - name: volsync
       namespace: volsync-system
   interval: 1h
-  # Restore the new volume once from the Jellyseerr backup. Remove these patches and
-  # app/externalsecret.yaml after the first backup of seerr.
-  patches:
-    - patch: |-
-        - op: replace
-          path: /spec/restic/repository
-          value: seerr-restore-secret
-      target:
-        kind: ReplicationDestination
   path: ./kubernetes/apps/media/seerr/app
   postBuild:
     substitute:
