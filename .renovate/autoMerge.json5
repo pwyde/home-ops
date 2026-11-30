@@ -21,38 +21,10 @@
       schedule: ["before 6am on Monday"],
     },
     {
-      description: "Auto-merge minor, patch and digest updates of GitHub Actions after three days",
-      matchManagers: ["github-actions"],
-      matchUpdateTypes: ["minor", "patch", "digest"],
-      automerge: true,
-      automergeType: "branch",
-      minimumReleaseAge: "3 days",
-      ignoreTests: true,
-    },
-    {
-      // Overrides the three-day wait of the previous rule for actions/* and renovatebot/*.
-      description: "Auto-merge trusted GitHub Actions without the three-day wait",
-      matchManagers: ["github-actions"],
-      matchPackageNames: ["/^actions\\//", "/^renovatebot\\//"],
-      matchUpdateTypes: ["minor", "patch", "digest"],
-      automerge: true,
-      automergeType: "branch",
-      minimumReleaseAge: "1 minute",
-      ignoreTests: true,
-    },
-    {
       // Dashboard revisions are integers, so every update counts as major.
       description: "Auto-merge Grafana dashboards",
       matchDatasources: ["custom.grafana-dashboards"],
       matchUpdateTypes: ["major"],
-      automerge: true,
-      automergeType: "branch",
-      ignoreTests: true,
-    },
-    {
-      description: "Auto-merge minor and patch updates of Renovate presets",
-      matchManagers: ["renovate-config"],
-      matchUpdateTypes: ["minor", "patch"],
       automerge: true,
       automergeType: "branch",
       ignoreTests: true,
