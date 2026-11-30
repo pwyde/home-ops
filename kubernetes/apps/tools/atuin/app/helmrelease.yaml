@@ -31,6 +31,8 @@ spec:
             image:
               repository: ghcr.io/atuinsh/atuin
               tag: 18.25.1@sha256:8049083e74727566e314ca5de07f4d9db6f7baf357035b3adb23cbe23bcc2926
+            args:
+              - start
             env:
               ATUIN_HOST: 0.0.0.0
               ATUIN_PORT: &port 8080
@@ -40,8 +42,6 @@ spec:
               ATUIN_METRICS__PORT: &metricsPort 8081
               TZ: Europe/Stockholm
             envFrom: *envFrom
-            args:
-              - start
             probes:
               liveness: &probes
                 enabled: true

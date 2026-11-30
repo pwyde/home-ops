@@ -25,6 +25,10 @@ spec:
             image:
               repository: docker.io/prodrigestivill/postgres-backup-local
               tag: 18@sha256:f70742ebe42b2277689b028d1fd15aa80f77cffa01da163cc9f85a6ff1866e7f
+            command: &command
+              - /bin/bash
+              - -x
+              - /backup.sh
             env:
               POSTGRES_HOST: pg18-cluster-ro.database.svc.cluster.local
               POSTGRES_DB: atuin,bazarr,joplin,lidarr_log,lidarr_main,nextcloud,prowlarr_log,prowlarr_main,radarr_log,radarr_main,romm,sonarr_log,sonarr_main
@@ -36,10 +40,6 @@ spec:
             envFrom: &envFrom
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
-            command: &command
-              - /bin/bash
-              - -x
-              - /backup.sh
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -53,6 +53,7 @@ spec:
             image:
               repository: docker.io/prodrigestivill/postgres-backup-local
               tag: 18@sha256:f70742ebe42b2277689b028d1fd15aa80f77cffa01da163cc9f85a6ff1866e7f
+            command: *command
             env:
               POSTGRES_HOST: pg18-immich-ro.database.svc.cluster.local
               POSTGRES_DB: immich
@@ -62,7 +63,6 @@ spec:
               BACKUP_KEEP_MONTHS: 0
               TZ: *tz
             envFrom: *envFrom
-            command: *command
             securityContext: *securityContext
     defaultPodOptions:
       securityContext:
@@ -71,9 +71,6 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
-    service:
-      app:
-        enabled: false
     persistence:
       backups:
         type: nfs
@@ -81,3 +78,6 @@ spec:
         path: /mnt/hdd-data/Backups
         globalMounts:
           - path: /backups
+    service:
+      app:
+        enabled: false
