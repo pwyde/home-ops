@@ -97,6 +97,8 @@ spec:
       create: false
       name: headlamp-admin
     volumes:
+      - name: headlamp-config
+        emptyDir: {}
       - name: headlamp-plugins
         emptyDir: {}
       - name: kubeconfig
@@ -110,6 +112,9 @@ spec:
     volumeMounts:
       - mountPath: /build/plugins
         name: headlamp-plugins
+      # Headlamp creates its default plugin folders here at every start.
+      - mountPath: /home/headlamp/.config/Headlamp
+        name: headlamp-config
       - mountPath: /home/headlamp/.config/Headlamp/kubeconfigs/config
         name: kubeconfig
         readOnly: true
