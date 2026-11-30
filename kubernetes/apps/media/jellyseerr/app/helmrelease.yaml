@@ -22,6 +22,8 @@ spec:
             env:
               CONFIG_DIRECTORY: /config
               LOG_LEVEL: info
+              # The nightly Jellyfin full scan needs more than the default heap of about 256 MB.
+              NODE_OPTIONS: "--max-old-space-size=768"
               TZ: Europe/Stockholm
             probes:
               liveness: &probes
@@ -41,7 +43,7 @@ spec:
                 cpu: 40m
                 memory: 256Mi
               limits:
-                memory: 512Mi
+                memory: 1Gi
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
