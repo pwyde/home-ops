@@ -23,7 +23,8 @@ spec:
               PORT: &port 80
               TZ_DATA_DIR: /tmp/elixir_tz_data
               TZ: Europe/Stockholm
-              # Two workers per queue exceed the connection limit of the carrier-grade NAT upstream.
+              # The upstream carrier-grade NAT rejects connections when yt-dlp opens too many.
+              # Settings > Sleep Interval in the web UI is 3 seconds for the same reason.
               YT_DLP_WORKER_CONCURRENCY: 1
             probes:
               liveness: &probes
