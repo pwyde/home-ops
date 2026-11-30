@@ -18,6 +18,21 @@ spec:
           labels:
             severity: critical
 
+        # Catches failures that come and go, such as rejects by the carrier-grade NAT upstream,
+        # which never last the 5 minutes that BlackboxInstanceDown requires.
+        - alert: BlackboxInternetConnectionsFailing
+          expr: |-
+            avg by (job) (
+              avg_over_time(probe_success{job="probe/monitoring/internet-tcp"}[10m])
+            ) < 0.9
+          for: 5m
+          annotations:
+            summary: >-
+              Only {{ $value | humanizePercentage }} of new connections from the cluster to the
+              internet succeed
+          labels:
+            severity: critical
+
         - alert: BlackboxSslCertificateWillExpireSoon
           expr: |-
             probe_ssl_earliest_cert_expiry - time() < 86400 * 3
