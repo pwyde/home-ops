@@ -42,19 +42,6 @@ spec:
         runAsUser: 65534
         runAsGroup: 65534
     persistence:
-      cache:
-        type: emptyDir
-        globalMounts:
-          - path: /var/cache/nginx
-      log:
-        type: emptyDir
-        globalMounts:
-          - path: /var/log/nginx
-      nginx-pid:
-        type: emptyDir
-        globalMounts:
-          - path: /var/run
-            subPath: nginx.pid
       tmp:
         type: emptyDir
         globalMounts:
