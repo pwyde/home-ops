@@ -22,6 +22,19 @@
       minimumGroupSize: 2,
     },
     {
+      // Actions run with the GitHub App key, and jdx/mise-action on home-ops-runner, so the
+      // owner reviews every update instead of an auto-merge.
+      description: "Update GitHub Actions together in one PR on Monday mornings",
+      groupName: "github-actions",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumReleaseAge: "3 days",
+      schedule: ["before 6am on Monday"],
+    },
+    {
       description: "Update the Kubernetes components together",
       groupName: "kubernetes",
       matchDatasources: ["docker"],
