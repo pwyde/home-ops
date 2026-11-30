@@ -57,6 +57,11 @@ spec:
               FIREWALL_OUTBOUND_SUBNETS: "10.42.0.0/16,10.43.0.0/16"
               # Internal health check server listening address.
               HEALTH_SERVER_ADDRESS: ":9999"
+              # Without CHOWN and DAC_OVERRIDE, gluetun can write its public IP file only as root
+              # and into /gluetun. It creates /tmp/gluetun without the execute bit.
+              PGID: "0"
+              PUBLICIP_FILE: /gluetun/ip
+              PUID: "0"
               TZ: &tz Europe/Stockholm
               VPN_SERVICE_PROVIDER: custom
               VPN_TYPE: wireguard
@@ -100,7 +105,8 @@ spec:
             restartPolicy: Always
             securityContext:
               allowPrivilegeEscalation: false
-              capabilities: { add: ["NET_ADMIN"] }
+              # NET_RAW is for the ICMP health checks.
+              capabilities: { add: ["NET_ADMIN", "NET_RAW"], drop: ["ALL"] }
         containers:
           app:
             image:
