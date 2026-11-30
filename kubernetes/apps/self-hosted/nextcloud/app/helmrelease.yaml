@@ -52,6 +52,14 @@ spec:
           envFrom:
             - secretRef:
                 name: *secret
+          # The image user is the name nobody, which runAsNonRoot cannot verify.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
       existingSecret:
         enabled: true
         secretName: *secret
@@ -224,6 +232,11 @@ spec:
                     value: max-age=31536000
     imaginary:
       enabled: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        allowPrivilegeEscalation: false
+        capabilities: { drop: ["ALL"] }
     phpClientHttpsFix:
       enabled: true
       protocol: https

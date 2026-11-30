@@ -138,6 +138,10 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 64Mi
+            securityContext:
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
     defaultPodOptions:
       securityContext:
         fsGroup: 1000
