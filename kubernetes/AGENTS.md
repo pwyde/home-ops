@@ -50,8 +50,7 @@ component adds, belongs in its `app/kustomization.yaml`.
 
 `kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
 `namespace`, so a change to them reaches every namespace, and `volsync` and `pvc` reach every
-application that uses them. The cluster has no Ceph storage, so `pvc-ceph` and `volsync-ceph` stay
-unused.
+application that uses them.
 
 ## Dependencies
 
