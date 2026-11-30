@@ -28,6 +28,10 @@ Each row names the tool for a need and what an application does to use it.
 `crds: CreateReplace` and a remediation with two retries, so a change there reaches every
 application.
 
+These patches replace `spec.patches` in every child Kustomization, so the `ks.yaml` of an
+application sets no `patches`. A patch for the resources of an application, including those that a
+component adds, belongs in its `app/kustomization.yaml`.
+
 ## Layout
 
 - A new application follows a neighboring application in the same namespace, and every file in
