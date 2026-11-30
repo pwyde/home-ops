@@ -77,6 +77,10 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 - `kubernetes/components/volsync/` lists the other variables and their defaults. An application
   whose data is not owned by UID and GID 1000 sets `VOLSYNC_PUID` and `VOLSYNC_PGID` to its owner.
 - A PVC without a backup uses the `pvc` component.
+- A volume that VolSync restores is a ZFS clone of its restore snapshot. A change to the
+  snapshot-controller or to the OpenEBS `VolumeSnapshotClass` therefore requires confirmation: a
+  change that deletes VolumeSnapshots, such as the removal of their CRDs, leaves OpenEBS unable to
+  delete those snapshots and their source volumes while the clones exist.
 
 ## HelmReleases
 
