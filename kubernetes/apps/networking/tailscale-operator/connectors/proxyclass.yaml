@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/tailscale.com/proxyclass_v1alpha1.json
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: unprivileged
+spec:
+  statefulSet:
+    pod:
+      # NET_ADMIN and the tun device of generic-device-plugin replace privileged mode. The operator
+      # keeps its sysctler init container privileged, because that container writes /proc/sys.
+      tailscaleContainer:
+        resources:
+          limits:
+            squat.ai/tun: "1"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: { add: ["NET_ADMIN"], drop: ["ALL"] }

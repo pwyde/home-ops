@@ -12,3 +12,4 @@ spec:
       - 192.168.20.0/24
       - 192.168.30.0/24
   hostname: homelab-ingress
+  proxyClass: unprivileged
