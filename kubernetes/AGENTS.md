@@ -80,7 +80,8 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 - A volume that VolSync restores is a ZFS clone of its restore snapshot. A change to the
   snapshot-controller or to the OpenEBS `VolumeSnapshotClass` therefore requires confirmation: a
   change that deletes VolumeSnapshots, such as the removal of their CRDs, leaves OpenEBS unable to
-  delete those snapshots and their source volumes while the clones exist.
+  delete those snapshots and their source volumes while the clones exist. `docs/openebs.md`
+  describes the repair.
 
 ## HelmReleases
 
