@@ -30,6 +30,10 @@ spec:
               secretKeyRef:
                 name: *secret
                 key: UNIFI_API_KEY
+          # About 2% of UniFi calls hang. Three attempts with this timeout, plus their backoff, end
+          # within the 15 s that external-dns waits for the webhook before it exits.
+          - name: UNIFI_REQUEST_TIMEOUT
+            value: 3s
         livenessProbe:
           httpGet:
             path: /healthz
