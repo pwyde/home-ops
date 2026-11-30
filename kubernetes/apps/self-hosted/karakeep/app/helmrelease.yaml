@@ -34,6 +34,9 @@ spec:
               MEILI_ADDR: http://karakeep-meilisearch.self-hosted.svc.cluster.local:7700
               NEXTAUTH_URL: "https://{{ .Release.Name }}.wyde.network"
               OCR_LANGS: eng,swe
+              # s6-overlay starts from the /run emptyDir, which is root-owned and world-writable.
+              S6_READ_ONLY_ROOT: 1
+              S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: 1
             envFrom: &envFrom
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
@@ -50,8 +53,7 @@ spec:
                 memory: 2Gi
             securityContext:
               allowPrivilegeEscalation: false
-              # s6-rmrf: fatal: unable to remove /run/s6: Read-only file system
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
           chrome:
             image:
@@ -132,10 +134,19 @@ spec:
             meilisearch:
               - path: /meili_data
                 subPath: meili_data
+      run:
+        type: emptyDir
+        advancedMounts:
+          karakeep:
+            app:
+              - path: /run
       tmp:
         type: emptyDir
         advancedMounts:
           karakeep:
+            app:
+              - path: /tmp
+                subPath: app
             chrome:
               - path: /tmp
                 subPath: chrome
