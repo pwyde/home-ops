@@ -87,6 +87,7 @@ spec:
         drop:
           - ALL
       privileged: false
+      readOnlyRootFilesystem: true
       runAsNonRoot: true
       runAsUser: 100
       runAsGroup: 101
@@ -104,6 +105,8 @@ spec:
         secret:
           defaultMode: 420
           secretName: headlamp-admin
+      - name: tmp
+        emptyDir: {}
     volumeMounts:
       - mountPath: /build/plugins
         name: headlamp-plugins
@@ -111,3 +114,5 @@ spec:
         name: kubeconfig
         readOnly: true
         subPath: config
+      - mountPath: /tmp
+        name: tmp

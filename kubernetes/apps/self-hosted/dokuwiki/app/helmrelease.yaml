@@ -40,6 +40,7 @@ spec:
                 memory: 192Mi
             securityContext:
               allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
     defaultPodOptions:
       securityContext:
@@ -49,10 +50,18 @@ spec:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
     persistence:
+      run:
+        type: emptyDir
+        globalMounts:
+          - path: /run
       storage:
         existingClaim: "{{ .Release.Name }}"
         globalMounts:
           - path: /storage
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
     route:
       app:
         hostnames:

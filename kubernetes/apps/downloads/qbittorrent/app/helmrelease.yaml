@@ -141,6 +141,7 @@ spec:
             securityContext:
               runAsNonRoot: true
               allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
     defaultPodOptions:
       securityContext:
@@ -157,6 +158,8 @@ spec:
             vuetorrent:
               - path: /addons
                 subPath: addons
+              - path: /tmp
+                subPath: tmp
       config:
         existingClaim: "{{ .Release.Name }}"
         advancedMounts:
