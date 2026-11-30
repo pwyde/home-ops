@@ -44,6 +44,11 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 384Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              # The image starts python3-cap, which carries NET_BIND_SERVICE as a file capability.
+              # Without it in the bounding set, the kernel refuses to run that binary.
+              capabilities: { add: ["NET_BIND_SERVICE"], drop: ["ALL"] }
     defaultPodOptions:
       securityContext:
         # https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html#mapped-files-and-directories
