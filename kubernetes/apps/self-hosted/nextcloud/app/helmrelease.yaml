@@ -35,8 +35,6 @@ spec:
           value: "10G"
         - name: PHP_OPCACHE_MEMORY_CONSUMPTION
           value: "256"
-        - name: REDIS_HOST
-          value: dragonfly.database.svc.cluster.local
         - name: REDIS_HOST_PORT
           value: "6379"
         - name: REDIS_DB_INDEX
@@ -148,7 +146,7 @@ spec:
               'memcache.distributed' => '\OC\Memcache\Redis',
               'memcache.locking' => '\OC\Memcache\Redis',
               'redis' => array(
-                'host' => getenv('REDIS_HOST'),
+                'host' => 'dragonfly.database.svc.cluster.local',
                 'port' => getenv('REDIS_HOST_PORT') ?: 6379,
                 'password' => getenv('REDIS_HOST_PASSWORD'),
                 'dbindex' => getenv('REDIS_DB_INDEX') ?: 0,
@@ -165,6 +163,15 @@ spec:
           port: 465
           authtype: LOGIN
       phpConfigs:
+        # The image writes redis-session.ini at start when REDIS_HOST is set, which fails without
+        # root. REDIS_HOST therefore stays unset, and PHP reads the password from the environment;
+        # $${...} keeps Flux from substituting it.
+        redis-session.ini: |
+          session.save_handler = redis
+          session.save_path = "tcp://dragonfly.database.svc.cluster.local:6379?auth=$${REDIS_HOST_PASSWORD}"
+          redis.session.locking_enabled = 1
+          redis.session.lock_retries = -1
+          redis.session.lock_wait_time = 10000
         uploadLimit.ini: |
           upload_max_filesize = 16G
           post_max_size = 16G
@@ -182,6 +189,12 @@ spec:
           pm.max_spare_servers = 42
           pm.max_requests = 500
           pm.process_idle_timeout = 10s
+      securityContext:
+        runAsUser: 33
+        runAsGroup: 33
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities: { drop: ["ALL"] }
     cronjob:
       enabled: true
       type: cronjob
