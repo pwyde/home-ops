@@ -21,6 +21,9 @@ spec:
               tag: 9.19@sha256:3591b3d02910dcd817dec6fcaa681c278ba6966945283dd0ea0042731c330c83
             env:
               PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
+              # Postfix starts through sudo, which no_new_privs blocks.
+              PGADMIN_DISABLE_POSTFIX: "true"
+              PGADMIN_LISTEN_PORT: &port 8080
               TZ: Europe/Stockholm
             envFrom:
               - secretRef:
@@ -32,7 +35,7 @@ spec:
                 spec:
                   httpGet:
                     path: /misc/ping
-                    port: &port 80
+                    port: *port
                   initialDelaySeconds: 0
                   periodSeconds: 10
                   timeoutSeconds: 1
@@ -46,9 +49,7 @@ spec:
                 memory: 384Mi
             securityContext:
               allowPrivilegeEscalation: false
-              # The image starts python3-cap, which carries NET_BIND_SERVICE as a file capability.
-              # Without it in the bounding set, the kernel refuses to run that binary.
-              capabilities: { add: ["NET_BIND_SERVICE"], drop: ["ALL"] }
+              capabilities: { drop: ["ALL"] }
     defaultPodOptions:
       securityContext:
         # https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html#mapped-files-and-directories
