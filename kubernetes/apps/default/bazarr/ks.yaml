@@ -15,7 +15,7 @@ spec:
     - name: openebs
       namespace: openebs-system
   interval: 1h
-  path: ./kubernetes/apps/downloads/bazarr/app
+  path: ./kubernetes/apps/default/bazarr/app
   postBuild:
     substitute:
       APP: *app
@@ -24,5 +24,5 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: downloads
+  targetNamespace: default
   wait: false
