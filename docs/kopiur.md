@@ -306,8 +306,9 @@ a few minutes. The items use `<app>` and `<ns>` for the application and its name
 Step 4 starts when every application has switched. The owner accepted on 2026-12-01 that it starts
 before Kopiur holds seven daily snapshots of each application. Its pull request removes:
 
-- `kubernetes/apps/volsync-system/volsync/`, with the chart, which deletes the VolSync CRDs, the
-  admission policy, the alert rules and the dashboard;
+- `kubernetes/apps/volsync-system/volsync/`, with the chart, which deletes the admission policy,
+  the alert rules and the dashboard but keeps the VolSync CRDs, because the chart marks them with
+  `helm.sh/resource-policy: keep`;
 - `kubernetes/components/volsync/`;
 - `docs/openebs.md`, which describes only the ZFS clones of VolSync restores;
 - the VolSync parts of `AGENTS.md`, `kubernetes/AGENTS.md`, `docker/AGENTS.md`, `README.md` and
@@ -319,6 +320,11 @@ The snapshot-controller stays in `volsync-system`. Its chart owns the VolumeSnap
 to another namespace would uninstall the release and delete the CRDs with every VolumeSnapshot. A
 later rename of the namespace first marks the CRDs with `helm.sh/resource-policy: keep`.
 
-After the merge, the restic repositories in the bucket `volsync` stay until at least 2026-12-08, so
-that restic can still restore them. Then the owner deletes the bucket and the 1Password item
-`volsync`.
+After the merge, the owner deletes the two VolSync CRDs, which no longer hold any objects:
+
+```bash
+kubectl delete crd replicationsources.volsync.backube replicationdestinations.volsync.backube
+```
+
+The restic repositories in the bucket `volsync` stay until at least 2026-12-08, so that restic can
+still restore them. Then the owner deletes the bucket and the 1Password item `volsync`.
