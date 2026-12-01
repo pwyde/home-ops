@@ -13,7 +13,6 @@ spec:
       - database
       - default
       - kopiur-system
-      - self-hosted
   backend:
     s3:
       auth:
