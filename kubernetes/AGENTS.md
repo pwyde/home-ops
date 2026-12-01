@@ -7,19 +7,19 @@ These rules add to the root `AGENTS.md` for everything under `kubernetes/`: the 
 
 Each row names the tool for a need and what an application does to use it.
 
-| Need        | Tool                  | Convention                                                                                    |
-| ----------- | --------------------- | --------------------------------------------------------------------------------------------- |
-| Web access  | Envoy Gateway         | A `route` to `envoy-internal`, which serves the wildcard certificate.                         |
-| DNS         | external-dns          | UniFi records for every HTTPRoute, Cloudflare records only for `envoy-external`.              |
-| Fixed IPs   | Cilium                | A `LoadBalancer` Service with an `lb-pool` address in `lbipam.cilium.io/ips`.                 |
-| Secrets     | External Secrets      | An `ExternalSecret` that reads 1Password.                                                     |
-| Volumes     | OpenEBS, Kopiur       | The `kopiur/backup` and `kopiur/restore` components, or the `pvc` component without a backup. |
-| Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                                   |
-| PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                      |
-| Redis cache | Dragonfly             | `dragonfly.database.svc.cluster.local:6379`.                                                  |
-| Monitoring  | kube-prometheus-stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.                 |
-| Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance.       |
-| Devices     | Device plugins        | `amd.com/gpu: 1` for the GPU and `squat.ai/tun: "1"` for a VPN tunnel.                        |
+| Need        | Tool                  | Convention                                                                              |
+| ----------- | --------------------- | --------------------------------------------------------------------------------------- |
+| Web access  | Envoy Gateway         | A `route` to `envoy-internal`, which serves the wildcard certificate.                   |
+| DNS         | external-dns          | UniFi records for every HTTPRoute, Cloudflare records only for `envoy-external`.        |
+| Fixed IPs   | Cilium                | A `LoadBalancer` Service with an `lb-pool` address in `lbipam.cilium.io/ips`.           |
+| Secrets     | External Secrets      | An `ExternalSecret` that reads 1Password.                                               |
+| Volumes     | OpenEBS, Kopiur       | The `kopiur/backup` component, or the `pvc` component without a backup.                 |
+| Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                             |
+| PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                |
+| Redis cache | Dragonfly             | `dragonfly.database.svc.cluster.local:6379`.                                            |
+| Monitoring  | kube-prometheus-stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
+| Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance. |
+| Devices     | Device plugins        | `amd.com/gpu: 1` for the GPU and `squat.ai/tun: "1"` for a VPN tunnel.                  |
 
 ## Flux Entry Point
 
@@ -56,21 +56,21 @@ application that uses them.
 
 A Flux Kustomization lists in `dependsOn` what its application needs:
 
-| Need                    | `dependsOn` entries                                           |
-| ----------------------- | ------------------------------------------------------------- |
-| The `kopiur` components | `kopiur` in `kopiur-system` and `openebs` in `openebs-system` |
-| PostgreSQL              | `cloudnative-pg-cluster` in `database`                        |
-| Dragonfly               | `dragonfly-cluster` in `database`                             |
+| Need                          | `dependsOn` entries                                           |
+| ----------------------------- | ------------------------------------------------------------- |
+| The `kopiur/backup` component | `kopiur` in `kopiur-system` and `openebs` in `openebs-system` |
+| PostgreSQL                    | `cloudnative-pg-cluster` in `database`                        |
+| Dragonfly                     | `dragonfly-cluster` in `database`                             |
 
 A `healthCheckExprs` entry takes effect only for the objects in `healthChecks`, or for every object
 with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/cert-manager/ks.yaml`.
 
 ## Persistent Data
 
-- Persistent data uses the `kopiur/backup` and `kopiur/restore` components, as in
+- Persistent data uses the `kopiur/backup` component, as in
   `kubernetes/apps/self-hosted/karakeep/ks.yaml`. `docs/kopiur.md` describes the design, the
   backups and the restores.
-- The components name the PVC, the `SnapshotPolicy`, the `SnapshotSchedule` and the `Restore` after
+- The component names the PVC, the `Restore`, the `SnapshotPolicy` and the `SnapshotSchedule` after
   `APP`. In `ks.yaml`, `APP: *app` refers to `metadata.name: &app <app>`, and the HelmRelease mounts
   the claim with `existingClaim: "{{ .Release.Name }}"`.
 - `docs/kopiur.md` lists the other variables and their defaults. An application whose data is not
