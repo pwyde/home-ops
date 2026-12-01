@@ -174,7 +174,8 @@ kubectl -n downloads get snapshots.kopiur.home-operations.com -o json | jq -r --
 kubectl -n downloads delete pod/recyclarr-test restore/recyclarr-test pvc/recyclarr-test
 ```
 
-Step 3 starts after two nights of snapshots without errors and a successful test restore.
+Step 3 starts after a successful test restore. The owner accepted on 2026-12-01 that it starts
+before the first nightly snapshot.
 
 ### Step 3: Switch Each Application
 
@@ -197,19 +198,26 @@ a few minutes. The items use `<app>` and `<ns>` for the application and its name
    zfs list -o name,used,avail,origin "zfspv-pool/${pv}"
    ```
 
-3. Stop Flux and the application. The second command shows the controller of the application.
+3. Stop Flux and the application. The second command shows the controllers of the application. A
+   CronJob that mounts the PVC, such as `recyclarr` or `nextcloud-cron`, is suspended instead of
+   scaled. The last command prints the pods that still use the PVC, and it prints nothing before
+   the next item starts.
 
    ```bash
    flux suspend ks <app> -n <ns> && flux suspend hr <app> -n <ns>
-   kubectl -n <ns> get deploy,statefulset -l app.kubernetes.io/name=<app>
+   kubectl -n <ns> get deploy,statefulset,cronjob -l app.kubernetes.io/name=<app>
    kubectl -n <ns> scale deploy <app> --replicas=0
-   kubectl -n <ns> wait --for=delete pod -l app.kubernetes.io/name=<app> --timeout=5m
+   kubectl -n <ns> patch cronjob <cronjob> -p '{"spec":{"suspend":true}}'
+   kubectl -n <ns> get pods -o json | jq -r --arg pvc <app> '.items[]
+     | select(.status.phase == "Pending" or .status.phase == "Running")
+     | select([.spec.volumes[]?.persistentVolumeClaim.claimName] | index($pvc)) | .metadata.name'
    ```
 
 4. Take a last backup with both tools. The VolSync backup is the fallback until VolSync is
    removed. Its manual trigger pauses the schedule, which does not matter, because the switch
    removes the `ReplicationSource`. The Kopiur snapshot stays: deleting it would delete its data,
-   and the retention removes it later.
+   and the retention removes it later. Because `keepDaily` keeps one snapshot per day, it also
+   replaces the scheduled snapshot of the same day, so that it is the only copy of that day.
 
    ```bash
    kubectl -n <ns> patch replicationsource <app> --type merge \
@@ -246,11 +254,13 @@ a few minutes. The items use `<app>` and `<ns>` for the application and its name
    kubectl -n <ns> wait --for=jsonpath='{.status.phase}'=Bound pvc/<app> --timeout=30m
    ```
 
-7. Start the application and test it.
+7. Start the application and test it. Flux does not correct the replicas or the suspended CronJob,
+   because no HelmRelease uses drift detection.
 
    ```bash
    flux resume hr <app> -n <ns>
    kubectl -n <ns> scale deploy <app> --replicas=1
+   kubectl -n <ns> patch cronjob <cronjob> -p '{"spec":{"suspend":false}}'
    ```
 
 8. If the application does not work, stop it and suspend Flux again. The old PV still holds the
