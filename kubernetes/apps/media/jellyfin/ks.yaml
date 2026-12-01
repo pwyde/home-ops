@@ -7,7 +7,7 @@ metadata:
 spec:
   components:
     - ../../../../components/kopiur/backup
-    - ../../../../components/volsync
+    - ../../../../components/kopiur/restore
   dependsOn:
     - name: amd-device-plugin
       namespace: kube-system
@@ -15,14 +15,12 @@ spec:
       namespace: kopiur-system
     - name: openebs
       namespace: openebs-system
-    - name: volsync
-      namespace: volsync-system
   interval: 1h
   path: ./kubernetes/apps/media/jellyfin/app
   postBuild:
     substitute:
       APP: *app
-      VOLSYNC_CAPACITY: 8Gi
+      KOPIUR_CAPACITY: 8Gi
   prune: true
   sourceRef:
     kind: GitRepository
