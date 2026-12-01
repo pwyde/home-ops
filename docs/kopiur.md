@@ -7,13 +7,12 @@ manual snapshots and restores, and the migration.
 
 ## Design
 
-| Part        | Where                                             | What it does                                                        |
-| ----------- | ------------------------------------------------- | ------------------------------------------------------------------- |
-| Operator    | `kubernetes/apps/kopiur-system/kopiur/app`        | The controller and the admission webhook from the published chart.  |
-| Repository  | `kubernetes/apps/kopiur-system/kopiur/repository` | The `ClusterRepository` `nas`, one kopia repository for every app.  |
-| Credentials | `kubernetes/components/kopiur/secret`             | The Secret `kopiur-secret` from the 1Password item `kopiur`.        |
-| Backup      | `kubernetes/components/kopiur/backup`             | A `SnapshotPolicy` and a `SnapshotSchedule` for the PVC of the app. |
-| Restore     | `kubernetes/components/kopiur/restore`            | The PVC of the app and the `Restore` that fills it when it is new.  |
+| Part        | Where                                             | What it does                                                                                                                     |
+| ----------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Operator    | `kubernetes/apps/kopiur-system/kopiur/app`        | The controller and the admission webhook from the published chart.                                                               |
+| Repository  | `kubernetes/apps/kopiur-system/kopiur/repository` | The `ClusterRepository` `nas`, one kopia repository for every app.                                                               |
+| Credentials | `kubernetes/components/kopiur/secret`             | The Secret `kopiur-secret` from the 1Password item `kopiur`.                                                                     |
+| Backup      | `kubernetes/components/kopiur/backup`             | The PVC of the app, the `Restore` that fills it when it is new, and the `SnapshotPolicy` and `SnapshotSchedule` that back it up. |
 
 The repository lives in the bucket `kopiur` on `s3.wyde.network`, which the RustFS stack in
 `docker/truenas/03-rustfs` serves. Kopia encrypts it with `KOPIA_PASSWORD`, so the backups cannot be
@@ -68,7 +67,8 @@ the command that deletes the old volume, which keeps the replaced data until the
 
 ## Migration
 
-The migration ended on 2026-12-01. Its steps remain as a record.
+The migration ended on 2026-12-01. Its steps remain as a record. They name the component
+`kopiur/restore`, which the component `kopiur/backup` contains since the migration.
 
 Two facts shape the migration:
 
