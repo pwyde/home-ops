@@ -68,7 +68,8 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 ## Persistent Data
 
 - Persistent data uses the `volsync` component, as in
-  `kubernetes/apps/self-hosted/karakeep/ks.yaml`.
+  `kubernetes/apps/self-hosted/karakeep/ks.yaml`. Kopiur replaces VolSync during a migration that
+  `docs/kopiur.md` describes, and an application changes only in the step that it lists.
 - The `volsync` component names the PVC, the `ReplicationSource`, the `ReplicationDestination` and
   the restic repository `s3:https://s3.wyde.network/volsync/${APP}` after `APP`. In `ks.yaml`,
   `APP: *app` refers to `metadata.name: &app <app>`, and the HelmRelease mounts the claim with

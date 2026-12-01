@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/restore_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore # Fills a new PVC from the latest snapshot, or leaves it empty when none exists.
+metadata:
+  name: ${APP}
+spec:
+  mover:
+    # A new volume belongs to root, so the mover needs the group to write into it.
+    podSecurityContext:
+      fsGroup: ${KOPIUR_PGID:=1000}
+    securityContext:
+      runAsUser: ${KOPIUR_PUID:=1000}
+      runAsGroup: ${KOPIUR_PGID:=1000}
+  policy:
+    onMissingSnapshot: Continue
+  source:
+    fromPolicy:
+      name: ${APP}
+  target:
+    populator: {}
