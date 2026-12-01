@@ -318,7 +318,10 @@ before Kopiur holds seven daily snapshots of each application. Its pull request 
 
 The snapshot-controller stays in `volsync-system`. Its chart owns the VolumeSnapshot CRDs, so a move
 to another namespace would uninstall the release and delete the CRDs with every VolumeSnapshot. A
-later rename of the namespace first marks the CRDs with `helm.sh/resource-policy: keep`.
+later rename of the namespace first marks the CRDs with `helm.sh/resource-policy: keep`. The
+snapshot-controller moved to `kube-system` with the chart of home-operations on 2026-12-01, after
+its old release had marked the CRDs that way. Flux does not prune namespaces, so the empty namespace
+`volsync-system` is deleted by hand.
 
 After the merge, the owner deletes the two VolSync CRDs, which no longer hold any objects:
 

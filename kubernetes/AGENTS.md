@@ -79,10 +79,9 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
   therefore lists the `kopiur/secret` component and appears in `allowedNamespaces` of the
   `ClusterRepository` in `kubernetes/apps/kopiur-system/kopiur/repository/`.
 - A PVC without a backup uses the `pvc` component.
-- Kopiur reads each backup from a VolumeSnapshot. The chart of the snapshot-controller in
-  `volsync-system` owns the VolumeSnapshot CRDs, so a change to the snapshot-controller or to the
-  OpenEBS `VolumeSnapshotClass` requires confirmation, and a move of the chart to another namespace
-  first marks the CRDs with `helm.sh/resource-policy: keep`.
+- Kopiur reads each backup from a VolumeSnapshot. The snapshot-controller in `kube-system` installs
+  the VolumeSnapshot CRDs from the `crds/` directory of its chart, which Helm never deletes. A
+  change to the snapshot-controller or to the OpenEBS `VolumeSnapshotClass` requires confirmation.
 
 ## HelmReleases
 
