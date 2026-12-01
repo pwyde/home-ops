@@ -11,8 +11,17 @@ resources:
   # Flux-Kustomizations
   - ./atuin/ks.yaml
   - ./audiobookshelf/ks.yaml
+  - ./bazarr/ks.yaml
   - ./cyberchef/ks.yaml
   - ./it-tools/ks.yaml
   - ./jellyfin/ks.yaml
+  - ./lidarr/ks.yaml
   - ./navidrome/ks.yaml
+  - ./pinchflat/ks.yaml
+  - ./prowlarr/ks.yaml
+  - ./qbittorrent/ks.yaml
+  - ./radarr/ks.yaml
+  - ./recyclarr/ks.yaml
   - ./seerr/ks.yaml
+  - ./sonarr/ks.yaml
+  - ./unpackerr/ks.yaml

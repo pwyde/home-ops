@@ -3,17 +3,19 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app recyclarr
+  name: &app qbittorrent
 spec:
   components:
     - ../../../../components/kopiur/backup
   dependsOn:
+    - name: generic-device-plugin
+      namespace: kube-system
     - name: kopiur
       namespace: kopiur-system
     - name: openebs
       namespace: openebs-system
   interval: 1h
-  path: ./kubernetes/apps/downloads/recyclarr/app
+  path: ./kubernetes/apps/default/qbittorrent/app
   postBuild:
     substitute:
       APP: *app
@@ -22,5 +24,5 @@ spec:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: downloads
+  targetNamespace: default
   wait: false

@@ -3,24 +3,14 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app pinchflat
+  name: unpackerr
 spec:
-  components:
-    - ../../../../components/kopiur/backup
-  dependsOn:
-    - name: kopiur
-      namespace: kopiur-system
-    - name: openebs
-      namespace: openebs-system
   interval: 1h
-  path: ./kubernetes/apps/downloads/pinchflat/app
-  postBuild:
-    substitute:
-      APP: *app
+  path: ./kubernetes/apps/default/unpackerr/app
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: downloads
+  targetNamespace: default
   wait: false
