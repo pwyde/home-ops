@@ -10,5 +10,9 @@ components:
 resources:
   # Flux-Kustomizations
   - ./atuin/ks.yaml
+  - ./audiobookshelf/ks.yaml
   - ./cyberchef/ks.yaml
   - ./it-tools/ks.yaml
+  - ./jellyfin/ks.yaml
+  - ./navidrome/ks.yaml
+  - ./seerr/ks.yaml
