@@ -28,7 +28,7 @@ spec:
             command:
               - /script/immich_auto_album.sh
             env:
-              API_URL: http://immich-app.self-hosted.svc.cluster.local:2283/api
+              API_URL: http://immich-app.default.svc.cluster.local:2283/api
               ALBUM_LEVELS: 1
               LOG_LEVEL: DEBUG
               ROOT_PATH: /photos

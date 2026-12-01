@@ -69,7 +69,7 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 ## Persistent Data
 
 - Persistent data uses the `kopiur/backup` component, as in
-  `kubernetes/apps/self-hosted/karakeep/ks.yaml`. `docs/kopiur.md` describes the design, the
+  `kubernetes/apps/default/karakeep/ks.yaml`. `docs/kopiur.md` describes the design, the
   backups and the restores.
 - The component names the PVC, the `Restore`, the `SnapshotPolicy` and the `SnapshotSchedule` after
   `APP`. In `ks.yaml`, `APP: *app` refers to `metadata.name: &app <app>`, and the HelmRelease mounts

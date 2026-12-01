@@ -4,70 +4,70 @@
 
 1. Create the Minio CLI configuration file `~/.mcli/config.json`.
 
-    ```sh
-    cat <<EOF > ~/.mcli/config.json
-    {
-        "version": "10",
-        "aliases": {
-            "minio": {
-                "url": "https://s3.<secret domain>",
-                "accessKey": "<access key>",
-                "secretKey": "<secret key>",
-                "api": "S3v4",
-                "path": "auto"
-            }
-        }
-    }
-    EOF
-    ```
+   ```sh
+   cat <<EOF > ~/.mcli/config.json
+   {
+       "version": "10",
+       "aliases": {
+           "minio": {
+               "url": "https://s3.<secret domain>",
+               "accessKey": "<access key>",
+               "secretKey": "<secret key>",
+               "api": "S3v4",
+               "path": "auto"
+           }
+       }
+   }
+   EOF
+   ```
 
 2. Create the `cloudnative-pg` bucket user and password.
 
-    ```sh
-    export BUCKET_PASSWORD="$(openssl rand -hex 20)"
-    mcli admin user add minio cloudnative-pg "${BUCKET_PASSWORD}"
-    ```
+   ```sh
+   export BUCKET_PASSWORD="$(openssl rand -hex 20)"
+   mcli admin user add minio cloudnative-pg "${BUCKET_PASSWORD}"
+   ```
 
 3. Create the bucket for CloudNativePG.
 
-    ```sh
-    mcli mb minio/cloudnative-pg
-    ```
+   ```sh
+   mcli mb minio/cloudnative-pg
+   ```
 
 4. Create the user policy `~/.mcli/cloudnative-pg-user-policy.json`
 
-    ```sh
-    cat <<EOF > ~/.mcli/cloudnative-pg-user-policy.json
-    {
-        "Version": "2012-10-17",
-        "Statement": [
-            {
-                "Action": [
-                    "s3:ListBucket",
-                    "s3:PutObject",
-                    "s3:GetObject",
-                    "s3:DeleteObject"
-                ],
-                "Effect": "Allow",
-                "Resource": ["arn:aws:s3:::cloudnative-pg/*", "arn:aws:s3:::cloudnative-pg"],
-                "Sid": ""
-            }
-        ]
-    }
-    EOF
-    ```
+   ```sh
+   cat <<EOF > ~/.mcli/cloudnative-pg-user-policy.json
+   {
+       "Version": "2012-10-17",
+       "Statement": [
+           {
+               "Action": [
+                   "s3:ListBucket",
+                   "s3:PutObject",
+                   "s3:GetObject",
+                   "s3:DeleteObject"
+               ],
+               "Effect": "Allow",
+               "Resource": ["arn:aws:s3:::cloudnative-pg/*", "arn:aws:s3:::cloudnative-pg"],
+               "Sid": ""
+           }
+       ]
+   }
+   EOF
+   ```
 
 5. Apply the bucket policies.
 
-    ```sh
-    mcli admin policy create minio cloudnative-pg-private ~/.mcli/cloudnative-pg-user-policy.json
-    ```
+   ```sh
+   mcli admin policy create minio cloudnative-pg-private ~/.mcli/cloudnative-pg-user-policy.json
+   ```
 
 6. Associate private policy with the `cloudnative-pg` bucket user.
 
-    ```sh
-    mcli admin policy attach minio cloudnative-pg-private --user cloudnative-pg
-    ```
+   ```sh
+   mcli admin policy attach minio cloudnative-pg-private --user cloudnative-pg
+   ```
 
 ## Clusters
 
@@ -77,7 +77,7 @@ Primary PostgreSQL cluster on major version `17`. Hosts most application databas
 
 ### pg17-immich
 
-Special cluster with the [`vchord.so`](https://github.com/tensorchord/VectorChord) extension. Used by applications that require a [**vector database**](https://en.wikipedia.org/wiki/Vector_database). At the moment only used by [Immich](../kubernetes/apps/self-hosted/immich/).
+Special cluster with the [`vchord.so`](https://github.com/tensorchord/VectorChord) extension. Used by applications that require a [**vector database**](https://en.wikipedia.org/wiki/Vector_database). At the moment only used by [Immich](../kubernetes/apps/default/immich/).
 
 ## Recovery
 
@@ -121,7 +121,7 @@ spec:
     parameters:
       max_connections: "400"
       shared_buffers: 256MB
-      idle_in_transaction_session_timeout: "300000"  # 5 min.
+      idle_in_transaction_session_timeout: "300000" # 5 min.
   resources:
     requests:
       cpu: 500m
@@ -192,19 +192,19 @@ kubectl -n database exec -it pg17-cluster-1 -- psql -U postgres
 
 Drop and re-create the database.
 
- ```sql
+```sql
 DROP DATABASE dbName;
 CREATE DATABASE dbName;
 ALTER DATABASE dbName OWNER TO dbOwner;
 \q
- ```
+```
 
 Restore the database from dump.
 
- ```sh
+```sh
 kubectl cp ./dbName_backup.sql database/pg17-cluster-1:/var/lib/postgresql/data/dbName_backup.sql
 kubectl -n database exec -it pg17-cluster-1 -- psql -U postgres -d dbName -f /var/lib/postgresql/data/dbName_backup.sql
- ```
+```
 
 Delete the copied dump.
 

@@ -13,15 +13,22 @@ resources:
   - ./audiobookshelf/ks.yaml
   - ./bazarr/ks.yaml
   - ./cyberchef/ks.yaml
+  - ./dokuwiki/ks.yaml
+  - ./immich-folder-album-creator/ks.yaml
+  - ./immich/ks.yaml
   - ./it-tools/ks.yaml
   - ./jellyfin/ks.yaml
+  - ./joplin/ks.yaml
+  - ./karakeep/ks.yaml
   - ./lidarr/ks.yaml
   - ./navidrome/ks.yaml
+  - ./nextcloud/ks.yaml
   - ./pinchflat/ks.yaml
   - ./prowlarr/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./radarr/ks.yaml
   - ./recyclarr/ks.yaml
+  - ./searxng/ks.yaml
   - ./seerr/ks.yaml
   - ./sonarr/ks.yaml
   - ./unpackerr/ks.yaml
