@@ -178,8 +178,8 @@ These changes require confirmation, and the completion report states their effec
 - A change in `kubernetes/flux/`, whose root Kustomization patches every Flux Kustomization and
   HelmRelease.
 - The `alerts` and `namespace` components, because every namespace includes them.
-- The rename or removal of an application, because Flux prunes its old resources and the volume of
-  the new name uses a new backup repository.
+- The rename, move or removal of an application, because Flux prunes its old resources and Kopiur
+  finds snapshots by namespace and application name, so a renamed or moved volume restores empty.
 - A version change in `kubernetes/apps/system-upgrade/tuppr/upgrades/`, which upgrades the node
   after the merge.
 - The removal of a directory from `docker/truenas/`, because Doco-CD deletes stacks that disappear

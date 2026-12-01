@@ -31,7 +31,7 @@ alternatives, which this repository does not use:
 - Central execution runs the movers in `kopiur-system`, but it needs the alpha feature gate
   `CrossNamespaceVolumeDataSource` in the Talos configuration.
 
-The components take these variables from `postBuild.substitute` in `ks.yaml`:
+The `kopiur/backup` component takes these variables from `postBuild.substitute` in `ks.yaml`:
 
 | Variable               | Default                | Meaning                                          |
 | ---------------------- | ---------------------- | ------------------------------------------------ |

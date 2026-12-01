@@ -74,6 +74,8 @@
       "Edit(./kubernetes/apps/database/cloudnative-pg/cluster/objectstore.yaml)",
       "Edit(./kubernetes/apps/database/cloudnative-pg/cluster/scheduledbackup.yaml)",
       "Edit(./kubernetes/apps/kopiur-system/kopiur/repository/**)",
+      "Edit(./kubernetes/apps/kube-system/snapshot-controller/**)",
+      "Edit(./kubernetes/apps/openebs-system/openebs/app/volumesnapshotclass.yaml)",
       "Edit(./kubernetes/apps/system-upgrade/tuppr/upgrades/kubernetes.yaml)",
       "Edit(./kubernetes/apps/system-upgrade/tuppr/upgrades/talos.yaml)",
       "Edit(./kubernetes/components/alerts/**)",

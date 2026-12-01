@@ -36,8 +36,9 @@ component adds, belongs in its `app/kustomization.yaml`.
 
 - A new application follows a neighboring application in the same namespace, and every file in
   `app/` joins `app/kustomization.yaml`.
-- `kubernetes/apps/<namespace>/kustomization.yaml` lists the `alerts` and `namespace` components,
-  then each `./<app>/ks.yaml` in alphabetical order under the `# Flux-Kustomizations` comment.
+- `kubernetes/apps/<namespace>/kustomization.yaml` lists the `alerts` component, the `kopiur/secret`
+  component in a namespace with backups and the `namespace` component, then each `./<app>/ks.yaml`
+  in alphabetical order under the `# Flux-Kustomizations` comment.
 - Flux Kustomizations and HelmReleases omit `metadata.namespace`. The namespace `kustomization.yaml`
   sets it, and `spec.targetNamespace` in `ks.yaml` sets the namespace of the workload.
 - The Flux Kustomization of an application sets `interval: 1h`, `prune: true` and `wait: false`.
@@ -49,8 +50,8 @@ component adds, belongs in its `app/kustomization.yaml`.
 ## Components
 
 `kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
-`namespace`, so a change to them reaches every namespace, and `kopiur` and `pvc` reach every
-application that uses them.
+`namespace`, so a change to them reaches every namespace. `kopiur/backup` and `pvc` reach every
+application that uses them, and `kopiur/secret` every namespace with backups.
 
 ## Dependencies
 
