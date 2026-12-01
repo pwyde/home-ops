@@ -6,11 +6,11 @@ metadata:
   name: cyberchef
 spec:
   interval: 1h
-  path: ./kubernetes/apps/tools/cyberchef/app
+  path: ./kubernetes/apps/default/cyberchef/app
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: tools
+  targetNamespace: default
   wait: false
