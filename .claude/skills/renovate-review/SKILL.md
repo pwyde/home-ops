@@ -112,9 +112,10 @@ every release after the deployed version, because breaking changes often land in
   rebuild tags and so move their build date. A digest update takes the build date of its digest
   from the registry, such as `last_updated` in
   `https://hub.docker.com/v2/repositories/<namespace>/<name>/tags/<tag>`.
-- An update that restarts a component with a database, volumes or backups and whose release is
+- An update that restarts a component with a database, a PVC or backups and whose release is
   younger than two days gets `Merge after <date>`, with the date two days after the release, so
-  that a fix release can follow first. An update that restarts nothing gets no such wait.
+  that a fix release can follow first. A `type: nfs` volume does not count, and an update that
+  restarts nothing gets no such wait.
 - The notes are searched for removed or renamed values, fields and flags, changed defaults, label
   values that change under the same key, a higher minimum Kubernetes version, one-way database
   migrations, new required settings and security advisories.
