@@ -18,16 +18,18 @@ spec:
           app:
             image:
               repository: ghcr.io/unpackerr/unpackerr
-              tag: v0.16.1@sha256:406586865431b40b29353d899fb75a788f5384743f7f381444db5fe55d206914
+              tag: v1.1.0@sha256:36c5d4a0ecb691ad2ac61f2c40741c7b906fa0a26f83786ef79819c076d5472c
             env:
               TZ: Europe/Stockholm
               UMASK: 002
               UN_DEBUG: true
-              UN_LOG_FILE: /logs/unpackerr.log
               UN_RADARR_0_URL: http://radarr.default.svc.cluster.local
               UN_SONARR_0_URL: http://sonarr.default.svc.cluster.local
+              # The metrics endpoint requires an API key with this permission since v1.
+              UN_WEBSERVER_API_KEYS_0_NAME: prometheus
+              UN_WEBSERVER_API_KEYS_0_ROLES_0: metrics
+              UN_WEBSERVER_ROLES_metrics_PERMISSIONS_0: system:metrics:read
               UN_WEBSERVER_METRICS: true
-              UN_WEBSERVER_LOG_FILE: /logs/webserver.log
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
@@ -54,14 +56,19 @@ spec:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
     persistence:
-      logs:
-        type: emptyDir
       media:
         type: nfs
         server: nas.wyde.network
         path: /mnt/hdd-media/Media
         globalMounts:
           - path: /data
+    route:
+      app:
+        hostnames:
+          - "{{ .Release.Name }}.wyde.network"
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
     service:
       app:
         ports:
@@ -75,3 +82,8 @@ spec:
             path: /metrics
             interval: 1m
             scrapeTimeout: 10s
+            authorization:
+              type: Bearer
+              credentials:
+                name: "{{ .Release.Name }}-secret"
+                key: UN_WEBSERVER_API_KEYS_0_KEY
