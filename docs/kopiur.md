@@ -1,0 +1,267 @@
+# Kopiur
+
+[Kopiur](https://github.com/home-operations/kopiur) backs up the persistent volumes of the
+applications as snapshots in a kopia repository and restores a volume when its PVC is created. It
+replaces VolSync. This document describes the design and the migration, which runs in four steps.
+
+## Design
+
+| Part        | Where                                             | What it does                                                        |
+| ----------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| Operator    | `kubernetes/apps/kopiur-system/kopiur/app`        | The controller and the admission webhook from the published chart.  |
+| Repository  | `kubernetes/apps/kopiur-system/kopiur/repository` | The `ClusterRepository` `nas`, one kopia repository for every app.  |
+| Credentials | `kubernetes/components/kopiur/secret`             | The Secret `kopiur-secret` from the 1Password item `kopiur`.        |
+| Backup      | `kubernetes/components/kopiur/backup`             | A `SnapshotPolicy` and a `SnapshotSchedule` for the PVC of the app. |
+| Restore     | `kubernetes/components/kopiur/restore`            | The PVC of the app and the `Restore` that fills it when it is new.  |
+
+The repository lives in the bucket `kopiur` on `s3.wyde.network`, which the RustFS stack in
+`docker/truenas/03-rustfs` serves. Kopia encrypts it with `KOPIA_PASSWORD`, so the backups cannot be
+read without that password.
+
+The movers, the Jobs that run kopia, run in the namespace of the application and read
+`kopiur-secret` from that namespace. Each namespace that backs up an application therefore lists the
+`kopiur/secret` component in its `kustomization.yaml` and appears in `allowedNamespaces` of the
+`ClusterRepository`. Kopiur offers two alternatives, which this repository does not use:
+
+- Credential projection copies the Secret into a namespace for each run, but it lets the operator
+  create, change and delete Secrets in every namespace.
+- Central execution runs the movers in `kopiur-system`, but it needs the alpha feature gate
+  `CrossNamespaceVolumeDataSource` in the Talos configuration.
+
+The components take these variables from `postBuild.substitute` in `ks.yaml`:
+
+| Variable               | Default                | Meaning                                          |
+| ---------------------- | ---------------------- | ------------------------------------------------ |
+| `APP`                  | none                   | The name of the PVC, the policy and the restore. |
+| `KOPIUR_CAPACITY`      | `1Gi`                  | The size of the PVC.                             |
+| `KOPIUR_ACCESSMODES`   | `ReadWriteOnce`        | The access mode of the PVC.                      |
+| `KOPIUR_STORAGECLASS`  | `openebs-zfspv`        | The storage class of the PVC.                    |
+| `KOPIUR_SNAPSHOTCLASS` | `openebs-zfs-snapshot` | The class of the snapshot that a backup reads.   |
+| `KOPIUR_PUID`          | `1000`                 | The user that owns the data.                     |
+| `KOPIUR_PGID`          | `1000`                 | The group that owns the data.                    |
+
+Each application takes a snapshot every night at a fixed minute between 02:00 and 03:00 in
+Europe/Stockholm. The repository keeps seven daily snapshots per application, verifies them quickly
+once a week and runs at most two movers at a time on the single node.
+
+A new PVC with a `dataSourceRef` to its `Restore` receives the latest snapshot, or an empty volume
+when the repository holds none. Kopiur restores into a new volume and hands it to the PVC, so the
+volume is no ZFS clone, unlike a volume that VolSync restores (see `docs/openebs.md`).
+
+## Migration
+
+Two facts shape the migration:
+
+- VolSync stores restic repositories, which kopia cannot read. The Kopiur repository starts empty,
+  and VolSync keeps running until every application has switched.
+- The `dataSourceRef` of a bound PVC cannot change. An application switches by deleting its PVC and
+  restoring it from Kopiur, so each switch is also a restore test.
+
+### Prerequisites
+
+1. Create the bucket `kopiur` in RustFS, and an access key that can read and write it.
+2. Create the 1Password item `kopiur` in the `Kubernetes` vault with the fields `KOPIA_PASSWORD`,
+   `S3_ACCESS_KEY` and `S3_SECRET_KEY`. The password is new and long, and it never changes, because
+   kopia sets it when it creates the repository.
+3. Confirm the security effect of step 1. The chart adds ClusterRoles and a ClusterRoleBinding with
+   which the operator reads every Secret in the cluster and creates Secrets for its webhook
+   certificate. Its two admission webhooks fail closed, but only for objects of the API group
+   `kopiur.home-operations.com`.
+
+### Step 1: Install the Operator and the Repository
+
+The pull request adds `kubernetes/apps/kopiur-system/`, the three components and this document. No
+application uses the components yet. After the merge, these commands show that the operator runs
+and that the repository is connected:
+
+```bash
+flux get ks -n kopiur-system
+kubectl -n kopiur-system get deploy,pods
+kubectl wait --for=condition=Ready clusterrepository/nas --timeout=5m
+kubectl describe clusterrepository nas
+```
+
+### Step 2: Back Up in Parallel
+
+The pull request adds the `kopiur/secret` component to the namespaces `database`, `downloads`,
+`media` and `self-hosted`. It adds the `kopiur/backup` component and a `dependsOn` entry for
+`kopiur` to the 16 applications, and `KOPIUR_PUID` and `KOPIUR_PGID` where VolSync has its own
+values. The PVCs and VolSync stay as they are.
+
+Each schedule takes its first snapshot when it is created, two at a time, and then one every night.
+These commands list the policies and the snapshots:
+
+```bash
+kubectl get snapshotpolicies,snapshotschedules -A
+kubectl get snapshots.kopiur.home-operations.com -A
+```
+
+A restore into a separate PVC tests a snapshot without touching the application. This example
+restores `recyclarr` and lists the restored files:
+
+```bash
+kubectl apply -f - <<'EOF'
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: Restore
+metadata:
+  name: recyclarr-test
+  namespace: downloads
+spec:
+  mover:
+    podSecurityContext:
+      fsGroup: 1000
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+  source:
+    fromPolicy:
+      name: recyclarr
+  target:
+    pvc:
+      name: recyclarr-test
+      capacity: 1Gi
+      storageClassName: openebs-zfspv
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: recyclarr-test
+  namespace: downloads
+spec:
+  containers:
+    - name: ls
+      image: docker.io/library/busybox:1.37
+      command: ["ls", "-laR", "/data"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: ["ALL"] }
+      volumeMounts:
+        - name: data
+          mountPath: /data
+          readOnly: true
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: recyclarr-test
+EOF
+kubectl -n downloads wait --for=condition=Ready restore/recyclarr-test --timeout=15m
+kubectl -n downloads logs recyclarr-test
+kubectl -n downloads delete pod/recyclarr-test restore/recyclarr-test pvc/recyclarr-test
+```
+
+Step 3 starts after two nights of snapshots without errors and a successful test restore.
+
+### Step 3: Switch Each Application
+
+The applications switch one at a time, small and simple ones first, such as `recyclarr`,
+`prowlarr` and `bazarr`, and `jellyfin` and `nextcloud` last. Each switch stops the application for
+a few minutes. The items use `<app>` and `<ns>` for the application and its namespace.
+
+1. Prepare a pull request for `kubernetes/apps/<ns>/<app>/ks.yaml`, but do not merge it yet:
+   - replace `../../../../components/volsync` with `../../../../components/kopiur/restore`;
+   - remove the `dependsOn` entry for `volsync`;
+   - rename `VOLSYNC_CAPACITY` to `KOPIUR_CAPACITY` and remove `VOLSYNC_PUID` and `VOLSYNC_PGID`.
+
+2. Check that the pool has room for a second copy of the volume during the switch, and whether the
+   volume is a ZFS clone. On 2026-12-01, only the volume of `seerr` was a clone.
+
+   ```bash
+   pod="$(kubectl -n openebs-system get pods -o name | grep zfs-localpv-node)"
+   zfs() { kubectl -n openebs-system exec "${pod#pod/}" -c openebs-zfs-plugin -- zfs "$@"; }
+   pv="$(kubectl -n <ns> get pvc <app> -o jsonpath='{.spec.volumeName}')"
+   zfs list -o name,used,avail,origin "zfspv-pool/${pv}"
+   ```
+
+3. Stop Flux and the application. The second command shows the controller of the application.
+
+   ```bash
+   flux suspend ks <app> -n <ns> && flux suspend hr <app> -n <ns>
+   kubectl -n <ns> get deploy,statefulset -l app.kubernetes.io/name=<app>
+   kubectl -n <ns> scale deploy <app> --replicas=0
+   kubectl -n <ns> wait --for=delete pod -l app.kubernetes.io/name=<app> --timeout=5m
+   ```
+
+4. Take a last backup with both tools. The VolSync backup is the fallback until VolSync is
+   removed. Its manual trigger pauses the schedule, which does not matter, because the switch
+   removes the `ReplicationSource`. The Kopiur snapshot stays: deleting it would delete its data,
+   and the retention removes it later.
+
+   ```bash
+   kubectl -n <ns> patch replicationsource <app> --type merge \
+     -p '{"spec":{"trigger":{"manual":"switch"}}}'
+   kubectl apply -f - <<'EOF'
+   apiVersion: kopiur.home-operations.com/v1alpha1
+   kind: Snapshot
+   metadata:
+     name: <app>-switch
+     namespace: <ns>
+   spec:
+     policyRef:
+       name: <app>
+   EOF
+   kubectl -n <ns> wait --for=condition=Ready snapshot.kopiur.home-operations.com/<app>-switch \
+     --timeout=30m
+   kubectl -n <ns> get replicationsource <app> -o jsonpath='{.status.lastManualSync}'
+   ```
+
+5. Keep the old volume and delete the PVC. The PV keeps its data until item 9.
+
+   ```bash
+   kubectl patch pv "${pv}" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+   kubectl -n <ns> delete pvc <app>
+   ```
+
+6. Merge the pull request and resume the Kustomization. Flux creates the new PVC and the `Restore`
+   fills it from the last snapshot. Flux also prunes the `ReplicationSource`, the
+   `ReplicationDestination` and the VolSync Secret of the application.
+
+   ```bash
+   flux resume ks <app> -n <ns>
+   kubectl -n <ns> get restore <app> -o jsonpath='{.status.claims}'
+   kubectl -n <ns> wait --for=jsonpath='{.status.phase}'=Bound pvc/<app> --timeout=30m
+   ```
+
+7. Start the application and test it.
+
+   ```bash
+   flux resume hr <app> -n <ns>
+   kubectl -n <ns> scale deploy <app> --replicas=1
+   ```
+
+8. If the application does not work, stop it and suspend Flux again. The old PV still holds the
+   data: delete the new PVC, remove `spec.claimRef` from the old PV and create the PVC `<app>` by
+   hand, with `spec.volumeName` set to the old PV and without `dataSourceRef`. Flux stays
+   suspended until the application switches again. The VolSync backup of item 4 is the second
+   fallback.
+
+9. When the application works, delete the old volume. For `seerr`, this also lets OpenEBS finish the
+   deletion of the old VolSync restore snapshot, as `docs/openebs.md` describes.
+
+   ```bash
+   kubectl delete pv "${pv}"
+   kubectl -n openebs-system delete zfsvolumes.zfs.openebs.io "${pv}"
+   ```
+
+### Step 4: Remove VolSync
+
+Step 4 starts when every application has switched and Kopiur holds seven daily snapshots of each.
+Its pull request removes:
+
+- `kubernetes/apps/volsync-system/volsync/`, with the chart, which deletes the VolSync CRDs, the
+  admission policy, the alert rules and the dashboard;
+- `kubernetes/components/volsync/`;
+- the VolSync parts of `AGENTS.md`, `kubernetes/AGENTS.md`, `docker/AGENTS.md`, `README.md`,
+  `docs/openebs.md` and `kubernetes/mod.just`, and of `.claude/`, which requires confirmation.
+
+The snapshot-controller stays in `volsync-system`. Its chart owns the VolumeSnapshot CRDs, so a move
+to another namespace would uninstall the release and delete the CRDs with every VolumeSnapshot. A
+later rename of the namespace first marks the CRDs with `helm.sh/resource-policy: keep`.
+
+After the merge, the restic repositories in the bucket `volsync` stay for at least seven more days.
+Then the owner deletes the bucket and the 1Password item `volsync`.

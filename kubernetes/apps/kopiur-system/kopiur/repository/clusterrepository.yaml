@@ -1,0 +1,40 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/clusterrepository_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: ClusterRepository
+metadata:
+  name: nas
+spec:
+  # A namespace that backs up an application also needs the kopiur/secret component, because
+  # the movers read the credentials from their own namespace.
+  allowedNamespaces:
+    list:
+      - database
+      - downloads
+      - media
+      - self-hosted
+  backend:
+    s3:
+      auth:
+        secretRef:
+          name: kopiur-secret
+          namespace: kopiur-system
+      bucket: kopiur
+      endpoint: s3.wyde.network
+      region: eu-north-1
+  # The single node runs at most two movers at a time, so that a full schedule or a restore of
+  # several applications does not exhaust its memory.
+  concurrency:
+    maxConcurrentJobs: 2
+  encryption:
+    passwordSecretRef:
+      name: kopiur-secret
+      namespace: kopiur-system
+      key: KOPIA_PASSWORD
+  moverDefaults:
+    cache:
+      capacity: 2Gi
+      mode: Ephemeral
+      storageClassName: openebs-hostpath
+  scheduleDefaults:
+    timezone: Europe/Stockholm
