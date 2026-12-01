@@ -21,3 +21,5 @@ spec:
         create: true
       webhook:
         enabled: false
+    # Helm leaves the CRDs and every VolumeSnapshot in place when the release is uninstalled.
+    keepCRDs: true
