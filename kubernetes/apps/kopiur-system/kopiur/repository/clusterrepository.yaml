@@ -6,11 +6,13 @@ metadata:
   name: nas
 spec:
   # A namespace that backs up an application also needs the kopiur/secret component, because
-  # the movers read the credentials from their own namespace.
+  # the movers read the credentials from their own namespace. The operator creates the
+  # Maintenance of the repository in kopiur-system.
   allowedNamespaces:
     list:
       - database
       - downloads
+      - kopiur-system
       - media
       - self-hosted
   backend:

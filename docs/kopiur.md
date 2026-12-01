@@ -21,7 +21,9 @@ read without that password.
 The movers, the Jobs that run kopia, run in the namespace of the application and read
 `kopiur-secret` from that namespace. Each namespace that backs up an application therefore lists the
 `kopiur/secret` component in its `kustomization.yaml` and appears in `allowedNamespaces` of the
-`ClusterRepository`. Kopiur offers two alternatives, which this repository does not use:
+`ClusterRepository`. So does `kopiur-system`, because the operator creates the `Maintenance` of the
+repository there, which compacts it and deletes the data of expired snapshots. Kopiur offers two
+alternatives, which this repository does not use:
 
 - Credential projection copies the Secret into a namespace for each run, but it lets the operator
   create, change and delete Secrets in every namespace.
@@ -72,13 +74,15 @@ Two facts shape the migration:
 
 The pull request adds `kubernetes/apps/kopiur-system/`, the three components and this document. No
 application uses the components yet. After the merge, these commands show that the operator runs
-and that the repository is connected:
+and that the repository is connected. `Ready` does not cover maintenance, so the last command
+prints the maintenance condition, which must be `True`:
 
 ```bash
 flux get ks -n kopiur-system
 kubectl -n kopiur-system get deploy,pods
 kubectl wait --for=condition=Ready clusterrepository/nas --timeout=5m
-kubectl describe clusterrepository nas
+kubectl get clusterrepository nas \
+  -o jsonpath='{.status.conditions[?(@.type=="MaintenanceConfigured")].status}{"\n"}'
 ```
 
 ### Step 2: Back Up in Parallel
