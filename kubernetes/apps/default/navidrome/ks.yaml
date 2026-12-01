@@ -3,27 +3,25 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app jellyfin
+  name: &app navidrome
 spec:
   components:
     - ../../../../components/kopiur/backup
   dependsOn:
-    - name: amd-device-plugin
-      namespace: kube-system
     - name: kopiur
       namespace: kopiur-system
     - name: openebs
       namespace: openebs-system
   interval: 1h
-  path: ./kubernetes/apps/media/jellyfin/app
+  path: ./kubernetes/apps/default/navidrome/app
   postBuild:
     substitute:
       APP: *app
-      KOPIUR_CAPACITY: 8Gi
+      KOPIUR_CAPACITY: 2Gi
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: media
+  targetNamespace: default
   wait: false
