@@ -73,6 +73,8 @@ spec:
         globalMounts:
           - path: /music
             readOnly: true
+      tmp:
+        type: emptyDir
     route:
       app:
         hostnames:
