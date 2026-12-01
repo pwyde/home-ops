@@ -69,7 +69,7 @@
   },
   "machineLearning": {
     "enabled": true,
-    "urls": ["http://immich-machine-learning.self-hosted.svc.cluster.local:3003"],
+    "urls": ["http://immich-machine-learning.default.svc.cluster.local:3003"],
     "clip": {
       "enabled": true,
       "modelName": "XLM-Roberta-Large-ViT-H-14__frozen_laion5b_s13b_b90k"

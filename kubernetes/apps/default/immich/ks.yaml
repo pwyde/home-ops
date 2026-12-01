@@ -3,31 +3,27 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app nextcloud
+  name: &app immich
 spec:
   components:
-    - ../../../../components/kopiur/backup
+    - ../../../../components/pvc
   dependsOn:
     - name: cloudnative-pg-cluster
       namespace: database
     - name: dragonfly-cluster
       namespace: database
-    - name: kopiur
-      namespace: kopiur-system
     - name: openebs
       namespace: openebs-system
   interval: 1h
-  path: ./kubernetes/apps/self-hosted/nextcloud/app
+  path: ./kubernetes/apps/default/immich/app
   postBuild:
     substitute:
       APP: *app
-      KOPIUR_CAPACITY: 10Gi
-      KOPIUR_PUID: "33"
-      KOPIUR_PGID: "33"
+      PVC_CAPACITY: 20Gi
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: self-hosted
+  targetNamespace: default
   wait: false

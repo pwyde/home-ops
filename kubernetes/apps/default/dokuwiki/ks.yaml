@@ -3,16 +3,25 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: immich-folder-album-creator
+  name: &app dokuwiki
 spec:
+  components:
+    - ../../../../components/kopiur/backup
   dependsOn:
-    - name: immich
+    - name: kopiur
+      namespace: kopiur-system
+    - name: openebs
+      namespace: openebs-system
   interval: 1h
-  path: ./kubernetes/apps/self-hosted/immich-folder-album-creator/app
+  path: ./kubernetes/apps/default/dokuwiki/app
+  postBuild:
+    substitute:
+      APP: *app
+      KOPIUR_CAPACITY: 2Gi
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  targetNamespace: self-hosted
+  targetNamespace: default
   wait: false
