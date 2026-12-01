@@ -34,8 +34,9 @@ component adds, belongs in its `app/kustomization.yaml`.
 
 ## Layout
 
-- A new application follows a neighboring application in the same namespace, and every file in
-  `app/` joins `app/kustomization.yaml`.
+- A new application runs in `default` and follows a neighboring application there. A namespace of
+  its own is only for an operator or cluster infrastructure, such as `database`, `networking` or
+  `kopiur-system`. Every file in `app/` joins `app/kustomization.yaml`.
 - `kubernetes/apps/<namespace>/kustomization.yaml` lists the `alerts` component, the `kopiur/secret`
   component in a namespace with backups and the `namespace` component, then each `./<app>/ks.yaml`
   in alphabetical order under the `# Flux-Kustomizations` comment.
