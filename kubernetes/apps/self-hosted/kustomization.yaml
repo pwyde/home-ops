@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: self-hosted
 components:
   - ../../components/alerts
+  - ../../components/kopiur/secret
   - ../../components/namespace
 resources:
   # Flux-Kustomizations

@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: media
 components:
   - ../../components/alerts
+  - ../../components/kopiur/secret
   - ../../components/namespace
 resources:
   # Flux-Kustomizations
