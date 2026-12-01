@@ -33,6 +33,6 @@ creates the 1Password field.
 
 ## Data Risks
 
-`03-rustfs` serves `s3.wyde.network`, which stores the VolSync, Kopiur and CloudNativePG backups of
-the cluster, and `01-traefik` routes it. A change to either stack requires confirmation, because a
+`03-rustfs` serves `s3.wyde.network`, which stores the Kopiur and CloudNativePG backups of the
+cluster, and `01-traefik` routes it. A change to either stack requires confirmation, because a
 failure of either stops every backup.

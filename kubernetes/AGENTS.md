@@ -7,19 +7,19 @@ These rules add to the root `AGENTS.md` for everything under `kubernetes/`: the 
 
 Each row names the tool for a need and what an application does to use it.
 
-| Need        | Tool                  | Convention                                                                              |
-| ----------- | --------------------- | --------------------------------------------------------------------------------------- |
-| Web access  | Envoy Gateway         | A `route` to `envoy-internal`, which serves the wildcard certificate.                   |
-| DNS         | external-dns          | UniFi records for every HTTPRoute, Cloudflare records only for `envoy-external`.        |
-| Fixed IPs   | Cilium                | A `LoadBalancer` Service with an `lb-pool` address in `lbipam.cilium.io/ips`.           |
-| Secrets     | External Secrets      | An `ExternalSecret` that reads 1Password.                                               |
-| Volumes     | OpenEBS, VolSync      | The `volsync` component, or the `pvc` component without a backup.                       |
-| Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                             |
-| PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                |
-| Redis cache | Dragonfly             | `dragonfly.database.svc.cluster.local:6379`.                                            |
-| Monitoring  | kube-prometheus-stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
-| Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance. |
-| Devices     | Device plugins        | `amd.com/gpu: 1` for the GPU and `squat.ai/tun: "1"` for a VPN tunnel.                  |
+| Need        | Tool                  | Convention                                                                                    |
+| ----------- | --------------------- | --------------------------------------------------------------------------------------------- |
+| Web access  | Envoy Gateway         | A `route` to `envoy-internal`, which serves the wildcard certificate.                         |
+| DNS         | external-dns          | UniFi records for every HTTPRoute, Cloudflare records only for `envoy-external`.              |
+| Fixed IPs   | Cilium                | A `LoadBalancer` Service with an `lb-pool` address in `lbipam.cilium.io/ips`.                 |
+| Secrets     | External Secrets      | An `ExternalSecret` that reads 1Password.                                                     |
+| Volumes     | OpenEBS, Kopiur       | The `kopiur/backup` and `kopiur/restore` components, or the `pvc` component without a backup. |
+| Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                                   |
+| PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                      |
+| Redis cache | Dragonfly             | `dragonfly.database.svc.cluster.local:6379`.                                                  |
+| Monitoring  | kube-prometheus-stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.                 |
+| Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance.       |
+| Devices     | Device plugins        | `amd.com/gpu: 1` for the GPU and `squat.ai/tun: "1"` for a VPN tunnel.                        |
 
 ## Flux Entry Point
 
@@ -49,39 +49,40 @@ component adds, belongs in its `app/kustomization.yaml`.
 ## Components
 
 `kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
-`namespace`, so a change to them reaches every namespace, and `volsync` and `pvc` reach every
+`namespace`, so a change to them reaches every namespace, and `kopiur` and `pvc` reach every
 application that uses them.
 
 ## Dependencies
 
 A Flux Kustomization lists in `dependsOn` what its application needs:
 
-| Need                    | `dependsOn` entries                                             |
-| ----------------------- | --------------------------------------------------------------- |
-| The `volsync` component | `openebs` in `openebs-system` and `volsync` in `volsync-system` |
-| PostgreSQL              | `cloudnative-pg-cluster` in `database`                          |
-| Dragonfly               | `dragonfly-cluster` in `database`                               |
+| Need                    | `dependsOn` entries                                           |
+| ----------------------- | ------------------------------------------------------------- |
+| The `kopiur` components | `kopiur` in `kopiur-system` and `openebs` in `openebs-system` |
+| PostgreSQL              | `cloudnative-pg-cluster` in `database`                        |
+| Dragonfly               | `dragonfly-cluster` in `database`                             |
 
 A `healthCheckExprs` entry takes effect only for the objects in `healthChecks`, or for every object
 with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/cert-manager/ks.yaml`.
 
 ## Persistent Data
 
-- Persistent data uses the `volsync` component, as in
-  `kubernetes/apps/self-hosted/karakeep/ks.yaml`. Kopiur replaces VolSync during a migration that
-  `docs/kopiur.md` describes, and an application changes only in the step that it lists.
-- The `volsync` component names the PVC, the `ReplicationSource`, the `ReplicationDestination` and
-  the restic repository `s3:https://s3.wyde.network/volsync/${APP}` after `APP`. In `ks.yaml`,
-  `APP: *app` refers to `metadata.name: &app <app>`, and the HelmRelease mounts the claim with
-  `existingClaim: "{{ .Release.Name }}"`.
-- `kubernetes/components/volsync/` lists the other variables and their defaults. An application
-  whose data is not owned by UID and GID 1000 sets `VOLSYNC_PUID` and `VOLSYNC_PGID` to its owner.
+- Persistent data uses the `kopiur/backup` and `kopiur/restore` components, as in
+  `kubernetes/apps/self-hosted/karakeep/ks.yaml`. `docs/kopiur.md` describes the design, the
+  backups and the restores.
+- The components name the PVC, the `SnapshotPolicy`, the `SnapshotSchedule` and the `Restore` after
+  `APP`. In `ks.yaml`, `APP: *app` refers to `metadata.name: &app <app>`, and the HelmRelease mounts
+  the claim with `existingClaim: "{{ .Release.Name }}"`.
+- `docs/kopiur.md` lists the other variables and their defaults. An application whose data is not
+  owned by UID and GID 1000 sets `KOPIUR_PUID` and `KOPIUR_PGID` to its owner.
+- The movers read the credentials from the namespace of the application. A namespace with backups
+  therefore lists the `kopiur/secret` component and appears in `allowedNamespaces` of the
+  `ClusterRepository` in `kubernetes/apps/kopiur-system/kopiur/repository/`.
 - A PVC without a backup uses the `pvc` component.
-- A volume that VolSync restores is a ZFS clone of its restore snapshot. A change to the
-  snapshot-controller or to the OpenEBS `VolumeSnapshotClass` therefore requires confirmation: a
-  change that deletes VolumeSnapshots, such as the removal of their CRDs, leaves OpenEBS unable to
-  delete those snapshots and their source volumes while the clones exist. `docs/openebs.md`
-  describes the repair.
+- Kopiur reads each backup from a VolumeSnapshot. The chart of the snapshot-controller in
+  `volsync-system` owns the VolumeSnapshot CRDs, so a change to the snapshot-controller or to the
+  OpenEBS `VolumeSnapshotClass` requires confirmation, and a move of the chart to another namespace
+  first marks the CRDs with `helm.sh/resource-policy: keep`.
 
 ## HelmReleases
 

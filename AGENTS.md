@@ -173,8 +173,8 @@ Run the checks that match the changed files and report the result of each one.
 These changes require confirmation, and the completion report states their effect:
 
 - CloudNativePG `Cluster`, `ObjectStore` and `ScheduledBackup` resources, the `postgres-backup`
-  dumps, the `volsync` and `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and
-  storage classes, and the `prune` and `deletionPolicy` settings.
+  dumps, the `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and storage classes,
+  and the `prune` and `deletionPolicy` settings.
 - A change in `kubernetes/flux/`, whose root Kustomization patches every Flux Kustomization and
   HelmRelease.
 - The `alerts` and `namespace` components, because every namespace includes them.

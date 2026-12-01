@@ -54,7 +54,7 @@ This ensures an immutable and reproducible environment, with changes applied aut
 📁 docker        # Services running via Docker on NAS
 📁 kubernetes    # Everything Flux reconciles
 ├─📁 apps        # Workloads, grouped by namespace
-├─📁 components  # Reusable Kustomize components (alerts, volsync, etc.)
+├─📁 components  # Reusable Kustomize components (alerts, kopiur, etc.)
 └─📁 flux        # Flux system configuration
 📁 talos         # Talos machine configs and per-node overrides
 ```
@@ -74,9 +74,9 @@ The cluster operates on [Talos Linux](https://www.talos.dev/), an immutable and 
 - [envoy-gateway](https://github.com/envoyproxy/gateway) — Modern ingress controller for cluster traffic management.
 - [external-dns](https://github.com/kubernetes-sigs/external-dns) — Automated DNS record synchronization for ingress resources.
 - [external-secrets](https://github.com/external-secrets/external-secrets) — Kubernetes secrets management integrated with [1Password Connect](https://github.com/1Password/connect).
+- [kopiur](https://github.com/home-operations/kopiur) — Backup and restore of persistent volume claims with [kopia](https://kopia.io/).
 - [openebs](https://openebs.io/) — Persistent container native storage with local [Hostpath](https://openebs.io/docs/user-guides/local-storage-user-guide/local-pv-hostpath/hostpath-overview) and [ZFS](https://openebs.io/docs/user-guides/local-storage-user-guide/local-pv-zfs/zfs-overview).
 - [spegel](https://github.com/spegel-org/spegel) — Stateless cluster-local OCI registry mirror for improved performance.
-- [volsync](https://github.com/backube/volsync) — Advanced backup and recovery solution for persistent volume claims.
 
 ---
 
@@ -144,30 +144,30 @@ Based on the assigned ingress class, the corresponding ExternalDNS instance auto
 
 While most services are self-hosted, certain critical components rely on cloud services to ensure availability, especially in bootstrapping scenarios.
 
-| Service                                         | Purpose                                                                | Cost              |
-|-------------------------------------------------|------------------------------------------------------------------------|-------------------|
-| [1Password](https://1password.com/)             | Secret management via [External Secrets](https://external-secrets.io/) | ~€40/yr           |
-| [Cloudflare](https://www.cloudflare.com/)       | DNS and secure access via Cloudflare Tunnel                            | Free              |
-| [GitHub](https://github.com/)                   | Repository hosting and CI/CD                                           | Free              |
-| [Mailgun](https://mailgun.com/)                 | Automatic email delivery                                               | Free (Flex Plan)  |
-| [Name.com](https://www.name.com/)               | Domain registration                                                    | ~€55/yr           |
-| [Pushover](https://pushover.net/)               | Infrastructure alerts and notifications                                | $5 (One Time Fee) |
-| [Tailscale](https://tailscale.com/)             | Secure private remote access                                           | Free              |
-|                                                 |                                                                        | **~€8/mo**        |
+| Service                                   | Purpose                                                                | Cost              |
+| ----------------------------------------- | ---------------------------------------------------------------------- | ----------------- |
+| [1Password](https://1password.com/)       | Secret management via [External Secrets](https://external-secrets.io/) | ~€40/yr           |
+| [Cloudflare](https://www.cloudflare.com/) | DNS and secure access via Cloudflare Tunnel                            | Free              |
+| [GitHub](https://github.com/)             | Repository hosting and CI/CD                                           | Free              |
+| [Mailgun](https://mailgun.com/)           | Automatic email delivery                                               | Free (Flex Plan)  |
+| [Name.com](https://www.name.com/)         | Domain registration                                                    | ~€55/yr           |
+| [Pushover](https://pushover.net/)         | Infrastructure alerts and notifications                                | $5 (One Time Fee) |
+| [Tailscale](https://tailscale.com/)       | Secure private remote access                                           | Free              |
+|                                           |                                                                        | **~€8/mo**        |
 
 ---
 
 ## <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/2699_fe0f/512.gif" alt="⚙" width="16" height="16"> Hardware
 
-| Device                       | Count | OS Disk    | Data Disk                        | RAM   | OS            | Function             |
-| ---------------------------- | ----- | ---------- | -------------------------------- | ----- | ------------- | -------------------- |
-| Minisforum MS-A2             | 1     | 1.92TB M.2 | 3.84TB U.2, 1.92TB M.2           | 96GB  | Talos         | Kubernetes           |
-| Inter-Tech 4U-4416           | 1     | 2x1TB M.2  | 2x1TB SSD, 4x12TB HDD, 4x8TB HDD | 256GB | TrueNAS SCALE | NFS & Backup Storage |
-| PiKVM V4 Plus                | 1     | -          | -                                | -     | -             | KVM for Kubernetes   |
-| UniFi Cloud Gateway Fiber    | 1     | -          | -                                | -     | UniFi OS      | Firewall & Router    |
-| UniFi Aggregation            | 1     | -          | -                                | -     | UniFi OS      | 10G SFP+ Switch      |
-| UniFi Pro 24 PoE             | 1     | -          | -                                | -     | UniFi OS      | 1GbE PoE+ Switch     |
-| UniFi AC Pro                 | 2     | -          | -                                | -     | UniFi OS      | WiFi 5 Access Point  |
+| Device                    | Count | OS Disk    | Data Disk                        | RAM   | OS            | Function             |
+| ------------------------- | ----- | ---------- | -------------------------------- | ----- | ------------- | -------------------- |
+| Minisforum MS-A2          | 1     | 1.92TB M.2 | 3.84TB U.2, 1.92TB M.2           | 96GB  | Talos         | Kubernetes           |
+| Inter-Tech 4U-4416        | 1     | 2x1TB M.2  | 2x1TB SSD, 4x12TB HDD, 4x8TB HDD | 256GB | TrueNAS SCALE | NFS & Backup Storage |
+| PiKVM V4 Plus             | 1     | -          | -                                | -     | -             | KVM for Kubernetes   |
+| UniFi Cloud Gateway Fiber | 1     | -          | -                                | -     | UniFi OS      | Firewall & Router    |
+| UniFi Aggregation         | 1     | -          | -                                | -     | UniFi OS      | 10G SFP+ Switch      |
+| UniFi Pro 24 PoE          | 1     | -          | -                                | -     | UniFi OS      | 1GbE PoE+ Switch     |
+| UniFi AC Pro              | 2     | -          | -                                | -     | UniFi OS      | WiFi 5 Access Point  |
 
 ### Minisforum MS-A2 Build
 
@@ -183,7 +183,7 @@ While most services are self-hosted, certain critical components rely on cloud s
 - **RAM**: [Samsung 256GB (8x32GB) DDR4-2666 ECC RDIMM M393A4K40CB2-CTD](https://semiconductor.samsung.com/dram/module/rdimm/m393a4k40cb2-ctd/)
 - **Motherboard**: [Supernicro H12SSL-i](https://www.supermicro.com/en/products/motherboard/H12SSL-i)
 - **M.2 Storage**: [Samsung 980 PRO 1TB M.2 2280 NVMe PCIe 4.0 x4 MZ-V8P1T0BW](https://www.samsung.com/uk/memory-storage/nvme-ssd/980-pro-pcle-4-0-nvme-m-2-ssd-1tb-mz-v8p1t0bw/)
-- **SSD Storage**: [WD Red SA500 NAS 1TB SATA SSD  WDS100T1R0A](https://www.sandisk.com/products/ssd/internal-ssd/wd-red-sata-2-5-ssd?sku=WDS100T1R0A-68A4W0)
+- **SSD Storage**: [WD Red SA500 NAS 1TB SATA SSD WDS100T1R0A](https://www.sandisk.com/products/ssd/internal-ssd/wd-red-sata-2-5-ssd?sku=WDS100T1R0A-68A4W0)
 - **HDD Storage**: [WD Red Pro 12TB SATA 7200 RPM 256MB Cache WD120EFBX](https://www.westerndigital.com/en-ie/products/internal-drives/wd-red-pro-sata-hdd)
 - **HDD Storage**: [WD Red Plus 8TB SATA 5400 RPM 256MB Cache WD80EFAX](https://www.westerndigital.com/en-ie/products/internal-drives/wd-red-plus-sata-3-5-hdd)
 - **Storage Controller**: [ServeRAID M1215 SAS/SATA Controller](https://lenovopress.com/tips1174-serveraid-m1215)

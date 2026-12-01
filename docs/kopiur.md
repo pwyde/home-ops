@@ -2,7 +2,8 @@
 
 [Kopiur](https://github.com/home-operations/kopiur) backs up the persistent volumes of the
 applications as snapshots in a kopia repository and restores a volume when its PVC is created. It
-replaces VolSync. This document describes the design and the migration, which runs in four steps.
+replaced VolSync in a migration that ended on 2026-12-01. This document describes the design, the
+manual snapshots and restores, and the migration.
 
 ## Design
 
@@ -48,9 +49,26 @@ once a week and runs at most two movers at a time on the single node.
 
 A new PVC with a `dataSourceRef` to its `Restore` receives the latest snapshot, or an empty volume
 when the repository holds none. Kopiur restores into a new volume and hands it to the PVC, so the
-volume is no ZFS clone, unlike a volume that VolSync restores (see `docs/openebs.md`).
+volume is no ZFS clone of a snapshot.
+
+## Snapshots and Restores
+
+`just kube snapshot` takes a manual snapshot of every application, `just kube snapshot <ns>` of each
+application in a namespace and `just kube snapshot <ns> <app>` of one application. Because
+`keepDaily` keeps one snapshot per day, a manual snapshot replaces the scheduled snapshot of the
+same day. Deleting a `Snapshot` deletes its data, so a manual snapshot stays until the retention
+removes it.
+
+`just kube restore <ns> <app>` replaces the PVC of an application with its latest snapshot, and
+`just kube restore <ns> <app> <previous>` with the snapshot that `previous` counts back from the
+latest. The recipe stops Flux and the application, sets `offset` in the `Restore` to `previous` and
+creates the new PVC itself while Flux is suspended, so that the claim reads the offset before Flux
+applies the `Restore` again. It then removes the offset, starts Flux and the application and prints
+the command that deletes the old volume, which keeps the replaced data until then.
 
 ## Migration
+
+The migration ended on 2026-12-01. Its steps remain as a record.
 
 Two facts shape the migration:
 
@@ -275,8 +293,8 @@ a few minutes. The items use `<app>` and `<ns>` for the application and its name
    suspended until the application switches again. The VolSync backup of item 4 is the second
    fallback.
 
-9. When the application works, delete the old volume. For `seerr`, this also lets OpenEBS finish the
-   deletion of the old VolSync restore snapshot, as `docs/openebs.md` describes.
+9. When the application works, delete the old volume. The volume of `seerr` was a ZFS clone of a
+   VolSync restore snapshot, so its deletion also lets OpenEBS delete that snapshot.
 
    ```bash
    kubectl delete pv "${pv}"
@@ -285,18 +303,22 @@ a few minutes. The items use `<app>` and `<ns>` for the application and its name
 
 ### Step 4: Remove VolSync
 
-Step 4 starts when every application has switched and Kopiur holds seven daily snapshots of each.
-Its pull request removes:
+Step 4 starts when every application has switched. The owner accepted on 2026-12-01 that it starts
+before Kopiur holds seven daily snapshots of each application. Its pull request removes:
 
 - `kubernetes/apps/volsync-system/volsync/`, with the chart, which deletes the VolSync CRDs, the
   admission policy, the alert rules and the dashboard;
 - `kubernetes/components/volsync/`;
-- the VolSync parts of `AGENTS.md`, `kubernetes/AGENTS.md`, `docker/AGENTS.md`, `README.md`,
-  `docs/openebs.md` and `kubernetes/mod.just`, and of `.claude/`, which requires confirmation.
+- `docs/openebs.md`, which describes only the ZFS clones of VolSync restores;
+- the VolSync parts of `AGENTS.md`, `kubernetes/AGENTS.md`, `docker/AGENTS.md`, `README.md` and
+  `.claude/`, which requires confirmation;
+- the VolSync recipes in `kubernetes/mod.just`, which the recipes `restore` and `snapshot` for
+  Kopiur replace.
 
 The snapshot-controller stays in `volsync-system`. Its chart owns the VolumeSnapshot CRDs, so a move
 to another namespace would uninstall the release and delete the CRDs with every VolumeSnapshot. A
 later rename of the namespace first marks the CRDs with `helm.sh/resource-policy: keep`.
 
-After the merge, the restic repositories in the bucket `volsync` stay for at least seven more days.
-Then the owner deletes the bucket and the 1Password item `volsync`.
+After the merge, the restic repositories in the bucket `volsync` stay until at least 2026-12-08, so
+that restic can still restore them. Then the owner deletes the bucket and the 1Password item
+`volsync`.
