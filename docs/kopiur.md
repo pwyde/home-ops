@@ -101,7 +101,7 @@ kubectl get snapshots.kopiur.home-operations.com -A
 ```
 
 A restore into a separate PVC tests a snapshot without touching the application. This example
-restores `recyclarr` and lists the restored files:
+restores the latest snapshot of `recyclarr` and waits until the mover has written it:
 
 ```bash
 kubectl apply -f - <<'EOF'
@@ -125,7 +125,16 @@ spec:
       name: recyclarr-test
       capacity: 1Gi
       storageClassName: openebs-zfspv
----
+EOF
+kubectl -n downloads wait --for=condition=Ready restore/recyclarr-test --timeout=15m
+```
+
+A pod then counts the restored files and bytes. It starts only after the restore, because it lists
+the volume once, and a volume that the mover has not yet written is empty. The second command
+prints the same counts from the statistics of the snapshot, and the two results match:
+
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -154,8 +163,14 @@ spec:
       persistentVolumeClaim:
         claimName: recyclarr-test
 EOF
-kubectl -n downloads wait --for=condition=Ready restore/recyclarr-test --timeout=15m
-kubectl -n downloads logs recyclarr-test
+kubectl -n downloads wait --for=jsonpath='{.status.phase}'=Succeeded pod/recyclarr-test
+kubectl -n downloads logs recyclarr-test \
+  | awk '/^-/ {n++; b += $5} END {print n " files, " b " bytes"}'
+id=$(kubectl -n downloads get restore recyclarr-test \
+  -o jsonpath='{.status.resolved.kopiaSnapshotID}')
+kubectl -n downloads get snapshots.kopiur.home-operations.com -o json | jq -r --arg id "$id" \
+  '.items[] | select(.status.snapshot.kopiaSnapshotID == $id) | .status.stats
+  | "\([.filesNew, .filesModified, .filesUnchanged] | add) files, \(.sizeBytes) bytes"'
 kubectl -n downloads delete pod/recyclarr-test restore/recyclarr-test pvc/recyclarr-test
 ```
 
