@@ -10,7 +10,6 @@ spec:
   # Maintenance of the repository in kopiur-system.
   allowedNamespaces:
     list:
-      - database
       - default
       - kopiur-system
   backend:
