@@ -12,7 +12,6 @@ spec:
     list:
       - database
       - default
-      - downloads
       - kopiur-system
       - self-hosted
   backend:
