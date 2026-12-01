@@ -6,10 +6,13 @@ metadata:
   name: &app qbittorrent
 spec:
   components:
+    - ../../../../components/kopiur/backup
     - ../../../../components/volsync
   dependsOn:
     - name: generic-device-plugin
       namespace: kube-system
+    - name: kopiur
+      namespace: kopiur-system
     - name: openebs
       namespace: openebs-system
     - name: volsync
