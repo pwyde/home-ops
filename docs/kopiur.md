@@ -237,10 +237,16 @@ a few minutes. The items use `<app>` and `<ns>` for the application and its name
    kubectl -n <ns> get replicationsource <app> -o jsonpath='{.status.lastManualSync}'
    ```
 
-5. Keep the old volume and delete the PVC. The PV keeps its data until item 9.
+5. Keep the old volume and delete the PVC. The PV keeps its data until item 9. Kubernetes also
+   counts a finished pod of a CronJob as a user of the PVC, so the second command deletes those pods
+   first, because the deletion of the PVC waits for them.
 
    ```bash
    kubectl patch pv "${pv}" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+   kubectl -n <ns> get pods -o json | jq -r --arg pvc <app> '.items[]
+     | select(.status.phase == "Succeeded" or .status.phase == "Failed")
+     | select([.spec.volumes[]?.persistentVolumeClaim.claimName] | index($pvc)) | .metadata.name' \
+     | xargs -r kubectl -n <ns> delete pod
    kubectl -n <ns> delete pvc <app>
    ```
 
