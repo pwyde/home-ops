@@ -10,6 +10,7 @@ manual snapshots and restores, and the migration.
 | Part        | Where                                             | What it does                                                                                                                     |
 | ----------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Operator    | `kubernetes/apps/kopiur-system/kopiur/app`        | The controller and the admission webhook from the published chart.                                                               |
+| Console     | `kubernetes/apps/kopiur-system/kopiur/app`        | The web console at `kopiur.wyde.network` on `envoy-internal`.                                                                    |
 | Repository  | `kubernetes/apps/kopiur-system/kopiur/repository` | The `ClusterRepository` `nas`, one kopia repository for every app.                                                               |
 | Credentials | `kubernetes/components/kopiur/secret`             | The Secret `kopiur-secret` from the 1Password item `kopiur`.                                                                     |
 | Backup      | `kubernetes/components/kopiur/backup`             | The PVC of the app, the `Restore` that fills it when it is new, and the `SnapshotPolicy` and `SnapshotSchedule` that back it up. |
@@ -49,6 +50,12 @@ once a week and runs at most two movers at a time on the single node.
 A new PVC with a `dataSourceRef` to its `Restore` receives the latest snapshot, or an empty volume
 when the repository holds none. Kopiur restores into a new volume and hands it to the PVC, so the
 volume is no ZFS clone of a snapshot.
+
+The console has no login, because `envoy-internal` has none. Every visitor uses the identity
+`kopiur-ui-anonymous` with the role `kopiur-ui-user`. That role reads every Kopiur object and
+patches policies and repositories. It also takes, deletes and restores snapshots, and deleting a
+snapshot deletes its data. The owner accepted on 2026-12-01 that anyone on the LAN has this access.
+The file browser stays off, because its role grants the repository credentials of a namespace.
 
 ## Snapshots and Restores
 

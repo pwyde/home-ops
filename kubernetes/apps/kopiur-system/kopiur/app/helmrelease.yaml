@@ -27,3 +27,32 @@ spec:
         memory: 128Mi
       limits:
         memory: 1Gi
+    ui:
+      auth:
+        # envoy-internal has no login, so every visitor shares this identity and its role.
+        anonymous:
+          enabled: true
+          user: &uiUser kopiur-ui-anonymous
+      enabled: true
+      networkPolicy:
+        enabled: true
+        proxySelector:
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: networking
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+      rbac:
+        bindings:
+          - role: user
+            users:
+              - *uiUser
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          memory: 512Mi
+      serviceMonitor:
+        enabled: true
