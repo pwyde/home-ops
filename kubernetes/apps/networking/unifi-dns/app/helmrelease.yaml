@@ -45,7 +45,8 @@ spec:
           timeoutSeconds: 5
         readinessProbe:
           httpGet:
-            path: /readyz
+            # /readyz also checks the UniFi controller, whose slow answers made the pod flap.
+            path: /healthz
             port: http-webhook
           initialDelaySeconds: 10
           timeoutSeconds: 5
