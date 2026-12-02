@@ -29,29 +29,24 @@ spec:
               NODE_OPTIONS: "--max-old-space-size=768"
               TZ: Europe/Stockholm
             probes:
-              liveness: &probes
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
                 enabled: true
                 custom: true
                 spec:
                   httpGet:
                     path: /api/v1/status
                     port: &port 5055
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-              readiness: *probes
-              # Seerr runs its database migrations before it answers, for example after an update.
+                  timeoutSeconds: 5
+                  failureThreshold: 5
               startup:
                 enabled: true
-                custom: true
                 spec:
-                  httpGet:
-                    path: /api/v1/status
-                    port: *port
-                  initialDelaySeconds: 0
-                  periodSeconds: 10
-                  timeoutSeconds: 1
                   failureThreshold: 30
             resources:
               requests:
