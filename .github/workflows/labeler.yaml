@@ -29,7 +29,7 @@ jobs:
           GITHUB_BOT_APP_PRIVATE_KEY: op://Kubernetes/github-bot/GITHUB_BOT_APP_PRIVATE_KEY
         with:
           # renovate: datasource=docker depName=1password/op
-          version: 2.42.0
+          version: 2.43.0
 
       - name: Generate Token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
