@@ -1,0 +1,19 @@
+{
+  "trash_id": "90d08b742e2c06fd41a86706c5c4e766",
+  "trash_scores": {
+    "default": 250
+  },
+  "name": "FLUX/NTb",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "FLUX/NTb",
+      "implementation": "ReleaseGroupSpecification",
+      "negate": false,
+      "required": true,
+      "fields": {
+        "value": "^(FLUX|NTb)$"
+      }
+    }
+  ]
+}
