@@ -93,6 +93,16 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
   pins the chart. Container images use `tag@sha256:<digest>`.
 - A controller that reads a Secret or ConfigMap carries `reloader.stakater.com/auto: "true"`, so
   that it restarts when they change.
+- Probes follow `kubernetes/apps/default/sonarr/app/helmrelease.yaml`. Liveness uses the default
+  TCP check with `periodSeconds: 30`, `timeoutSeconds: 5` and `failureThreshold: 5`, so that a
+  slow response does not restart the pod. Readiness uses a custom `httpGet` on the health path of
+  the application with `timeoutSeconds: 5` and `failureThreshold: 5`, or the default TCP check
+  with these values when the application has no health path. Startup uses the default check with
+  `failureThreshold: 30`.
+- The default probes check the primary port of the primary Service, which is the first port by
+  name unless a port sets `primary: true`. Another container in the same pod defines custom probes
+  on its own port, as `chrome` and `meilisearch` in
+  `kubernetes/apps/default/karakeep/app/helmrelease.yaml`.
 - A web interface gets a `route` in the HelmRelease values, with the hostname
   `"{{ .Release.Name }}.wyde.network"` and the parent `envoy-internal` in the `networking`
   namespace.
