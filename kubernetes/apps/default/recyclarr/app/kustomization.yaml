@@ -10,5 +10,17 @@ configMapGenerator:
   - name: recyclarr-configmap
     files:
       - recyclarr.yml=./resources/config.yaml
+  - name: recyclarr-radarr-formats
+    files:
+      - ./resources/custom-formats/radarr/flux-ntb.json
+      - ./resources/custom-formats/radarr/inflate-deflate.json
+      - ./resources/custom-formats/radarr/nordic-swedish.json
+  - name: recyclarr-settings
+    files:
+      - settings.yml=./resources/settings.yaml
+  - name: recyclarr-sonarr-formats
+    files:
+      - ./resources/custom-formats/sonarr/flux-ntb.json
+      - ./resources/custom-formats/sonarr/nordic-swedish.json
 generatorOptions:
   disableNameSuffixHash: true

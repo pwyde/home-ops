@@ -1,0 +1,19 @@
+{
+  "trash_id": "4fc5f5a0d6d41516b4d6ca85db1a7a69",
+  "trash_scores": {
+    "default": 4000
+  },
+  "name": "INFLATE/DEFLATE",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "INFLATE/DEFLATE",
+      "implementation": "ReleaseGroupSpecification",
+      "negate": false,
+      "required": true,
+      "fields": {
+        "value": "^(INFLATE|DEFLATE)$"
+      }
+    }
+  ]
+}

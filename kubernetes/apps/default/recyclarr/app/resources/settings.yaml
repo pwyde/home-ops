@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/master/schemas/settings-schema.json
+# Custom formats that the guides lack, mounted from the ConfigMaps in kustomization.yaml.
+resource_providers:
+  - name: local-radarr
+    type: custom-formats
+    service: radarr
+    path: /config/custom-formats/radarr
+  - name: local-sonarr
+    type: custom-formats
+    service: sonarr
+    path: /config/custom-formats/sonarr

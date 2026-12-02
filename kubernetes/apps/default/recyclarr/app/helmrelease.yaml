@@ -27,6 +27,20 @@ spec:
     envFrom:
       - secretRef:
           name: recyclarr-secret
+    extraVolumeMounts:
+      - name: radarr-formats
+        mountPath: /config/custom-formats/radarr
+        readOnly: true
+      - name: sonarr-formats
+        mountPath: /config/custom-formats/sonarr
+        readOnly: true
+    extraVolumes:
+      - name: radarr-formats
+        configMap:
+          name: recyclarr-radarr-formats
+      - name: sonarr-formats
+        configMap:
+          name: recyclarr-sonarr-formats
     persistence:
       state:
         existingClaim: recyclarr
@@ -38,3 +52,5 @@ spec:
         memory: 512Mi
     serviceMonitor:
       enabled: true
+    settings:
+      existingConfigMap: recyclarr-settings
