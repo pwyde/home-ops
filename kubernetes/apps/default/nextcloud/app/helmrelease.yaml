@@ -246,3 +246,6 @@ spec:
     persistence:
       enabled: true
       existingClaim: *app
+    # The entrypoint runs upgrades before Apache listens, which can outlast the liveness probe.
+    startupProbe:
+      enabled: true
