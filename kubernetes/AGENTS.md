@@ -89,8 +89,8 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 
 - Applications use the bjw-s `app-template` chart, except `recyclarr`, which uses its official
   chart. Operators and cluster infrastructure use their upstream charts.
-- A HelmRelease references the `OCIRepository` in `ocirepository.yaml` through `chartRef`, and the
-  `OCIRepository` pins the chart by `ref.tag`. Container images use `tag@sha256:<digest>`.
+- A HelmRelease defines its chart source with `chart.kind: OCIRepository`, and `chart.spec.ref.tag`
+  pins the chart. Container images use `tag@sha256:<digest>`.
 - A controller that reads a Secret or ConfigMap carries `reloader.stakater.com/auto: "true"`, so
   that it restarts when they change.
 - A web interface gets a `route` in the HelmRelease values, with the hostname

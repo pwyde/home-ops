@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: &app headlamp
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: headlamp
+    spec:
+      url: oci://ghcr.io/home-operations/charts-mirror/headlamp
+      ref:
+        tag: 0.46.0
   interval: 1h
   values:
     clusterRoleBinding:
