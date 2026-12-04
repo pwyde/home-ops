@@ -32,6 +32,15 @@ These patches replace `spec.patches` in every child Kustomization, so the `ks.ya
 application sets no `patches`. A patch for the resources of an application, including those that a
 component adds, belongs in its `app/kustomization.yaml`.
 
+`cluster-apps` reads the `flux-system` GitRepository. Every other Flux Kustomization reads an
+`ExternalArtifact`, which the `ArtifactGenerator` in
+`kubernetes/apps/flux-system/artifactgenerator.yaml` builds for each directory
+`kubernetes/apps/<namespace>/<app>` in the namespace of that directory. An artifact holds that
+directory and `kubernetes/components`, so a Kustomization reads no other files. An artifact changes
+only with these files, so a merge reconciles the applications whose directory it changes, and every
+application when it changes a component. A change to the generator or to the Flux instance that
+runs it therefore reaches every application.
+
 ## Layout
 
 - A new application runs in `default` and follows a neighboring application there. A namespace of
@@ -44,13 +53,8 @@ component adds, belongs in its `app/kustomization.yaml`.
   sets it, and `spec.targetNamespace` in `ks.yaml` sets the namespace of the workload.
 - The Flux Kustomization of an application sets `interval: 1h`, `prune: true` and `wait: false`.
   `wait: true` belongs to the operators that other Kustomizations depend on.
-- The Flux Kustomization of an application reads the `ExternalArtifact` of its directory, with a
-  `sourceRef` of `kind: ExternalArtifact` and the directory name, such as `cloudnative-pg` for
-  `cloudnative-pg-cluster`. The `ArtifactGenerator` in
-  `kubernetes/apps/flux-system/artifactgenerator.yaml` builds one artifact per
-  `kubernetes/apps/<namespace>/<app>` from that directory and `kubernetes/components`, so a
-  Kustomization reads no other files, and a merge reconciles only the applications whose files it
-  changes.
+- The `sourceRef` of an application Kustomization is `kind: ExternalArtifact` with the name of its
+  directory, such as `cloudnative-pg` for `cloudnative-pg-cluster`.
 - An application with a second Flux Kustomization, such as an operator and its resources, defines
   both in one `ks.yaml`. The second one has its own directory next to `app/`, such as `cluster/` or
   `config/`, and lists in `dependsOn` the Kustomization whose CRDs it uses.
@@ -125,6 +129,8 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
   environment variables in `target.template.data`.
 - The owner creates 1Password items and fields. The completion report names each field that a
   change requires.
+- An application that supports SQLite keeps its database on its `kopiur/backup` volume, as the
+  Servarr apps, Bazarr and Atuin do. PostgreSQL serves the applications that require it.
 - An application that needs PostgreSQL creates its database with the `postgres-init` init container
   on `pg18-cluster`, as in `kubernetes/apps/default/joplin/app/helmrelease.yaml`. Each
   application migrates its own schema; the repository contains no migrations.
@@ -147,4 +153,16 @@ Render a single Flux Kustomization or HelmRelease offline, with a directory name
 ```bash
 flate build ks --namespace <namespace> --output yaml <kustomization>
 flate build hr --namespace <namespace> --output yaml <helmrelease>
+```
+
+`flate diff` renders only the changed Kustomizations. When a change touches the source or
+`dependsOn` of a Kustomization or the chart source of a HelmRelease, it can report whole objects as
+added or removed that do not change. A full render of both revisions, each in its own clone, shows
+the real change. The commands run from the repository root, because mise does not run tools inside
+an untrusted clone:
+
+```bash
+flate build all -p <base-clone>/kubernetes/flux/cluster --output yaml > base.yaml
+flate build all -p <head-clone>/kubernetes/flux/cluster --output yaml > head.yaml
+diff base.yaml head.yaml
 ```

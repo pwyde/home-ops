@@ -175,8 +175,8 @@ These changes require confirmation, and the completion report states their effec
 - CloudNativePG `Cluster`, `ObjectStore` and `ScheduledBackup` resources, the `postgres-backup`
   dumps, the `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and storage classes,
   and the `prune` and `deletionPolicy` settings.
-- A change in `kubernetes/flux/`, whose root Kustomization patches every Flux Kustomization and
-  HelmRelease.
+- A change in `kubernetes/flux/`, the Flux instance or the `ArtifactGenerator` in
+  `kubernetes/apps/flux-system/`, because every Flux Kustomization and HelmRelease depends on them.
 - The `alerts` and `namespace` components, because every namespace includes them.
 - The rename, move or removal of an application, because Flux prunes its old resources and Kopiur
   finds snapshots by namespace and application name, so a renamed or moved volume restores empty.
