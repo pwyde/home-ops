@@ -12,9 +12,8 @@ spec:
   path: ./kubernetes/apps/monitoring/victoria-logs/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-logs
   targetNamespace: monitoring
   wait: false
 ---
@@ -30,8 +29,7 @@ spec:
   path: ./kubernetes/apps/monitoring/victoria-logs/collector
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: victoria-logs
   targetNamespace: monitoring
   wait: false

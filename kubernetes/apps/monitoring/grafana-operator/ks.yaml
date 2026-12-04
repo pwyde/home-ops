@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/monitoring/grafana-operator/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: grafana-operator
   targetNamespace: monitoring
   wait: true
 ---
@@ -29,8 +28,7 @@ spec:
   path: ./kubernetes/apps/monitoring/grafana-operator/instance
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: grafana-operator
   targetNamespace: monitoring
   wait: false

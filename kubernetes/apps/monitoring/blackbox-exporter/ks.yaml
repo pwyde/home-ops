@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/monitoring/blackbox-exporter/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: blackbox-exporter
   targetNamespace: monitoring
   wait: false
 ---
@@ -27,8 +26,7 @@ spec:
   path: ./kubernetes/apps/monitoring/blackbox-exporter/probes
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: blackbox-exporter
   targetNamespace: monitoring
   wait: false

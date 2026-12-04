@@ -23,8 +23,7 @@ spec:
       KOPIUR_PGID: "5050"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: pgadmin
   targetNamespace: default
   wait: false
