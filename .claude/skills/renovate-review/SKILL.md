@@ -72,6 +72,22 @@ curl -fsS --retry 10 -H 'Accept: text/markdown' https://konflate.wyde.network/ap
   caution nor its absence decides the verdict, and `routine` describes only the shape of the diff.
 - Konflate renders only `kubernetes/` and omits CRDs and Secrets, so their absence from the render
   proves nothing, and a pull request that Konflate does not list has no render evidence.
+- A render that fails for every Kustomization with the same source error, such as an
+  `ExternalArtifact` that is not found, is a Konflate defect and no evidence about the change. The
+  review then renders the pull request against the commit that it branched from, in a clone in the
+  scratchpad, and runs `flate` from the repository root, because mise does not run tools inside the
+  clone. When `flate diff` reports whole objects as added or removed, the full render in the
+  Validation section of `kubernetes/AGENTS.md` shows the real change.
+
+  ```bash
+  git clone -q --filter=blob:none --no-checkout https://github.com/pwyde/home-ops.git <clone>
+  git -C <clone> fetch -q https://github.com/pwyde/home-ops.git \
+    +refs/pull/<n>/head:refs/remotes/origin/pr
+  git -C <clone> checkout -q --detach origin/pr
+  flate diff all -p <clone>/kubernetes/flux/cluster \
+    --base "$(git -C <clone> merge-base origin/main origin/pr)"
+  ```
+
 - Konflate removes the `helm.sh/chart` and `app.kubernetes.io/version` labels from the render, so a
   chart update restarts the pods of a pod template with `helm.sh/chart` without a visible change.
   This command shows the labels of the pod template:
@@ -149,7 +165,8 @@ every release after the deployed version, because breaking changes often land in
 | `ghcr.io/cloudnative-pg/postgresql`, minor or digest                                  | The clusters in `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` restart as their `instances` and `primaryUpdateMethod` define, and every database application reconnects at least once.                                                                                                  |
 | A new PostgreSQL major version                                                        | A one-way data upgrade that the owner decides. The cluster image, `postgres-init` and `postgres-backup-local` move together, because `pg_dump` does not dump a newer server. `supported_releases.md` and `postgres_upgrades.md` of the deployed CloudNativePG version show whether and how it upgrades. |
 | CloudNativePG operator, `plugin-barman-cloud`, Kopiur, snapshot-controller or OpenEBS | A failed upgrade affects the volumes or backups of every application, so the review reads the upgrade notes of every version in between.                                                                                                                                                                |
-| Sonarr, Radarr, Prowlarr or Lidarr                                                    | An update can run a one-way database migration that the notes do not list. Without a startup probe in the HelmRelease, the liveness probe can stop a long migration.                                                                                                                                    |
+| `flux-operator` group                                                                 | The operator and the instance chart can bring new Flux controllers, including `source-watcher`, whose `ExternalArtifact`s every application Kustomization reads, so a failure stops every deployment from Git. The review reads the upgrade notes of every version in between.                          |
+| Sonarr, Radarr, Prowlarr, Lidarr, Bazarr or Atuin                                     | The app keeps a SQLite database on its volume, and an update can run a one-way migration of it that the notes do not list. The way back is a Kopiur restore, which loses changes since the snapshot. The startup probe gives a migration five minutes before the liveness probe can restart the pod.    |
 | `siderolabs/talos` or the `kubernetes` group                                          | tuppr upgrades the single node, which restarts every workload. The pull request changes every file that Managed Files in the root `AGENTS.md` lists for the version, the release ships the extensions in `talos/schematic.yaml.j2`, and the support matrix lists the resulting pair.                    |
 | Image under `docker/`                                                                 | Doco-CD deploys it within an hour, without a check or a Konflate render. A failure of Doco-CD in `docker/.doco-cd/` stops every later deployment, and a failure of `01-traefik` or `03-rustfs`, which serve `s3.wyde.network`, stops every Kopiur and CloudNativePG backup.                             |
 | GitHub Action                                                                         | Minor, patch and digest updates arrive together as the `github-actions` group on Monday mornings, and majors alone. A job on `home-ops-runner` runs with `cluster-admin` and Talos `os:admin`, so the review reads each release, and `git ls-remote` shows that each SHA matches its version comment.   |
@@ -214,9 +231,9 @@ requests with the verdict `Merge` or `Merge after`, or "none", and leaves out em
 
 1. Updates that restart nothing, in any order.
 2. Updates that restart single applications.
-3. Operators with `wait: true`, PostgreSQL, storage, networking and the node, last and one at a
-   time. Before the next merge, `flux get ks -A` is healthy and, after an update that can interrupt
-   backups, the backup checks print `True`.
+3. Operators with `wait: true`, Flux, PostgreSQL, storage, networking and the node, last and one at
+   a time. Before the next merge, `flux get ks -A` is healthy and, after an update that can
+   interrupt backups, the backup checks print `True`.
 
 **Couplings:** <#A before #B, because …>, or "none"
 ```
