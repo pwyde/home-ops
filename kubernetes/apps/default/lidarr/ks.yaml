@@ -19,7 +19,7 @@ spec:
   postBuild:
     substitute:
       APP: *app
-      KOPIUR_CAPACITY: 5Gi
+      KOPIUR_CAPACITY: 8Gi
   prune: true
   sourceRef:
     kind: GitRepository
