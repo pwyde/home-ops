@@ -119,8 +119,8 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 - The owner creates 1Password items and fields. The completion report names each field that a
   change requires.
 - An application that needs PostgreSQL creates its database with the `postgres-init` init container
-  on `pg18-cluster`, as in `kubernetes/apps/default/atuin/app/helmrelease.yaml`. Each application
-  migrates its own schema; the repository contains no migrations.
+  on `pg18-cluster`, as in `kubernetes/apps/default/joplin/app/helmrelease.yaml`. Each
+  application migrates its own schema; the repository contains no migrations.
 - A PostgreSQL application also extracts the `cloudnative-pg` item and sets the variables of the
   `postgres-init` init container: `INIT_POSTGRES_HOST`
   (`pg18-cluster-rw.database.svc.cluster.local`), `INIT_POSTGRES_DBNAME`, `INIT_POSTGRES_USER`,
