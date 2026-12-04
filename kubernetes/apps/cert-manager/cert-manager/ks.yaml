@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/cert-manager/cert-manager/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cert-manager
   targetNamespace: cert-manager
   wait: true
 ---
@@ -40,9 +39,8 @@ spec:
   path: ./kubernetes/apps/cert-manager/cert-manager/issuers
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cert-manager
   targetNamespace: cert-manager
   wait: false
 ---
@@ -58,8 +56,7 @@ spec:
   path: ./kubernetes/apps/cert-manager/cert-manager/certificates
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cert-manager
   targetNamespace: cert-manager
   wait: false

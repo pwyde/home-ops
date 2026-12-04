@@ -9,8 +9,7 @@ spec:
   path: ./kubernetes/apps/default/cyberchef/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: cyberchef
   targetNamespace: default
   wait: false

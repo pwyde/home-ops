@@ -44,6 +44,13 @@ component adds, belongs in its `app/kustomization.yaml`.
   sets it, and `spec.targetNamespace` in `ks.yaml` sets the namespace of the workload.
 - The Flux Kustomization of an application sets `interval: 1h`, `prune: true` and `wait: false`.
   `wait: true` belongs to the operators that other Kustomizations depend on.
+- The Flux Kustomization of an application reads the `ExternalArtifact` of its directory, with a
+  `sourceRef` of `kind: ExternalArtifact` and the directory name, such as `cloudnative-pg` for
+  `cloudnative-pg-cluster`. The `ArtifactGenerator` in
+  `kubernetes/apps/flux-system/artifactgenerator.yaml` builds one artifact per
+  `kubernetes/apps/<namespace>/<app>` from that directory and `kubernetes/components`, so a
+  Kustomization reads no other files, and a merge reconciles only the applications whose files it
+  changes.
 - An application with a second Flux Kustomization, such as an operator and its resources, defines
   both in one `ks.yaml`. The second one has its own directory next to `app/`, such as `cluster/` or
   `config/`, and lists in `dependsOn` the Kustomization whose CRDs it uses.

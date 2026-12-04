@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/monitoring/silence-operator/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: silence-operator
   targetNamespace: monitoring
   wait: true
 ---
@@ -27,8 +26,7 @@ spec:
   path: ./kubernetes/apps/monitoring/silence-operator/silences
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: silence-operator
   targetNamespace: monitoring
   wait: false

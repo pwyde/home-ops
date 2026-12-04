@@ -26,8 +26,7 @@ spec:
       KOPIUR_PGID: "33"
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: nextcloud
   targetNamespace: default
   wait: false

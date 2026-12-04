@@ -11,8 +11,7 @@ spec:
   path: ./kubernetes/apps/flux-system/flux-instance/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: flux-instance
   targetNamespace: flux-system
   wait: false

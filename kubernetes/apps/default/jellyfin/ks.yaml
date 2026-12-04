@@ -22,8 +22,7 @@ spec:
       KOPIUR_CAPACITY: 8Gi
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: jellyfin
   targetNamespace: default
   wait: false

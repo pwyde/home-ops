@@ -9,9 +9,8 @@ spec:
   path: ./kubernetes/apps/networking/tailscale-operator/app
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: tailscale-operator
   targetNamespace: networking
   wait: true
 ---
@@ -27,8 +26,7 @@ spec:
   path: ./kubernetes/apps/networking/tailscale-operator/connectors
   prune: true
   sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
+    kind: ExternalArtifact
+    name: tailscale-operator
   targetNamespace: networking
   wait: false
