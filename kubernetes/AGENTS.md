@@ -1,7 +1,7 @@
 # Kubernetes
 
 These rules add to the root `AGENTS.md` for everything under `kubernetes/`: the applications in
-`apps/`, the shared components in `components/` and the Flux entry point in `flux/`.
+`apps/` and the shared components in `components/`.
 
 ## Key Technologies
 
@@ -23,23 +23,23 @@ Each row names the tool for a need and what an application does to use it.
 
 ## Flux Entry Point
 
-`kubernetes/flux/cluster/ks.yaml` defines `cluster-apps`, the Flux Kustomization that applies
-`kubernetes/apps/`. Its patches give every HelmRelease of every child Kustomization
-`crds: CreateReplace` and a remediation with two retries, so a change there reaches every
-application.
+The Flux instance in `kubernetes/apps/flux-system/flux-instance/` syncs `kubernetes/apps/` through
+its root Kustomization, `flux-system`. A patch in its `kustomize.patches` gives every child
+Kustomization `retryInterval: 2m` and every HelmRelease in it `crds: CreateReplace` and a
+remediation with two retries, so a change there reaches every application.
 
-These patches replace `spec.patches` in every child Kustomization, so the `ks.yaml` of an
-application sets no `patches`. A patch for the resources of an application, including those that a
-component adds, belongs in its `app/kustomization.yaml`.
+This patch replaces `spec.patches` in every child Kustomization, so the `ks.yaml` of an application
+sets no `patches` and no `retryInterval`. A patch for the resources of an application, including
+those that a component adds, belongs in its `app/kustomization.yaml`.
 
-`cluster-apps` reads the `flux-system` GitRepository. Every other Flux Kustomization reads an
+The root reads the `flux-system` GitRepository. Every other Flux Kustomization reads an
 `ExternalArtifact`, which the `ArtifactGenerator` in
 `kubernetes/apps/flux-system/artifactgenerator.yaml` builds for each directory
 `kubernetes/apps/<namespace>/<app>` in the namespace of that directory. An artifact holds that
 directory and `kubernetes/components`, so a Kustomization reads no other files. An artifact changes
 only with these files, so a merge reconciles the applications whose directory it changes, and every
-application when it changes a component. A change to the generator or to the Flux instance that
-runs it therefore reaches every application.
+application when it changes a component. A change to the generator or to the Flux instance that runs
+it therefore reaches every application.
 
 ## Layout
 
@@ -147,6 +147,11 @@ with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/ce
 
 ## Validation
 
+`FLATE_PATH` in `.mise/config.toml` points `flate` at `kubernetes/apps`, as the root `AGENTS.md`
+does with `-p`. A render from the repository root fails, because `bootstrap/kustomize/apps` declares
+the same namespaces. `flate` warns about conflicting producers for every object, because the entry
+path and the root Kustomization both produce it; the warnings are expected.
+
 Render a single Flux Kustomization or HelmRelease offline, with a directory name under
 `kubernetes/apps/` as `<namespace>`:
 
@@ -162,7 +167,7 @@ the real change. The commands run from the repository root, because mise does no
 an untrusted clone:
 
 ```bash
-flate build all -p <base-clone>/kubernetes/flux/cluster --output yaml > base.yaml
-flate build all -p <head-clone>/kubernetes/flux/cluster --output yaml > head.yaml
+flate build all -p <base-clone>/kubernetes/apps --output yaml > base.yaml
+flate build all -p <head-clone>/kubernetes/apps --output yaml > head.yaml
 diff base.yaml head.yaml
 ```

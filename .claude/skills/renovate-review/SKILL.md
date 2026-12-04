@@ -84,7 +84,7 @@ curl -fsS --retry 10 -H 'Accept: text/markdown' https://konflate.wyde.network/ap
   git -C <clone> fetch -q https://github.com/pwyde/home-ops.git \
     +refs/pull/<n>/head:refs/remotes/origin/pr
   git -C <clone> checkout -q --detach origin/pr
-  flate diff all -p <clone>/kubernetes/flux/cluster \
+  flate diff all -p <clone>/kubernetes/apps \
     --base "$(git -C <clone> merge-base origin/main origin/pr)"
   ```
 

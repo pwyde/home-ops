@@ -5,7 +5,7 @@ Linux that Flux reconciles, and Docker Compose services on TrueNAS SCALE that Do
 
 ## Repository Structure
 
-- `kubernetes/` contains everything that Flux reconciles, starting from `kubernetes/flux/cluster/`.
+- `kubernetes/` contains everything that Flux reconciles, starting from `kubernetes/apps/`.
 - `kubernetes/apps/` contains the applications, grouped by namespace. Each application has a Flux
   Kustomization in `ks.yaml` and its manifests in `app/`.
 - `kubernetes/components/` contains reusable Kustomize components.
@@ -79,8 +79,8 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 
 ### GitOps and Live Changes
 
-- A merge to `main` is a deployment. Flux reconciles `kubernetes/flux/cluster` from `main` when a
-  GitHub webhook arrives and at least hourly. Doco-CD polls `main` hourly for `docker/`. The tuppr
+- A merge to `main` is a deployment. Flux reconciles `kubernetes/apps` from `main` when a GitHub
+  webhook arrives and at least hourly. Doco-CD polls `main` hourly for `docker/`. The tuppr
   operator applies Talos and Kubernetes version changes to the node.
 - The cluster has a single node, `k8s-1`, so a disruptive change interrupts every workload.
 - Flux prunes resources that are removed from Git and reverts direct changes to the resources that
@@ -147,15 +147,15 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 
 Run the checks that match the changed files and report the result of each one.
 
-| Changed files           | Check                                                            |
-| ----------------------- | ---------------------------------------------------------------- |
-| `kubernetes/`           | `flate test all -p ./kubernetes/flux/cluster`                    |
-| `kubernetes/`           | `flate diff all -p ./kubernetes/flux/cluster --base origin/main` |
-| `.github/`              | `zizmor --offline .github`                                       |
-| `*.sh`                  | `shellcheck <files>`                                             |
-| `.justfile`, `*.just`   | `just --justfile <file> --fmt --check`                           |
-| `*.md`                  | `markdownlint-cli2 <files>`                                      |
-| JSON, YAML and Markdown | `oxfmt --check -c .oxfmtrc.json <files>`                         |
+| Changed files           | Check                                                    |
+| ----------------------- | -------------------------------------------------------- |
+| `kubernetes/`           | `flate test all -p ./kubernetes/apps`                    |
+| `kubernetes/`           | `flate diff all -p ./kubernetes/apps --base origin/main` |
+| `.github/`              | `zizmor --offline .github`                               |
+| `*.sh`                  | `shellcheck <files>`                                     |
+| `.justfile`, `*.just`   | `just --justfile <file> --fmt --check`                   |
+| `*.md`                  | `markdownlint-cli2 <files>`                              |
+| JSON, YAML and Markdown | `oxfmt --check -c .oxfmtrc.json <files>`                 |
 
 - `flate` renders the Flux tree offline but fetches charts and images from their registries. It
   skips `Secret` and `CustomResourceDefinition` output and does not prove runtime behavior.
@@ -175,8 +175,8 @@ These changes require confirmation, and the completion report states their effec
 - CloudNativePG `Cluster`, `ObjectStore` and `ScheduledBackup` resources, the `postgres-backup`
   dumps, the `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and storage classes,
   and the `prune` and `deletionPolicy` settings.
-- A change in `kubernetes/flux/`, the Flux instance or the `ArtifactGenerator` in
-  `kubernetes/apps/flux-system/`, because every Flux Kustomization and HelmRelease depends on them.
+- A change to the Flux instance or the `ArtifactGenerator` in `kubernetes/apps/flux-system/`,
+  because every Flux Kustomization and HelmRelease depends on them.
 - The `alerts` and `namespace` components, because every namespace includes them.
 - The rename, move or removal of an application, because Flux prunes its old resources and Kopiur
   finds snapshots by namespace and application name, so a renamed or moved volume restores empty.
