@@ -8,6 +8,7 @@ spec:
   components:
     - ../../../../components/dragonfly
     - ../../../../components/pvc
+    - ../../../../components/zeroscaler
   dependsOn:
     - name: cloudnative-pg-cluster
       namespace: database

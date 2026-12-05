@@ -14,7 +14,7 @@ Each row names the tool for a need and what an application does to use it.
 | Fixed IPs   | Cilium                | A `LoadBalancer` Service with an `lb-pool` address in `lbipam.cilium.io/ips`.           |
 | Secrets     | External Secrets      | An `ExternalSecret` that reads 1Password.                                               |
 | Volumes     | OpenEBS, Kopiur       | The `kopiur/backup` component, or the `pvc` component without a backup.                 |
-| Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                             |
+| Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network` and the `zeroscaler` component.              |
 | PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                |
 | Redis cache | Dragonfly             | The `dragonfly` component, whose `<app>-dragonfly` Secret holds `password` and `uri`.   |
 | Monitoring  | VictoriaMetrics stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
@@ -64,8 +64,9 @@ it therefore reaches every application.
 ## Components
 
 `kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
-`namespace`, so a change to them reaches every namespace. `dragonfly`, `kopiur/backup` and `pvc`
-reach every application that uses them, and `kopiur/secret` every namespace with backups.
+`namespace`, so a change to them reaches every namespace. `dragonfly`, `kopiur/backup`, `pvc` and
+`zeroscaler` reach every application that uses them, and `kopiur/secret` every namespace with
+backups.
 
 ## Dependencies
 
