@@ -74,7 +74,7 @@
       "Edit(./kubernetes/apps/database/cloudnative-pg/cluster/objectstore.yaml)",
       "Edit(./kubernetes/apps/database/cloudnative-pg/cluster/scheduledbackup.yaml)",
       "Edit(./kubernetes/apps/flux-system/artifactgenerator.yaml)",
-      "Edit(./kubernetes/apps/flux-system/flux-instance/**)",
+      "Edit(./kubernetes/apps/flux-system/flux-operator/instance/**)",
       "Edit(./kubernetes/apps/kopiur-system/kopiur/repository/**)",
       "Edit(./kubernetes/apps/kube-system/snapshot-controller/**)",
       "Edit(./kubernetes/apps/openebs-system/openebs/app/volumesnapshotclass.yaml)",
