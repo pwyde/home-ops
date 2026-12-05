@@ -3,17 +3,19 @@
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
 metadata:
-  name: prometheus
+  name: victoria-metrics
 spec:
   instanceSelector:
     matchLabels:
       grafana.internal/instance: grafana
+  # The dashboards of the victoria-metrics chart select the data source by this UID.
+  uid: VictoriaMetrics
   datasource:
     type: prometheus
     name: prometheus
     access: proxy
     isDefault: true
-    url: http://prometheus-operated.monitoring.svc.cluster.local:9090
+    url: http://vmsingle-victoria-metrics.monitoring.svc.cluster.local:8428
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
@@ -30,4 +32,23 @@ spec:
     access: proxy
     jsonData:
       implementation: prometheus
-    url: http://alertmanager-operated.monitoring.svc.cluster.local:9093
+    url: http://vmalertmanager-victoria-metrics.monitoring.svc.cluster.local:9093
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: victoria-logs
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  plugins:
+    - name: victoriametrics-logs-datasource
+      version: 0.35.0
+  uid: VictoriaLogs
+  datasource:
+    type: victoriametrics-logs-datasource
+    name: victoria-logs
+    access: proxy
+    url: http://vlsingle-victoria-metrics.monitoring.svc.cluster.local:9428

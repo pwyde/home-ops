@@ -98,18 +98,18 @@ In most scenarios, a `HelmRelease` depends on one or more other `HelmRelease` re
 
 Flux evaluates these dependencies and ensures that resources are deployed and upgraded in the correct order. A dependent resource will not be reconciled until all of its declared dependencies have been successfully deployed and are reporting a healthy state.
 
-In the example below, the `victoria-logs-collector` application depends on `victoria-logs`, which in turn depends on `openebs`. As a result, `openebs` must be successfully deployed and healthy before `victoria-logs` is installed or upgraded. Likewise, `victoria-logs` must be healthy before `victoria-logs-collector` can be deployed or updated.
+In the example below, the `immich-folder-album-creator` application depends on `immich`, which in turn depends on `openebs` and other applications. As a result, `openebs` must be successfully deployed and healthy before `immich` is installed or upgraded. Likewise, `immich` must be healthy before `immich-folder-album-creator` can be deployed or updated.
 
 ```mermaid
 graph LR
     classDef kustom fill:#43A047,stroke:#2E7D32,stroke-width:3px,color:#fff,font-weight:bold,rx:10,ry:10
     classDef helm fill:#1976D2,stroke:#0D47A1,stroke-width:3px,color:#fff,font-weight:bold,rx:10,ry:10
 
-    A["📦 Kustomization<br/>victoria-logs"]:::kustom
-    B["📦 Kustomization<br/>victoria-logs-collector"]:::kustom
+    A["📦 Kustomization<br/>immich"]:::kustom
+    B["📦 Kustomization<br/>immich-folder-album-creator"]:::kustom
     C["📦 Kustomization<br/>openebs"]:::kustom
-    D["🎯 HelmRelease<br/>victoria-logs"]:::helm
-    E["🎯 HelmRelease<br/>victoria-logs-collector"]:::helm
+    D["🎯 HelmRelease<br/>immich"]:::helm
+    E["🎯 HelmRelease<br/>immich-folder-album-creator"]:::helm
     F["🎯 HelmRelease<br/>openebs"]:::helm
 
     A -->|Creates| D
