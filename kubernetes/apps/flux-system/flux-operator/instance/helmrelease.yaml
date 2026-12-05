@@ -74,6 +74,16 @@ spec:
               group: kustomize.toolkit.fluxcd.io
               kind: Kustomization
               name: flux-system
+          # After a node reboot, the root fails until admission webhooks such as that of External
+          # Secrets are up, and it otherwise retries only at its 10-minute interval.
+          - patch: |-
+              - op: add
+                path: /spec/retryInterval
+                value: 2m
+            target:
+              group: kustomize.toolkit.fluxcd.io
+              kind: Kustomization
+              name: flux-system
           # Increase the number of workers and limits.
           # Ref: https://fluxcd.io/flux/installation/configuration/vertical-scaling/#increase-the-number-of-workers-and-limits
           - patch: |-

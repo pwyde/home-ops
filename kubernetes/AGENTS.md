@@ -26,7 +26,9 @@ Each row names the tool for a need and what an application does to use it.
 The Flux instance in `kubernetes/apps/flux-system/flux-operator/instance/` syncs `kubernetes/apps/`
 through its root Kustomization, `flux-system`. A patch in its `kustomize.patches` gives every child
 Kustomization `retryInterval: 2m` and every HelmRelease in it `crds: CreateReplace` and a
-remediation with two retries, so a change there reaches every application.
+remediation with two retries, so a change there reaches every application. A second patch gives the
+root itself `retryInterval: 2m`, because after a node reboot it fails until the admission webhooks
+are up.
 
 This patch replaces `spec.patches` in every child Kustomization, so the `ks.yaml` of an application
 sets no `patches` and no `retryInterval`. A patch for the resources of an application, including
