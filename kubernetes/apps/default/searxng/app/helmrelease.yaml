@@ -119,7 +119,7 @@ spec:
               SEARXNG_BASE_URL: https://search.wyde.network
               SEARXNG_URL: https://search.wyde.network
               SEARXNG_PORT: &port 8080
-              SEARXNG_REDIS_URL:
+              SEARXNG_VALKEY_URL:
                 valueFrom:
                   secretKeyRef:
                     name: "{{ .Release.Name }}-dragonfly"
