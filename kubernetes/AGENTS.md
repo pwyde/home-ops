@@ -23,7 +23,7 @@ Each row names the tool for a need and what an application does to use it.
 
 ## Flux Entry Point
 
-The Flux instance in `kubernetes/apps/flux-system/flux-instance/` syncs `kubernetes/apps/` through
+The Flux instance in `kubernetes/apps/flux-system/flux-operator/instance/` syncs `kubernetes/apps/` through
 its root Kustomization, `flux-system`. A patch in its `kustomize.patches` gives every child
 Kustomization `retryInterval: 2m` and every HelmRelease in it `crds: CreateReplace` and a
 remediation with two retries, so a change there reaches every application.
