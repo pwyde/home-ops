@@ -217,6 +217,15 @@ spec:
           runAsUser: 33
     httpRoute:
       enabled: true
+      annotations:
+        # The chart puts its .well-known rules first, and gatus-sidecar probes the first path,
+        # which redirects to WebDAV and answers 401 without a login.
+        gatus.home-operations.com/endpoint: |-
+          path: /status.php
+          conditions:
+            - "[STATUS] == 200"
+            - "[BODY].installed == true"
+            - "[BODY].maintenance == false"
       hostnames:
         - *host
       parentRefs:
