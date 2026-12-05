@@ -152,12 +152,14 @@ does with `-p`. A render from the repository root fails, because `bootstrap/kust
 the same namespaces. `flate` warns about conflicting producers for every object, because the entry
 path and the root Kustomization both produce it; the warnings are expected.
 
-Render a single Flux Kustomization or HelmRelease offline, with a directory name under
-`kubernetes/apps/` as `<namespace>`:
+Render a single Flux Kustomization offline, or the output of the HelmReleases in a namespace, with a
+directory name under `kubernetes/apps/` as `<namespace>`. `flate build hr` finds no HelmRelease
+behind an `ExternalArtifact` (home-operations/flate#1771), so `build all` with filters renders the
+chart output, such as `--only-kinds Deployment,HTTPRoute`:
 
 ```bash
 flate build ks --namespace <namespace> --output yaml <kustomization>
-flate build hr --namespace <namespace> --output yaml <helmrelease>
+flate build all --namespace <namespace> --only-kinds <kinds> --output yaml
 ```
 
 `flate diff` renders only the changed Kustomizations. When a change touches the source or
