@@ -3,12 +3,15 @@
 apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 metadata:
-  name: &app dragonfly
+  name: dragonfly
 spec:
+  # Scrapes every Dragonfly instance, which runs in the namespace of its application.
+  namespaceSelector:
+    any: true
   selector:
     matchLabels:
-      app: *app
+      app.kubernetes.io/name: dragonfly
   podTargetLabels:
-    - "app"
+    - app
   podMetricsEndpoints:
     - port: admin

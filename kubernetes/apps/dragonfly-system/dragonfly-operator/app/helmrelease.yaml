@@ -16,5 +16,11 @@ spec:
     grafanaDashboard:
       enabled: true
       folder: database
+    manager:
+      resources:
+        requests:
+          cpu: 10m
+        limits:
+          memory: 256Mi
     serviceMonitor:
       enabled: false
