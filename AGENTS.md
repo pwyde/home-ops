@@ -132,9 +132,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 - Renovate updates image tags and digests, chart tags, action SHAs and every value under a
   `# renovate:` comment. A manual version change updates every file that declares that version.
 - The Talos version appears in `talos/machineconfig.yaml.j2`, `.github/workflows/ci.yaml`,
-  `kubernetes/apps/system-upgrade/tuppr/upgrades/talos.yaml` and
+  `kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml` and
   `kubernetes/apps/openebs-system/zfs-scrubber/ks.yaml`. The Kubernetes version appears in
-  `talos/machineconfig.yaml.j2` and `kubernetes/apps/system-upgrade/tuppr/upgrades/kubernetes.yaml`.
+  `talos/machineconfig.yaml.j2` and `kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml`.
 - `bootstrap/helmfile/` reads chart versions and values from `kubernetes/apps/`, so they are never
   copied into `bootstrap/`.
 - `.renovaterc.json5` loads `.renovate/*.json5` from GitHub, so a change to those files takes effect
@@ -180,8 +180,8 @@ These changes require confirmation, and the completion report states their effec
 - The `alerts` and `namespace` components, because every namespace includes them.
 - The rename, move or removal of an application, because Flux prunes its old resources and Kopiur
   finds snapshots by namespace and application name, so a renamed or moved volume restores empty.
-- A version change in `kubernetes/apps/system-upgrade/tuppr/upgrades/`, which upgrades the node
-  after the merge.
+- A version change in `kubernetes/apps/tuppr-system/tuppr/upgrades/`, which upgrades the node after
+  the merge.
 - The removal of a directory from `docker/truenas/`, because Doco-CD deletes stacks that disappear
   from that directory.
 
