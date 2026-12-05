@@ -18,6 +18,8 @@ spec:
       valuesKey: flux-metrics.yaml
   values:
     cleanPrometheusOperatorObjectNames: true
+    crds:
+      enabled: false # The prometheus-operator-crds release owns the CRDs.
     alertmanager:
       route:
         main:
