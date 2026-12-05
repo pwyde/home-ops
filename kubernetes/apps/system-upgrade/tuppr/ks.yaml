@@ -20,6 +20,8 @@ kind: Kustomization
 metadata:
   name: tuppr-upgrades
 spec:
+  # The move to tuppr-system deletes this Kustomization, and the new one adopts the upgrades.
+  deletionPolicy: Orphan
   dependsOn:
     - name: tuppr
   interval: 1h
