@@ -42,8 +42,8 @@ no-trailing-punctuation:
 no-trailing-spaces:
   strict: true
 
-# A heading may repeat under different parents, such as the References heading
-# that docs/servarr.md places under each of its sections.
+# A heading may repeat under different parents, such as a References heading
+# under each section of a document.
 no-duplicate-heading:
   siblings_only: true
 

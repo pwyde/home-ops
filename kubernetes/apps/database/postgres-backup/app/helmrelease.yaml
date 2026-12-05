@@ -34,7 +34,7 @@ spec:
               - /backup.sh
             env:
               POSTGRES_HOST: pg18-cluster-ro.database.svc.cluster.local
-              POSTGRES_DB: atuin,bazarr,joplin,lidarr_log,lidarr_main,nextcloud,prowlarr_log,prowlarr_main,radarr_log,radarr_main,romm,sonarr_log,sonarr_main
+              POSTGRES_DB: joplin,nextcloud,romm
               BACKUP_DIR: /backups/PostgreSQL
               BACKUP_KEEP_DAYS: 14
               BACKUP_KEEP_WEEKS: 2
