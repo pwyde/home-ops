@@ -15,3 +15,6 @@ configMapGenerator:
       - dnsdist.conf=./resources/dnsdist.conf
 generatorOptions:
   disableNameSuffixHash: true
+  # The comments in settings.yaml name variables that Flux would otherwise replace.
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

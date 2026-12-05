@@ -1,17 +1,29 @@
 # Dragonfly
 
-## Database Index
+The Dragonfly operator in `kubernetes/apps/dragonfly-system/` runs one Dragonfly instance for each
+application that needs a Redis cache. The `dragonfly` component in
+`kubernetes/components/dragonfly/` creates the instance `<app>-dragonfly` in the namespace of the
+application, together with a Secret of the same name. The Secret holds a generated `password` and
+the `uri` `redis://:<password>@<app>-dragonfly:6379`. External Secrets generates the password once,
+so no 1Password item exists for it.
 
-1. `null`
-2. [`immich`](../kubernetes/apps/default/immich/)
-3. [`searxng`](../kubernetes/apps/default/searxng/)
-4. [`romm`](../kubernetes/apps/games/romm/)
-5. [`nextcloud`](../kubernetes/apps/default/nextcloud/)
+## Instances
 
-## Arguments
+Each instance runs one replica with one thread and a memory limit of 512 MiB. It writes a snapshot
+every minute to a 1 GiB `openebs-zfspv` volume, so that its data survives a restart. Kopiur does
+not back up these volumes, because they hold only cache and queue data.
 
-### Undeclared Keys
+The `PodMonitor` in `kubernetes/apps/dragonfly-system/dragonfly-operator/app/` scrapes every
+instance, and the dashboard of the operator chart shows them in Grafana. Gatus checks each instance
+as `<app>-dragonfly` in the `infrastructure` group.
 
-Undeclared keys are enabled in the cluster using the `--default_lua_flags=allow-undeclared-keys` argument. This configuration is generally not recommended and may lead to suboptimal performance. By default, Dragonfly disables access to undeclared keys in scripts for this reason. However, [Immich](../kubernetes/apps/default/immich/) uses Redis through BullMQ to manage job queues, and therefore requires undeclared keys to be allowed.
+## Undeclared Keys
 
-For more information, refer to the [Dragonfly documentation](https://www.dragonflydb.io/docs/integrations/bullmq#using-undeclared-keys-not-optimized) and the [Immich documentation](https://immich.app/docs/developer/architecture#redis).
+Every instance allows undeclared keys with the `--default_lua_flags=allow-undeclared-keys`
+argument. Dragonfly disables access to undeclared keys in scripts by default, because it can lead to
+suboptimal performance. [Immich](../kubernetes/apps/default/immich/) manages its job queues through
+BullMQ, which requires undeclared keys.
+
+For more information, refer to the
+[Dragonfly documentation](https://www.dragonflydb.io/docs/integrations/bullmq#using-undeclared-keys-not-optimized)
+and the [Immich documentation](https://immich.app/docs/developer/architecture#redis).
