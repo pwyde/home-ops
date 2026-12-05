@@ -51,3 +51,19 @@ spec:
         - 1.1.1.1:443
         - github.com:443
         - ghcr.io:443
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: nfs
+spec:
+  # HorizontalPodAutoscalers select the external probe_success metric by this job name.
+  jobName: nfs_probe
+  module: tcp_connect
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - nas.wyde.network:2049
