@@ -16,7 +16,7 @@ Each row names the tool for a need and what an application does to use it.
 | Volumes     | OpenEBS, Kopiur       | The `kopiur/backup` component, or the `pvc` component without a backup.                 |
 | Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                             |
 | PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                |
-| Redis cache | Dragonfly             | `dragonfly.database.svc.cluster.local:6379`.                                            |
+| Redis cache | Dragonfly             | The `dragonfly` component, whose `<app>-dragonfly` Secret holds `password` and `uri`.   |
 | Monitoring  | VictoriaMetrics stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
 | Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance. |
 | Devices     | Device plugins        | `amd.com/gpu: 1` for the GPU and `squat.ai/tun: "1"` for a VPN tunnel.                  |
@@ -62,8 +62,8 @@ it therefore reaches every application.
 ## Components
 
 `kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
-`namespace`, so a change to them reaches every namespace. `kopiur/backup` and `pvc` reach every
-application that uses them, and `kopiur/secret` every namespace with backups.
+`namespace`, so a change to them reaches every namespace. `dragonfly`, `kopiur/backup` and `pvc`
+reach every application that uses them, and `kopiur/secret` every namespace with backups.
 
 ## Dependencies
 
@@ -73,10 +73,13 @@ A Flux Kustomization lists in `dependsOn` what its application needs:
 | ----------------------------- | ------------------------------------------------------------- |
 | The `kopiur/backup` component | `kopiur` in `kopiur-system` and `openebs` in `openebs-system` |
 | PostgreSQL                    | `cloudnative-pg-cluster` in `database`                        |
-| Dragonfly                     | `dragonfly-cluster` in `database`                             |
+| The `dragonfly` component     | `dragonfly-operator` in `dragonfly-system`                    |
 
 A `healthCheckExprs` entry takes effect only for the objects in `healthChecks`, or for every object
 with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/cert-manager/ks.yaml`.
+An application with the `dragonfly` component lists its `<app>-dragonfly` instance in
+`healthChecks` with the expression in `kubernetes/apps/default/immich/ks.yaml`, because Dragonfly
+reports its readiness in `status.phase`.
 
 ## Persistent Data
 

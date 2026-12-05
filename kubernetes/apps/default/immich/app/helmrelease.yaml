@@ -27,9 +27,13 @@ spec:
               IMMICH_LOG_LEVEL: verbose
               IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning.default.svc.cluster.local:3003
               IMMICH_TELEMETRY_INCLUDE: all
-              REDIS_HOSTNAME: dragonfly.database.svc.cluster.local
+              REDIS_HOSTNAME: "{{ .Release.Name }}-dragonfly"
+              REDIS_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-dragonfly"
+                    key: password
               REDIS_PORT: "6379"
-              REDIS_DBINDEX: "2"
               TZ: Europe/Stockholm
             envFrom: &envFrom
               - secretRef:

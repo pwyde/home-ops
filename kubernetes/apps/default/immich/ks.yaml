@@ -6,14 +6,25 @@ metadata:
   name: &app immich
 spec:
   components:
+    - ../../../../components/dragonfly
     - ../../../../components/pvc
   dependsOn:
     - name: cloudnative-pg-cluster
       namespace: database
-    - name: dragonfly-cluster
-      namespace: database
+    - name: dragonfly-operator
+      namespace: dragonfly-system
     - name: openebs
       namespace: openebs-system
+  # Dragonfly reports its readiness in status.phase and has no Ready condition.
+  healthCheckExprs:
+    - apiVersion: dragonflydb.io/v1alpha1
+      kind: Dragonfly
+      current: status.phase == 'Ready'
+  healthChecks:
+    - apiVersion: dragonflydb.io/v1alpha1
+      kind: Dragonfly
+      name: immich-dragonfly
+      namespace: default
   interval: 1h
   path: ./kubernetes/apps/default/immich/app
   postBuild:
