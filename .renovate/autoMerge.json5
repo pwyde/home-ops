@@ -14,7 +14,7 @@
       description: "Auto-merge minor and patch updates of fast-moving packages on Monday mornings",
       matchDatasources: ["docker"],
       matchUpdateTypes: ["minor", "patch"],
-      matchPackageNames: ["/kube-prometheus-stack/", "ghcr.io/searxng/searxng"],
+      matchPackageNames: ["ghcr.io/searxng/searxng"],
       automerge: true,
       automergeType: "pr",
       ignoreTests: false,

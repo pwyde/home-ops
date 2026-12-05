@@ -3,10 +3,10 @@
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: kube-prometheus-stack
+  name: victoria-metrics
 spec:
   groups:
-    - name: kube-prometheus-stack.rules
+    - name: victoria-metrics.rules
       rules:
         - alert: DockerhubRateLimitRisk
           expr: |-

@@ -17,14 +17,14 @@ Each row names the tool for a need and what an application does to use it.
 | Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network`.                                             |
 | PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                |
 | Redis cache | Dragonfly             | `dragonfly.database.svc.cluster.local:6379`.                                            |
-| Monitoring  | kube-prometheus-stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
+| Monitoring  | VictoriaMetrics stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
 | Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance. |
 | Devices     | Device plugins        | `amd.com/gpu: 1` for the GPU and `squat.ai/tun: "1"` for a VPN tunnel.                  |
 
 ## Flux Entry Point
 
-The Flux instance in `kubernetes/apps/flux-system/flux-operator/instance/` syncs `kubernetes/apps/` through
-its root Kustomization, `flux-system`. A patch in its `kustomize.patches` gives every child
+The Flux instance in `kubernetes/apps/flux-system/flux-operator/instance/` syncs `kubernetes/apps/`
+through its root Kustomization, `flux-system`. A patch in its `kustomize.patches` gives every child
 Kustomization `retryInterval: 2m` and every HelmRelease in it `crds: CreateReplace` and a
 remediation with two retries, so a change there reaches every application.
 
