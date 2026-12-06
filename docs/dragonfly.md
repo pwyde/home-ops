@@ -26,4 +26,4 @@ BullMQ, which requires undeclared keys.
 
 For more information, refer to the
 [Dragonfly documentation](https://www.dragonflydb.io/docs/integrations/bullmq#using-undeclared-keys-not-optimized)
-and the [Immich documentation](https://immich.app/docs/developer/architecture#redis).
+and the [Immich documentation](https://docs.immich.app/developer/architecture#redis).
