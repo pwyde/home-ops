@@ -47,7 +47,8 @@ it therefore reaches every application.
 
 - A new application runs in `default` and follows a neighboring application there. A namespace of
   its own is only for an operator or cluster infrastructure, such as `cnpg-system`, `networking` or
-  `kopiur-system`. Every file in `app/` joins `app/kustomization.yaml`.
+  `kopiur-system`, or for an application that creates Jobs and Secrets, such as `kritika-system`.
+  Every file in `app/` joins `app/kustomization.yaml`.
 - `kubernetes/apps/<namespace>/kustomization.yaml` lists the `alerts` component, the `kopiur/secret`
   component in a namespace with backups and the `namespace` component, then each `./<app>/ks.yaml`
   in alphabetical order under the `# Flux-Kustomizations` comment.
@@ -106,8 +107,8 @@ kstatus does not read the `Ready` condition of a `Cluster`.
 
 ## HelmReleases
 
-- Applications use the bjw-s `app-template` chart, except `recyclarr`, which uses its official
-  chart. Operators and cluster infrastructure use their upstream charts.
+- Applications use the bjw-s `app-template` chart, except `recyclarr` and `kritika`, which use
+  their official charts. Operators and cluster infrastructure use their upstream charts.
 - A HelmRelease defines its chart source with `chart.kind: OCIRepository`, and `chart.spec.ref.tag`
   pins the chart. Container images use `tag@sha256:<digest>`.
 - A controller that reads a Secret or ConfigMap carries `reloader.stakater.com/auto: "true"`, so

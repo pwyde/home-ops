@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kritika-system
+components:
+  - ../../components/alerts
+  - ../../components/namespace
+resources:
+  # Flux-Kustomizations
+  - ./kritika/ks.yaml
+patches:
+  # kritika creates Jobs for untrusted code, and the cluster enforces no Pod Security elsewhere.
+  # Baseline blocks privileged pods and host access but allows the image volume of VectorChord.
+  - target:
+      kind: Namespace
+    patch: |-
+      - op: add
+        path: /metadata/labels
+        value:
+          pod-security.kubernetes.io/enforce: baseline

@@ -18,7 +18,8 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 - CloudNativePG creates the Secret `<app>-postgres-app` with `host`, `dbname`, `username`,
   `password` and `uri` of the database owner, which the application reads.
 - The superuser is enabled with the password from the `cloudnative-pg` item, because
-  `postgres-backup` dumps every cluster as the superuser with its Secret `<app>-postgres-superuser`.
+  `postgres-backup` dumps each cluster in `default` as the superuser with its Secret
+  `<app>-postgres-superuser`.
 - The `cnpg/vchord` sub-component loads VectorChord from the extension image that the catalog
   provides for the major version.
 - An application whose extension only a superuser can create declares it in a `Database` resource
@@ -71,17 +72,21 @@ running cluster is not affected.
    `cnpg/initdb`, the dependencies, the health check and the variables. The application
    Kustomization depends on `<app>-database`.
 3. Read the connection from the `<app>-postgres-app` Secret in the HelmRelease.
-4. Add a controller for the cluster to `kubernetes/apps/default/postgres-backup/`, and add
-   `<app>-database` to the `dependsOn` of its Kustomization.
-5. After the first base backup, remove `cnpg/initdb` from `ks.yaml`.
+4. For a cluster in `default`, add a controller to `kubernetes/apps/default/postgres-backup/`, and
+   add `<app>-database` to the `dependsOn` of its Kustomization. `postgres-backup` reads the
+   superuser Secret from its own namespace, so it dumps no cluster in another namespace, such as
+   `kritika-postgres`.
+5. Add the cluster to `kubernetes/apps/default/pgadmin/app/resources/config.json`.
+6. After the first base backup, remove `cnpg/initdb` from `ks.yaml`.
 
 ## Backups
 
 - Barman Cloud takes a base backup daily at 04:00 and archives every WAL file to
   `s3://cloudnative-pg/<app>/pg<major>/` on RustFS at `https://s3.wyde.network`, compressed with
   zstd and kept for 7 days.
-- `postgres-backup` dumps each database daily at 02:00 to `/mnt/hdd-data/Backups/PostgreSQL` on the
-  NAS. A logical dump restores a single database, also into another PostgreSQL major version.
+- `postgres-backup` dumps each database in `default` daily at 02:00 to
+  `/mnt/hdd-data/Backups/PostgreSQL` on the NAS. A logical dump restores a single database, also
+  into another PostgreSQL major version.
 
 Each cluster prints `True` when WAL archiving works:
 
