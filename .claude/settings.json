@@ -81,6 +81,7 @@
       "Edit(./kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml)",
       "Edit(./kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml)",
       "Edit(./kubernetes/components/alerts/**)",
+      "Edit(./kubernetes/components/cnpg/**)",
       "Edit(./kubernetes/components/kopiur/**)",
       "Edit(./kubernetes/components/namespace/**)",
       "Edit(./talos/nodes/**)"

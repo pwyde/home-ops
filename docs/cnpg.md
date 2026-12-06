@@ -1,249 +1,131 @@
 # CloudNativePG
 
-## S3 Configuration
+The CloudNativePG operator and the Barman Cloud plugin run in `cnpg-system`. Each application that
+needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/components/cnpg/`.
+`nextcloud` and `immich` still use the shared clusters `pg18-cluster` and `pg18-immich` in
+`database` until each moves to its own cluster.
 
-1. Create the Minio CLI configuration file `~/.mcli/config.json`.
+## Design
 
-   ```sh
-   cat <<EOF > ~/.mcli/config.json
-   {
-       "version": "10",
-       "aliases": {
-           "minio": {
-               "url": "https://s3.<secret domain>",
-               "accessKey": "<access key>",
-               "secretKey": "<secret key>",
-               "api": "S3v4",
-               "path": "auto"
-           }
-       }
-   }
-   EOF
+- The `ClusterImageCatalog` `postgresql` in `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/`
+  maps each PostgreSQL major version to an image and provides VectorChord as an extension image.
+- The component creates the `Cluster` `<app>-postgres` in the namespace of the application, with
+  its `ObjectStore`, `ScheduledBackup` and `PodMonitor`, and the ExternalSecrets
+  `<app>-postgres-s3` and `<app>-postgres-superuser` from the `cloudnative-pg` 1Password item.
+- Each cluster runs two instances with synchronous replication and `dataDurability: preferred`, so
+  writes continue while the standby is down. An update of the image or the operator restarts the
+  standby first and then switches the primary over to it, so the application reconnects once.
+- Both instances run on `k8s-1`, so they protect against a failed pod but not against a failed
+  node. The backups protect the data.
+- CloudNativePG creates the Secret `<app>-postgres-app` with `host`, `dbname`, `username`,
+  `password` and `uri` of the database owner, which the application reads.
+- The superuser is enabled with the password from the `cloudnative-pg` item, because
+  `postgres-backup` in `database` dumps every cluster as the superuser.
+
+## Variables
+
+The `<app>-database` Kustomization sets these variables in `postBuild.substitute`:
+
+| Variable             | Default | Purpose                                                                          |
+| -------------------- | ------- | -------------------------------------------------------------------------------- |
+| `APP`                | none    | Names every resource and the database.                                           |
+| `CNPG_MAJOR`         | none    | Selects the image in the catalog and the backup folder `pg<major>`.              |
+| `CNPG_CAPACITY`      | `5Gi`   | Requests each volume on `openebs-hostpath`, which neither enforces nor grows it. |
+| `CNPG_IMPORT_SOURCE` | none    | Names the shared cluster in `database` that `cnpg/import` copies from.           |
+
+## Bootstrap
+
+A cluster bootstraps only when it is created. The component bootstraps by default with `recovery`
+from the backup of the cluster in `s3://cloudnative-pg/<app>/pg<major>/`, so a deleted cluster
+returns with its data up to the last archived WAL file. Its `cnpg.io/skipEmptyWalArchiveCheck`
+annotation lets the restored cluster archive into the folder that already holds its backups.
+
+Two sub-components replace the recovery for the first creation:
+
+- `cnpg/initdb` creates an empty database `<app>` that the role `<app>` owns.
+- `cnpg/import` includes `cnpg/initdb` and copies the database `<app>` from `CNPG_IMPORT_SOURCE`
+  with a microservice import, which connects as the superuser.
+
+Both remove the annotation, so that the cluster refuses to archive into a folder that already holds
+WAL. Each is removed after the first base backup, which the `ScheduledBackup` takes at once. The
+`PostgresInitdbBootstrap` alert fires one hour after that backup while the component remains. The
+removal changes only how a rebuilt cluster bootstraps; the running cluster is not affected.
+
+## Add a Database to an Application
+
+`kubernetes/apps/default/joplin/` is the example.
+
+1. Create `database/kustomization.yaml` next to `app/` with `resources: []`.
+2. Add the `<app>-database` Kustomization to `ks.yaml` with the components `cnpg` and
+   `cnpg/initdb`, the dependencies, the health check and the variables. The application
+   Kustomization depends on `<app>-database`.
+3. Read the connection from the `<app>-postgres-app` Secret in the HelmRelease.
+4. Add a controller for the cluster to `kubernetes/apps/database/postgres-backup/`.
+5. After the first base backup, remove `cnpg/initdb` from `ks.yaml`.
+
+## Move a Database from a Shared Cluster
+
+The import copies the database at one point in time, so the application stops first.
+
+1. Scale the application to zero. HelmReleases have no drift detection, so it stays at zero until
+   the next Helm upgrade.
+
+   ```bash
+   kubectl -n default scale deployment <app> --replicas 0
    ```
 
-2. Create the `cloudnative-pg` bucket user and password.
+2. Merge a change that adds `<app>-database` with the components `cnpg` and `cnpg/import`, points
+   the application at the `<app>-postgres-app` Secret and moves its dump in `postgres-backup` to the
+   new cluster.
+3. Flux creates the cluster, and the import job copies the database. When the cluster is ready, the
+   application Kustomization upgrades the HelmRelease, which starts the application again.
+4. After the first base backup, remove `cnpg/import` from `ks.yaml`.
 
-   ```sh
-   export BUCKET_PASSWORD="$(openssl rand -hex 20)"
-   mcli admin user add minio cloudnative-pg "${BUCKET_PASSWORD}"
-   ```
+The database on the shared cluster stays until the shared cluster is removed.
 
-3. Create the bucket for CloudNativePG.
+## Backups
 
-   ```sh
-   mcli mb minio/cloudnative-pg
-   ```
+- Barman Cloud takes a base backup daily at 04:00 and archives every WAL file to
+  `s3://cloudnative-pg/<app>/pg<major>/` on RustFS at `https://s3.wyde.network`, compressed with
+  zstd and kept for 7 days.
+- `postgres-backup` dumps each database daily at 02:00 to `/mnt/hdd-data/Backups/PostgreSQL` on the
+  NAS. A logical dump restores a single database, also into another PostgreSQL major version.
 
-4. Create the user policy `~/.mcli/cloudnative-pg-user-policy.json`
+Each cluster prints `True` when WAL archiving works:
 
-   ```sh
-   cat <<EOF > ~/.mcli/cloudnative-pg-user-policy.json
-   {
-       "Version": "2012-10-17",
-       "Statement": [
-           {
-               "Action": [
-                   "s3:ListBucket",
-                   "s3:PutObject",
-                   "s3:GetObject",
-                   "s3:DeleteObject"
-               ],
-               "Effect": "Allow",
-               "Resource": ["arn:aws:s3:::cloudnative-pg/*", "arn:aws:s3:::cloudnative-pg"],
-               "Sid": ""
-           }
-       ]
-   }
-   EOF
-   ```
-
-5. Apply the bucket policies.
-
-   ```sh
-   mcli admin policy create minio cloudnative-pg-private ~/.mcli/cloudnative-pg-user-policy.json
-   ```
-
-6. Associate private policy with the `cloudnative-pg` bucket user.
-
-   ```sh
-   mcli admin policy attach minio cloudnative-pg-private --user cloudnative-pg
-   ```
-
-## Clusters
-
-### pg17-cluster
-
-Primary PostgreSQL cluster on major version `17`. Hosts most application databases.
-
-### pg17-immich
-
-Special cluster with the [`vchord.so`](https://github.com/tensorchord/VectorChord) extension. Used by applications that require a [**vector database**](https://en.wikipedia.org/wiki/Vector_database). At the moment only used by [Immich](../kubernetes/apps/default/immich/).
-
-## Recovery
-
-### Recover a Specific Database from a `Backup` Object
-
-List existing `Backup` objects and get the name to perform the recovery from.
-
-```
-kubectl -n database get backups.postgresql.cnpg.io
-NAME                           AGE    CLUSTER        METHOD              PHASE       ERROR
-pg17-cluster-20250510000000    7d8h   pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250511000000    6d8h   pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250512000000    5d8h   pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250513000000    4d8h   pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250514000000    3d8h   pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250515000000    2d8h   pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250516000000    32h    pg17-cluster   barmanObjectStore   completed
-pg17-cluster-20250517000000    8h     pg17-cluster   barmanObjectStore   completed
+```bash
+kubectl get clusters.postgresql.cnpg.io -A -o json | jq -r '.items[] | [.metadata.name,
+  (.status.conditions[] | select(.type == "ContinuousArchiving") | .status)] | @tsv'
 ```
 
-Create a new PostgreSQL cluster from `Backup` object.
+## Restore
 
-```yaml
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
-  name: pg17-cluster-recovery
-  namespace: database
-spec:
-  instances: 1 # Only 1 instance is needed.
-  imageName: ghcr.io/cloudnative-pg/postgresql:17.5-bookworm
-  primaryUpdateStrategy: unsupervised
-  storage:
-    size: 20Gi
-    storageClass: truenas-ssd-iscsi
-  superuserSecret:
-    name: cloudnative-pg
-  enableSuperuserAccess: true
-  postgresql:
-    parameters:
-      max_connections: "400"
-      shared_buffers: 256MB
-      idle_in_transaction_session_timeout: "300000" # 5 min.
-  resources:
-    requests:
-      cpu: 500m
-      memory: 800Mi
-    limits:
-      memory: 2Gi
-  monitoring:
-    enablePodMonitor: false
-  bootstrap:
-    recovery:
-      backup:
-        name: pg17-cluster-20250513000000 # Name of Backup object.
+### Rebuild a Cluster from Its Backup
+
+The default bootstrap restores a deleted cluster. Deleting the `Cluster` also deletes its volumes.
+
+```bash
+kubectl -n default scale deployment <app> --replicas 0
+kubectl -n default delete clusters.postgresql.cnpg.io <app>-postgres
+flux reconcile kustomization <app>-database -n default
 ```
 
-```sh
-kubectl apply -f kubernetes/apps/database/cloudnative-pg/cluster/pg17-cluster-recovery.yaml
-```
+For a point in time, a temporary patch in `database/kustomization.yaml` adds
+`recoveryTarget.targetTime` to `spec.bootstrap.recovery` before the reconcile. A Helm upgrade or
+`kubectl -n default scale deployment <app> --replicas 1` starts the application again.
 
-Connect to the `pg17-cluster-recovery` cluster.
+### Restore a Database from a Dump
 
-```sh
-kubectl -n database exec -it pg17-cluster-recovery-1 -- bash
-```
+The dump replaces the database, so the application stops first. The first command prints the name
+of the primary instance, which the other commands use as `<primary>`.
 
-Dump the database into a SQL file. Note that the backup must be written into `/var/lib/postgresql/data` as the rest of the filesystem is set to **Read-Only**.
-
-```
-postgres@pg17-cluster-recovery-1:/$ pg_dump -U postgres -d dbName -f /var/lib/postgresql/data/dbName_backup.sql
-postgres@pg17-cluster-recovery-1:/$ exit
-```
-
-Copy the dump from the pod to the local machine.
-
-```sh
-kubectl cp database/pg17-cluster-recovery-1:/var/lib/postgresql/data/dbName_backup.sql ./dbName_backup.sql
-```
-
-Suspend Flux objects.
-
-```sh
-flux suspend -n namespace helmrelease appName
-flux suspend -n flux-system kustomization appName
-```
-
-Delete application deployments.
-
-```sh
-kubectl -n namespace delete deployments appName
-```
-
-Get the name of the primary PostgreSQL cluster node.
-
-```
-kubectl-cnpg -n database status pg17-cluster
-Instances status
-Name            Current LSN  Replication role  Status  QoS        Manager Version  Node
-----            -----------  ----------------  ------  ---        ---------------  ----
-pg17-cluster-1  0/A00666D8   Primary           OK      Burstable  1.26.0           talos-4
-pg17-cluster-2  0/A00666D8   Standby (async)   OK      Burstable  1.26.0           talos-2
-pg17-cluster-3  0/A00666D8   Standby (async)   OK      Burstable  1.26.0           talos-1
-```
-
-Connect to the primary PostgreSQL cluster node.
-
-```sh
-kubectl -n database exec -it pg17-cluster-1 -- psql -U postgres
-```
-
-Drop and re-create the database.
-
-```sql
-DROP DATABASE dbName;
-CREATE DATABASE dbName;
-ALTER DATABASE dbName OWNER TO dbOwner;
-\q
-```
-
-Restore the database from dump.
-
-```sh
-kubectl cp ./dbName_backup.sql database/pg17-cluster-1:/var/lib/postgresql/data/dbName_backup.sql
-kubectl -n database exec -it pg17-cluster-1 -- psql -U postgres -d dbName -f /var/lib/postgresql/data/dbName_backup.sql
-```
-
-Delete the copied dump.
-
-```sh
-kubectl -n database exec -it pods/pg17-cluster-1 -- bash
-```
-
-```
-postgres@pg17-cluster-1:/$ rm /var/lib/postgresql/data/dbName_backup.sql
-postgres@pg17-cluster-1:/$ exit
-```
-
-Resume Flux objects.
-
-```sh
-flux resume -n namespace helmrelease appName
-flux resume -n flux-system kustomization appName
-```
-
-Delete local copy of dump.
-
-```sh
-rm ./dbName_backup.sql
-```
-
-Delete `pg17-cluster-recovery` cluster.
-
-```sh
-kubectl delete -f kubernetes/apps/database/cloudnative-pg/cluster/pg17-cluster-recovery.yaml
-```
-
-Delete the released `persistentvolume`.
-
-```
-kubectl get persistentvolumes -A
-NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                                                     STORAGECLASS        VOLUMEATTRIBUTESCLASS   REASON   AGE
-pvc-9946efa8-0b1f-4162-9f8d-18daf74975c3   20Gi       RWO            Retain           Released   database/pg17-cluster-recovery-1                          truenas-ssd-iscsi   <unset>                          96m
-```
-
-```sh
-kubectl delete persistentvolumes pvc-9946efa8-0b1f-4162-9f8d-18daf74975c3
+```bash
+kubectl -n default get clusters.postgresql.cnpg.io <app>-postgres \
+  -o jsonpath='{.status.currentPrimary}'
+kubectl -n default scale deployment <app> --replicas 0
+kubectl -n default exec <primary> -c postgres -- psql -U postgres \
+  -c 'DROP DATABASE <app> WITH (FORCE)' -c 'CREATE DATABASE <app> OWNER <app>'
+gunzip -c <dump>.sql.gz \
+  | kubectl -n default exec -i <primary> -c postgres -- psql -U postgres -d <app>
+kubectl -n default scale deployment <app> --replicas 1
 ```
