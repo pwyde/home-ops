@@ -56,7 +56,7 @@ it therefore reaches every application.
 - The Flux Kustomization of an application sets `interval: 1h`, `prune: true` and `wait: false`.
   `wait: true` belongs to the operators that other Kustomizations depend on.
 - The `sourceRef` of an application Kustomization is `kind: ExternalArtifact` with the name of its
-  directory, such as `cloudnative-pg` for `cloudnative-pg-cluster`.
+  directory, such as `joplin` for `joplin-database`.
 - An application with a second Flux Kustomization, such as an operator and its resources, defines
   both in one `ks.yaml`. The second one has its own directory next to `app/`, such as `cluster/`,
   `config/` or `database/`, and lists in `dependsOn` the Kustomization whose CRDs it uses.
@@ -150,12 +150,9 @@ kstatus does not read the `Ready` condition of a `Cluster`.
 - The application reads its connection, such as `host`, `dbname`, `username` and `password` or
   `uri`, from the `<app>-postgres-app` Secret, which CloudNativePG creates for the database owner.
   Each application migrates its own schema; the repository contains no migrations.
-- A new cluster starts with the `cnpg/initdb` component, and a database that moves from a shared
-  cluster starts with `cnpg/import`. The component is removed after the first base backup, which
-  the `PostgresInitdbBootstrap` alert reports, so that a rebuilt cluster restores from its backup.
-- The `bootstrap` sections of the former shared clusters in
-  `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` stay commented out unless the
-  owner requests a recovery.
+- A new cluster starts with the `cnpg/initdb` component. It is removed after the first base backup,
+  which the `PostgresInitdbBootstrap` alert reports, so that a rebuilt cluster restores from its
+  backup.
 
 ## Validation
 

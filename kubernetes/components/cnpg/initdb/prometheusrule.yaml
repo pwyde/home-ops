@@ -16,7 +16,7 @@ spec:
           annotations:
             summary: >-
               ${APP}-postgres has a base backup but still bootstraps with initdb, so remove the
-              cnpg/initdb or cnpg/import component
+              cnpg/initdb component
           for: 1h
           labels:
             severity: warning
