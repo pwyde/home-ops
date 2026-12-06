@@ -27,6 +27,8 @@ spec:
               # Postfix starts through sudo, which no_new_privs blocks.
               PGADMIN_DISABLE_POSTFIX: "true"
               PGADMIN_LISTEN_PORT: &port 8080
+              # The entrypoint reads servers.json only at the first start without this.
+              PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
               TZ: Europe/Stockholm
             envFrom:
               - secretRef:

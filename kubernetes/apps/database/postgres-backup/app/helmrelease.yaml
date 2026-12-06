@@ -14,7 +14,7 @@ spec:
   interval: 1h
   values:
     controllers:
-      pg18-cluster-backup:
+      immich:
         annotations: &annotations
           reloader.stakater.com/auto: "true"
         type: cronjob
@@ -25,7 +25,7 @@ spec:
           timeZone: &tz Europe/Stockholm
         containers:
           app:
-            image:
+            image: &image
               repository: docker.io/prodrigestivill/postgres-backup-local
               tag: 18@sha256:4a064624e66d19e68fb8d457ffcfa562a38b2ca4e47f67a8cb6c54e92fb90db0
             command: &command
@@ -33,11 +33,11 @@ spec:
               - -x
               - /backup.sh
             env:
-              POSTGRES_HOST: pg18-cluster-ro.database.svc.cluster.local
-              POSTGRES_DB: romm
+              POSTGRES_HOST: immich-postgres-ro.default.svc.cluster.local
+              POSTGRES_DB: immich
               BACKUP_DIR: /backups/PostgreSQL
-              BACKUP_KEEP_DAYS: 14
-              BACKUP_KEEP_WEEKS: 2
+              BACKUP_KEEP_DAYS: 7
+              BACKUP_KEEP_WEEKS: 4
               BACKUP_KEEP_MONTHS: 0
               TZ: *tz
             envFrom: &envFrom
@@ -47,35 +47,13 @@ spec:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
-      immich:
-        annotations: *annotations
-        type: cronjob
-        cronjob: *cronjob
-        containers:
-          app:
-            image:
-              repository: docker.io/prodrigestivill/postgres-backup-local
-              tag: 18@sha256:4a064624e66d19e68fb8d457ffcfa562a38b2ca4e47f67a8cb6c54e92fb90db0
-            command: *command
-            env:
-              POSTGRES_HOST: immich-postgres-ro.default.svc.cluster.local
-              POSTGRES_DB: immich
-              BACKUP_DIR: /backups/PostgreSQL
-              BACKUP_KEEP_DAYS: 7
-              BACKUP_KEEP_WEEKS: 4
-              BACKUP_KEEP_MONTHS: 0
-              TZ: *tz
-            envFrom: *envFrom
-            securityContext: *securityContext
       joplin:
         annotations: *annotations
         type: cronjob
         cronjob: *cronjob
         containers:
           app:
-            image:
-              repository: docker.io/prodrigestivill/postgres-backup-local
-              tag: 18@sha256:4a064624e66d19e68fb8d457ffcfa562a38b2ca4e47f67a8cb6c54e92fb90db0
+            image: *image
             command: *command
             env:
               POSTGRES_HOST: joplin-postgres-ro.default.svc.cluster.local
@@ -93,9 +71,7 @@ spec:
         cronjob: *cronjob
         containers:
           app:
-            image:
-              repository: docker.io/prodrigestivill/postgres-backup-local
-              tag: 18@sha256:4a064624e66d19e68fb8d457ffcfa562a38b2ca4e47f67a8cb6c54e92fb90db0
+            image: *image
             command: *command
             env:
               POSTGRES_HOST: nextcloud-postgres-ro.default.svc.cluster.local

@@ -8,5 +8,4 @@ components:
   - ../../components/namespace
 resources:
   # Flux-Kustomizations
-  - ./cloudnative-pg/ks.yaml
   - ./postgres-backup/ks.yaml
