@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kritika-service-replies
+spec:
+  # With netkit, endpoint routes and host-namespace socket load balancing, Cilium drops the reply of
+  # a Service backend on the same node as a new flow (cilium/cilium#47913). These rules let in the
+  # replies of the peers that the policies of the chart reach through a Service.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kritika
+      app.kubernetes.io/name: kritika
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+        - matchLabels:
+            cnpg.io/cluster: kritika-postgres
+    - fromEntities:
+        - kube-apiserver
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kritika-runner-service-replies
+spec:
+  endpointSelector:
+    matchLabels:
+      kritika.home-operations.com/role: runner
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+        - matchLabels:
+            app.kubernetes.io/instance: kritika
+            app.kubernetes.io/name: kritika
