@@ -150,10 +150,10 @@ kstatus does not read the `Ready` condition of a `Cluster`.
 - A new cluster starts with the `cnpg/initdb` component, and a database that moves from a shared
   cluster starts with `cnpg/import`. The component is removed after the first base backup, which
   the `PostgresInitdbBootstrap` alert reports, so that a rebuilt cluster restores from its backup.
-- `nextcloud`, with the `postgres-init` init container, and `immich` still use the shared clusters
-  `pg18-cluster` and `pg18-immich` in `database` until each moves to its own cluster. The
-  `bootstrap` sections in `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` stay
-  commented out unless the owner requests a recovery.
+- `immich` still uses the shared cluster `pg18-immich` in `database` until it moves to its own
+  cluster. The `bootstrap` sections in
+  `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` stay commented out unless the
+  owner requests a recovery.
 
 ## Validation
 
