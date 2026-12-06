@@ -23,6 +23,11 @@ spec:
               repository: ghcr.io/immich-app/immich-server
               tag: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
             env: &env
+              DB_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-postgres-app"
+                    key: uri
               IMMICH_CONFIG_FILE: /config/immich.json
               IMMICH_LOG_LEVEL: verbose
               IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning.default.svc.cluster.local:3003
@@ -35,9 +40,6 @@ spec:
                     key: password
               REDIS_PORT: "6379"
               TZ: Europe/Stockholm
-            envFrom: &envFrom
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
             probes:
               liveness:
                 enabled: true
@@ -84,7 +86,6 @@ spec:
               MACHINE_LEARNING_PRELOAD__FACIAL_RECOGNITION__RECOGNITION: buffalo_l
               MACHINE_LEARNING_PRELOAD__FACIAL_RECOGNITION__DETECTION: buffalo_l
               MPLCONFIGDIR: /tmp/matplotlib
-            envFrom: *envFrom
             probes:
               liveness:
                 enabled: true

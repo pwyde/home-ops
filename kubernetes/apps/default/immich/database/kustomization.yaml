@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The cnpg components in ks.yaml add every resource.
+resources: []
+patches:
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      metadata:
+        name: _
+      spec:
+        postgresql:
+          parameters:
+            autovacuum_analyze_scale_factor: "0.05"
+            autovacuum_vacuum_cost_limit: "1000"
+            autovacuum_vacuum_scale_factor: "0.1"
+            effective_io_concurrency: "200"
+            random_page_cost: "1.2"
+            shared_buffers: 256MB
+            # Immich sets this for its database only when it creates the extension, which an import
+            # or a recovery skips.
+            vchordrq.probes: "1"
+            work_mem: 16MB

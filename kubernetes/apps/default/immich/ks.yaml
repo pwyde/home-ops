@@ -3,6 +3,45 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: immich-database
+spec:
+  components:
+    - ../../../../components/cnpg
+    - ../../../../components/cnpg/import
+    - ../../../../components/cnpg/vchord
+  dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
+    - name: cloudnative-pg-plugin
+      namespace: cnpg-system
+  healthCheckExprs:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
+  healthChecks:
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      name: immich-postgres
+      namespace: default
+  interval: 1h
+  path: ./kubernetes/apps/default/immich/database
+  postBuild:
+    substitute:
+      APP: immich
+      CNPG_CAPACITY: 10Gi
+      CNPG_IMPORT_SOURCE: pg18-immich
+      CNPG_MAJOR: "18"
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: immich
+  targetNamespace: default
+  wait: false
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: &app immich
 spec:
   components:
@@ -10,10 +49,9 @@ spec:
     - ../../../../components/pvc
     - ../../../../components/zeroscaler
   dependsOn:
-    - name: cloudnative-pg-cluster
-      namespace: database
     - name: dragonfly-operator
       namespace: dragonfly-system
+    - name: immich-database
     - name: openebs
       namespace: openebs-system
   # Dragonfly reports its readiness in status.phase and has no Ready condition.
