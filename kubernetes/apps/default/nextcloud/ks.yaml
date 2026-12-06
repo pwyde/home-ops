@@ -7,7 +7,6 @@ metadata:
 spec:
   components:
     - ../../../../components/cnpg
-    - ../../../../components/cnpg/import
   dependsOn:
     - name: cloudnative-pg-catalog
       namespace: cnpg-system
@@ -27,7 +26,6 @@ spec:
   postBuild:
     substitute:
       APP: nextcloud
-      CNPG_IMPORT_SOURCE: pg18-cluster
       CNPG_MAJOR: "18"
   prune: true
   sourceRef:
