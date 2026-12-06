@@ -2,8 +2,8 @@
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# The cnpg components in ks.yaml add every resource.
-resources: []
+resources:
+  - ./database.yaml
 patches:
   - target:
       group: postgresql.cnpg.io

@@ -7,21 +7,49 @@ Immich uses its own cluster, `immich-postgres`, from the `cnpg` and `cnpg/vchord
 superuser. `kubernetes/apps/default/immich/database/kustomization.yaml` sets the PostgreSQL
 parameters of the cluster.
 
-At startup, Immich updates VectorChord when the image in the catalog provides a newer version than
-the database runs, and it stops if the update fails. The update of this untrusted extension
-requires the superuser, so a change of the VectorChord image in
-`kubernetes/apps/cnpg-system/cloudnative-pg/catalog/clusterimagecatalog.yaml` is followed by this
-update on the primary instance, which the first command prints:
+### Extensions
+
+The `Database` resource in `kubernetes/apps/default/immich/database/database.yaml` declares the
+extensions `earthdistance`, `vector` and `vchord`, which only a superuser can create, together with
+`cube`, which `earthdistance` needs. The operator creates them as the superuser, and the
+`immich-database` Kustomization waits until it has applied the resource, so Immich starts only after
+its extensions exist. Immich creates its trusted extensions `pg_trgm`, `unaccent` and `uuid-ossp`
+itself.
+
+### Supported Versions
+
+[Pre-existing Postgres](https://docs.immich.app/administration/postgres-standalone) in the Immich
+documentation lists the versions that Immich supports, and Immich refuses to start with a
+VectorChord version outside its range:
+
+| Component   | Supported versions | Source in this repository                                    |
+| ----------- | ------------------ | ------------------------------------------------------------ |
+| PostgreSQL  | >= 14, < 20        | `CNPG_MAJOR` and the `ClusterImageCatalog`                   |
+| VectorChord | >= 0.3, < 2.0      | The extension image in the `ClusterImageCatalog`             |
+| pgvector    | >= 0.7, < 0.9      | The PostgreSQL image, so an update of it can change pgvector |
+
+### Update VectorChord
+
+A change of the VectorChord image in
+`kubernetes/apps/cnpg-system/cloudnative-pg/catalog/clusterimagecatalog.yaml` gives the instances a
+newer version than the database runs. Immich then tries to update the extension, fails without
+superuser rights and refuses to start. The `Database` resource pins no version, because an update
+also requires a rebuild of the vector indexes. These commands update the extension and rebuild the
+indexes on the primary instance, which the first command prints. Immich starts at its next restart,
+which Kubernetes retries with a growing delay:
 
 ```bash
 kubectl -n default get clusters.postgresql.cnpg.io immich-postgres \
   -o jsonpath='{.status.currentPrimary}'
 kubectl -n default exec <primary> -c postgres -- psql -U postgres -d immich \
-  -c 'ALTER EXTENSION vchord UPDATE'
+  -c 'ALTER EXTENSION vchord UPDATE' -c 'REINDEX INDEX face_index' -c 'REINDEX INDEX clip_index'
 ```
 
-The version range that Immich supports is `VECTORCHORD_VERSION_RANGE` in
-`server/src/constants.ts` of the Immich release.
+### Backups
+
+The automated database backups of Immich are disabled in its configuration, because they need a
+superuser for `pg_dumpall`. `postgres-backup` dumps the database instead, as [cnpg.md](cnpg.md)
+describes.
 
 ## Response Time During Smart Search
 

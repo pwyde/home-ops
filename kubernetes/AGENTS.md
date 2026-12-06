@@ -141,11 +141,13 @@ kstatus does not read the `Ready` condition of a `Cluster`.
   Servarr apps, Bazarr and Atuin do. PostgreSQL serves the applications that require it.
 - An application that needs PostgreSQL gets its own cluster, `<app>-postgres`, from the `cnpg`
   component, as in `kubernetes/apps/default/joplin/ks.yaml`. A second Flux Kustomization,
-  `<app>-database`, applies the component to a `database/` directory without resources of its own,
-  and the application Kustomization depends on it. `docs/cnpg.md` describes the variables, the
+  `<app>-database`, applies the component to a `database/` directory, and the application
+  Kustomization depends on it. `docs/cnpg.md` describes the variables, the
   bootstrap and the backups.
-- An application that needs VectorChord also lists the `cnpg/vchord` component, as `immich` does.
-  A patch for the cluster of one application, such as the parameters of `immich`, belongs in
+- An extension that only a superuser can create, such as VectorChord, goes into a `Database`
+  resource in `database/database.yaml`, which the `<app>-database` Kustomization also checks, as in
+  `kubernetes/apps/default/immich/`. VectorChord also needs the `cnpg/vchord` component. A patch for
+  the cluster of one application, such as the parameters of `immich`, belongs in
   `database/kustomization.yaml`.
 - The application reads its connection, such as `host`, `dbname`, `username` and `password` or
   `uri`, from the `<app>-postgres-app` Secret, which CloudNativePG creates for the database owner.
