@@ -15,7 +15,7 @@ Each row names the tool for a need and what an application does to use it.
 | Secrets     | External Secrets      | An `ExternalSecret` that reads 1Password.                                               |
 | Volumes     | OpenEBS, Kopiur       | The `kopiur/backup` component, or the `pvc` component without a backup.                 |
 | Bulk data   | TrueNAS NFS           | A `type: nfs` volume on `nas.wyde.network` and the `zeroscaler` component.              |
-| PostgreSQL  | CloudNativePG         | A database on `pg18-cluster` through the `postgres-init` init container.                |
+| PostgreSQL  | CloudNativePG         | The `cnpg` component, whose `<app>-postgres-app` Secret holds the connection.           |
 | Redis cache | Dragonfly             | The `dragonfly` component, whose `<app>-dragonfly` Secret holds `password` and `uri`.   |
 | Monitoring  | VictoriaMetrics stack | `serviceMonitor` in the HelmRelease values and a `PrometheusRule` for alerts.           |
 | Dashboards  | grafana-operator      | A `GrafanaDashboard` with `allowCrossNamespaceImport: true` and the `grafana` instance. |
@@ -58,31 +58,33 @@ it therefore reaches every application.
 - The `sourceRef` of an application Kustomization is `kind: ExternalArtifact` with the name of its
   directory, such as `cloudnative-pg` for `cloudnative-pg-cluster`.
 - An application with a second Flux Kustomization, such as an operator and its resources, defines
-  both in one `ks.yaml`. The second one has its own directory next to `app/`, such as `cluster/` or
-  `config/`, and lists in `dependsOn` the Kustomization whose CRDs it uses.
+  both in one `ks.yaml`. The second one has its own directory next to `app/`, such as `cluster/`,
+  `config/` or `database/`, and lists in `dependsOn` the Kustomization whose CRDs it uses.
 
 ## Components
 
 `kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
-`namespace`, so a change to them reaches every namespace. `dragonfly`, `kopiur/backup`, `pvc` and
-`zeroscaler` reach every application that uses them, and `kopiur/secret` every namespace with
-backups.
+`namespace`, so a change to them reaches every namespace. `cnpg`, `dragonfly`, `kopiur/backup`,
+`pvc` and `zeroscaler` reach every application that uses them, and `kopiur/secret` every namespace
+with backups.
 
 ## Dependencies
 
 A Flux Kustomization lists in `dependsOn` what its application needs:
 
-| Need                          | `dependsOn` entries                                           |
-| ----------------------------- | ------------------------------------------------------------- |
-| The `kopiur/backup` component | `kopiur` in `kopiur-system` and `openebs` in `openebs-system` |
-| PostgreSQL                    | `cloudnative-pg-cluster` in `database`                        |
-| The `dragonfly` component     | `dragonfly-operator` in `dragonfly-system`                    |
+| Need                          | `dependsOn` entries                                                   |
+| ----------------------------- | --------------------------------------------------------------------- |
+| The `kopiur/backup` component | `kopiur` in `kopiur-system` and `openebs` in `openebs-system`         |
+| The `cnpg` component          | `cloudnative-pg-catalog` and `cloudnative-pg-plugin` in `cnpg-system` |
+| The `dragonfly` component     | `dragonfly-operator` in `dragonfly-system`                            |
 
 A `healthCheckExprs` entry takes effect only for the objects in `healthChecks`, or for every object
 with `wait: true`, as for the ClusterIssuers in `kubernetes/apps/cert-manager/cert-manager/ks.yaml`.
 An application with the `dragonfly` component lists its `<app>-dragonfly` instance in
 `healthChecks` with the expression in `kubernetes/apps/default/immich/ks.yaml`, because Dragonfly
-reports its readiness in `status.phase`.
+reports its readiness in `status.phase`. The Kustomization with the `cnpg` component lists its
+`<app>-postgres` cluster with the expression in `kubernetes/apps/default/joplin/ks.yaml`, because
+kstatus does not read the `Ready` condition of a `Cluster`.
 
 ## Persistent Data
 
@@ -137,18 +139,20 @@ reports its readiness in `status.phase`.
   change requires.
 - An application that supports SQLite keeps its database on its `kopiur/backup` volume, as the
   Servarr apps, Bazarr and Atuin do. PostgreSQL serves the applications that require it.
-- An application that needs PostgreSQL creates its database with the `postgres-init` init container
-  on `pg18-cluster`, as in `kubernetes/apps/default/joplin/app/helmrelease.yaml`. Each
-  application migrates its own schema; the repository contains no migrations.
-- A PostgreSQL application also extracts the `cloudnative-pg` item and sets the variables of the
-  `postgres-init` init container: `INIT_POSTGRES_HOST`
-  (`pg18-cluster-rw.database.svc.cluster.local`), `INIT_POSTGRES_DBNAME`, `INIT_POSTGRES_USER`,
-  `INIT_POSTGRES_PASS` and `INIT_POSTGRES_SUPER_PASS` (`{{ .POSTGRES_SUPER_PASS }}`).
-- The `immich` application connects to its own cluster, `pg18-immich`, which loads the VectorChord
-  extension, and has no `postgres-init` init container.
-- The cluster names carry the PostgreSQL major version, so the change that replaces the clusters for
-  a major upgrade also updates the names in this file.
-- The `bootstrap` sections in `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` stay
+- An application that needs PostgreSQL gets its own cluster, `<app>-postgres`, from the `cnpg`
+  component, as in `kubernetes/apps/default/joplin/ks.yaml`. A second Flux Kustomization,
+  `<app>-database`, applies the component to an empty `database/` directory, and the application
+  Kustomization depends on it. `docs/cnpg.md` describes the variables, the bootstrap and the
+  backups.
+- The application reads `host`, `dbname`, `username` and `password` from the `<app>-postgres-app`
+  Secret, which CloudNativePG creates for the database owner. Each application migrates its own
+  schema; the repository contains no migrations.
+- A new cluster starts with the `cnpg/initdb` component, and a database that moves from a shared
+  cluster starts with `cnpg/import`. The component is removed after the first base backup, which
+  the `PostgresInitdbBootstrap` alert reports, so that a rebuilt cluster restores from its backup.
+- `nextcloud`, with the `postgres-init` init container, and `immich` still use the shared clusters
+  `pg18-cluster` and `pg18-immich` in `database` until each moves to its own cluster. The
+  `bootstrap` sections in `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` stay
   commented out unless the owner requests a recovery.
 
 ## Validation

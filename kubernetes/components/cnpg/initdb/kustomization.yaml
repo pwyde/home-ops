@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - ./prometheusrule.yaml
+# Without the annotation, the cluster refuses to archive into a folder that already holds WAL, so a
+# cluster that is rebuilt with this component left on cannot overwrite its backups.
+patches:
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      - op: remove
+        path: /metadata/annotations/cnpg.io~1skipEmptyWalArchiveCheck
+      - op: replace
+        path: /spec/bootstrap
+        value:
+          initdb:
+            database: ${APP}
+      - op: remove
+        path: /spec/externalClusters
