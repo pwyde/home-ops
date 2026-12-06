@@ -20,7 +20,10 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 - The superuser is enabled with the password from the `cloudnative-pg` item, because
   `postgres-backup` in `database` dumps every cluster as the superuser.
 - The `cnpg/vchord` sub-component loads VectorChord from the extension image that the catalog
-  provides for the major version. `docs/immich.md` describes how the extension is updated.
+  provides for the major version.
+- An application whose extension only a superuser can create declares it in a `Database` resource
+  in `database/database.yaml`, and the operator creates the extension as the superuser, as
+  [immich.md](immich.md) describes.
 
 ## Prerequisites
 
@@ -61,7 +64,8 @@ running cluster is not affected.
 
 `kubernetes/apps/default/joplin/` is the example.
 
-1. Create `database/kustomization.yaml` next to `app/` with `resources: []`.
+1. Create `database/kustomization.yaml` next to `app/` with `resources: []`, or with a `Database`
+   resource when the application needs an extension that only a superuser can create.
 2. Add the `<app>-database` Kustomization to `ks.yaml` with the components `cnpg` and
    `cnpg/initdb`, the dependencies, the health check and the variables. The application
    Kustomization depends on `<app>-database`.

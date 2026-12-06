@@ -162,7 +162,7 @@ every release after the deployed version, because breaking changes often land in
 | `app-template`                                                                        | One pull request updates every application that uses it, and the rendered diff covers all of them.                                                                                                                                                                                                                                                                                           |
 | Application with `wait: true` in its `ks.yaml`                                        | `git grep -l 'wait: true' <commit> -- 'kubernetes/apps/*/*/ks.yaml'` lists them. A crash loop stops every Kustomization that depends on it, which the blast radius counts.                                                                                                                                                                                                                   |
 | Cilium, CoreDNS, Envoy Gateway, cert-manager or external-secrets                      | A failure stops networking, name resolution, web access, certificates or secrets for every application, not only for those that depend on it, so the review reads the upgrade notes of every version in between.                                                                                                                                                                             |
-| `ghcr.io/cloudnative-pg/postgresql`, minor or digest                                  | The image in `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/clusterimagecatalog.yaml` restarts every cluster of the `cnpg` component, the standby first and the primary after a switchover, so every database application reconnects at least once.                                                                                                                                     |
+| `ghcr.io/cloudnative-pg/postgresql`, minor or digest                                  | The image in `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/clusterimagecatalog.yaml` restarts every cluster of the `cnpg` component, the standby first and the primary after a switchover, so every database application reconnects at least once. The pgvector version of the image stays in the range that `docs/immich.md` lists, which the command below the table shows.          |
 | A new PostgreSQL major version                                                        | A one-way data upgrade that the owner decides. The catalog image, `CNPG_MAJOR` of each application and `postgres-backup-local` move together, because `pg_dump` does not dump a newer server, and the VectorChord extension image needs a build for that version. `supported_releases.md` and `postgres_upgrades.md` of the deployed CloudNativePG version show whether and how it upgrades. |
 | CloudNativePG operator, `plugin-barman-cloud`, Kopiur, snapshot-controller or OpenEBS | A failed upgrade affects the volumes or backups of every application, so the review reads the upgrade notes of every version in between.                                                                                                                                                                                                                                                     |
 | `flux-operator` group                                                                 | The operator and the instance chart can bring new Flux controllers, including `source-watcher`, whose `ExternalArtifact`s every application Kustomization reads, so a failure stops every deployment from Git. The review reads the upgrade notes of every version in between.                                                                                                               |
@@ -176,6 +176,28 @@ The support matrix of a Talos minor version is
 `public/talos/v<minor>/getting-started/support-matrix.mdx` in `siderolabs/docs`, and
 `curl -fsS https://factory.talos.dev/version/<tag>/extensions/official | jq -r '.[].name'` lists
 the extensions of a Talos release.
+
+The PostgreSQL image ships pgvector, which Immich supports only from 0.7 to below 0.9, as
+`docs/immich.md` lists. An update of `ghcr.io/cloudnative-pg/postgresql` that brings pgvector 0.9
+or later gets a Hold until Immich supports it. This command prints the pgvector package from the
+SBOM of an image, with the tag or the `sha256:` digest of the new image in `ref`:
+
+```bash
+ref=<tag-or-digest>
+reg=https://ghcr.io/v2/cloudnative-pg/postgresql
+auth="Authorization: Bearer $(curl -fsS \
+  'https://ghcr.io/token?scope=repository:cloudnative-pg/postgresql:pull' | jq -r .token)"
+index="$(curl -fsS -H "${auth}" -H 'Accept: application/vnd.oci.image.index.v1+json' \
+  "${reg}/manifests/${ref}")"
+att="$(jq -r '(.manifests[] | select(.platform.architecture == "amd64") | .digest) as $d
+  | .manifests[] | select(.annotations["vnd.docker.reference.digest"] == $d) | .digest' \
+  <<<"${index}")"
+sbom="$(curl -fsS -H "${auth}" -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+  "${reg}/manifests/${att}" | jq -r '.layers[]
+  | select(.annotations["in-toto.io/predicate-type"] == "https://spdx.dev/Document") | .digest')"
+curl -fsSL -H "${auth}" "${reg}/blobs/${sbom}" \
+  | jq -r '.predicate.packages[] | select(.name | test("pgvector")) | "\(.name) \(.versionInfo)"'
+```
 
 After an update that can interrupt backups, such as `01-traefik`, `03-rustfs`, the CloudNativePG
 operator, `plugin-barman-cloud`, Kopiur, the snapshot-controller or OpenEBS, these commands show
