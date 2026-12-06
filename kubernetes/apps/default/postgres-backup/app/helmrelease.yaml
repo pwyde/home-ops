@@ -33,16 +33,23 @@ spec:
               - -x
               - /backup.sh
             env:
-              POSTGRES_HOST: immich-postgres-ro.default.svc.cluster.local
+              POSTGRES_HOST: immich-postgres-ro
+              POSTGRES_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-postgres-superuser
+                    key: password
+              POSTGRES_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-postgres-superuser
+                    key: username
               POSTGRES_DB: immich
               BACKUP_DIR: /backups/PostgreSQL
               BACKUP_KEEP_DAYS: 7
               BACKUP_KEEP_WEEKS: 4
               BACKUP_KEEP_MONTHS: 0
               TZ: *tz
-            envFrom: &envFrom
-              - secretRef:
-                  name: "{{ .Release.Name }}-secret"
             securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -56,14 +63,23 @@ spec:
             image: *image
             command: *command
             env:
-              POSTGRES_HOST: joplin-postgres-ro.default.svc.cluster.local
+              POSTGRES_HOST: joplin-postgres-ro
+              POSTGRES_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: joplin-postgres-superuser
+                    key: password
+              POSTGRES_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: joplin-postgres-superuser
+                    key: username
               POSTGRES_DB: joplin
               BACKUP_DIR: /backups/PostgreSQL
               BACKUP_KEEP_DAYS: 14
               BACKUP_KEEP_WEEKS: 2
               BACKUP_KEEP_MONTHS: 0
               TZ: *tz
-            envFrom: *envFrom
             securityContext: *securityContext
       nextcloud:
         annotations: *annotations
@@ -74,14 +90,23 @@ spec:
             image: *image
             command: *command
             env:
-              POSTGRES_HOST: nextcloud-postgres-ro.default.svc.cluster.local
+              POSTGRES_HOST: nextcloud-postgres-ro
+              POSTGRES_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: nextcloud-postgres-superuser
+                    key: password
+              POSTGRES_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: nextcloud-postgres-superuser
+                    key: username
               POSTGRES_DB: nextcloud
               BACKUP_DIR: /backups/PostgreSQL
               BACKUP_KEEP_DAYS: 14
               BACKUP_KEEP_WEEKS: 2
               BACKUP_KEEP_MONTHS: 0
               TZ: *tz
-            envFrom: *envFrom
             securityContext: *securityContext
     defaultPodOptions:
       securityContext:

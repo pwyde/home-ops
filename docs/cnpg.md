@@ -18,7 +18,7 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 - CloudNativePG creates the Secret `<app>-postgres-app` with `host`, `dbname`, `username`,
   `password` and `uri` of the database owner, which the application reads.
 - The superuser is enabled with the password from the `cloudnative-pg` item, because
-  `postgres-backup` in `database` dumps every cluster as the superuser.
+  `postgres-backup` dumps every cluster as the superuser with its Secret `<app>-postgres-superuser`.
 - The `cnpg/vchord` sub-component loads VectorChord from the extension image that the catalog
   provides for the major version.
 - An application whose extension only a superuser can create declares it in a `Database` resource
@@ -71,7 +71,8 @@ running cluster is not affected.
    `cnpg/initdb`, the dependencies, the health check and the variables. The application
    Kustomization depends on `<app>-database`.
 3. Read the connection from the `<app>-postgres-app` Secret in the HelmRelease.
-4. Add a controller for the cluster to `kubernetes/apps/database/postgres-backup/`.
+4. Add a controller for the cluster to `kubernetes/apps/default/postgres-backup/`, and add
+   `<app>-database` to the `dependsOn` of its Kustomization.
 5. After the first base backup, remove `cnpg/initdb` from `ks.yaml`.
 
 ## Backups

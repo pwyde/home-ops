@@ -25,6 +25,7 @@ resources:
   - ./nextcloud/ks.yaml
   - ./pgadmin/ks.yaml
   - ./pinchflat/ks.yaml
+  - ./postgres-backup/ks.yaml
   - ./prowlarr/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./radarr/ks.yaml
