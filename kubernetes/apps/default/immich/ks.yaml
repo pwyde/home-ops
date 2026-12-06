@@ -7,7 +7,6 @@ metadata:
 spec:
   components:
     - ../../../../components/cnpg
-    - ../../../../components/cnpg/import
     - ../../../../components/cnpg/vchord
   dependsOn:
     - name: cloudnative-pg-catalog
@@ -29,7 +28,6 @@ spec:
     substitute:
       APP: immich
       CNPG_CAPACITY: 10Gi
-      CNPG_IMPORT_SOURCE: pg18-immich
       CNPG_MAJOR: "18"
   prune: true
   sourceRef:
