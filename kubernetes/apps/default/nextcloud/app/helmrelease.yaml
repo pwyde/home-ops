@@ -15,7 +15,7 @@ spec:
   values:
     fullnameOverride: *app
     deploymentAnnotations:
-      secret.reloader.stakater.com/reload: &secret nextcloud-secret
+      secret.reloader.stakater.com/reload: nextcloud-secret,nextcloud-postgres-app
     internalDatabase:
       enabled: false
     externalDatabase:
@@ -24,11 +24,11 @@ spec:
       database: nextcloud
       existingSecret:
         enabled: true
-        secretName: *secret
-        hostKey: POSTGRES_HOST
-        databaseKey: POSTGRES_DB
-        usernameKey: POSTGRES_USER
-        passwordKey: POSTGRES_PASSWORD
+        secretName: &dbSecret nextcloud-postgres-app
+        hostKey: host
+        databaseKey: dbname
+        usernameKey: username
+        passwordKey: password
     nextcloud:
       host: &host nextcloud.wyde.network
       extraEnv:
@@ -47,23 +47,30 @@ spec:
               key: password
         - name: TZ
           value: "Europe/Stockholm"
-      extraInitContainers:
-        - name: init-db
-          image: ghcr.io/home-operations/postgres-init:18@sha256:6d4cfa4b8d343eb6fa0de8dd9ec416a2007f346bb631fc8e246e1f39eee6c4aa
-          envFrom:
-            - secretRef:
-                name: *secret
-          # The image user is the name nobody, which runAsNonRoot cannot verify.
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 65534
-            runAsGroup: 65534
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities: { drop: ["ALL"] }
+        # config.php keeps the database settings of the installation, which NC_ variables override.
+        - name: NC_dbhost
+          valueFrom:
+            secretKeyRef:
+              name: *dbSecret
+              key: host
+        - name: NC_dbname
+          valueFrom:
+            secretKeyRef:
+              name: *dbSecret
+              key: dbname
+        - name: NC_dbpassword
+          valueFrom:
+            secretKeyRef:
+              name: *dbSecret
+              key: password
+        - name: NC_dbuser
+          valueFrom:
+            secretKeyRef:
+              name: *dbSecret
+              key: username
       existingSecret:
         enabled: true
-        secretName: *secret
+        secretName: nextcloud-secret
         usernameKey: NEXTCLOUD_ADMIN_USER
         passwordKey: NEXTCLOUD_ADMIN_PASSWORD
         smtpHostKey: SMTP_HOST

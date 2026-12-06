@@ -2,8 +2,8 @@
 
 The CloudNativePG operator and the Barman Cloud plugin run in `cnpg-system`. Each application that
 needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/components/cnpg/`.
-`nextcloud` and `immich` still use the shared clusters `pg18-cluster` and `pg18-immich` in
-`database` until each moves to its own cluster.
+`immich` still uses the shared cluster `pg18-immich` in `database` until it moves to its own
+cluster.
 
 ## Design
 
@@ -67,16 +67,19 @@ removal changes only how a rebuilt cluster bootstraps; the running cluster is no
 
 The import copies the database at one point in time, so the application stops first.
 
-1. Scale the application to zero. HelmReleases have no drift detection, so it stays at zero until
-   the next Helm upgrade.
+1. Scale the application to zero and suspend its CronJobs. HelmReleases have no drift detection,
+   so both stay that way until the Helm upgrade in step 3 resets them.
 
    ```bash
    kubectl -n default scale deployment <app> --replicas 0
+   kubectl -n default patch cronjob <cronjob> -p '{"spec":{"suspend":true}}'
    ```
 
 2. Merge a change that adds `<app>-database` with the components `cnpg` and `cnpg/import`, points
    the application at the `<app>-postgres-app` Secret and moves its dump in `postgres-backup` to the
-   new cluster.
+   new cluster. An application that keeps the connection in its own configuration also gets an
+   override, such as the `NC_` variables for the `config.php` of Nextcloud in
+   `kubernetes/apps/default/nextcloud/app/helmrelease.yaml`.
 3. Flux creates the cluster, and the import job copies the database. When the cluster is ready, the
    application Kustomization upgrades the HelmRelease, which starts the application again.
 4. After the first base backup, remove `cnpg/import` from `ks.yaml`.
