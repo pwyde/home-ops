@@ -2,8 +2,8 @@
 
 The CloudNativePG operator and the Barman Cloud plugin run in `cnpg-system`. Each application that
 needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/components/cnpg/`.
-`immich` still uses the shared cluster `pg18-immich` in `database` until it moves to its own
-cluster.
+The former shared clusters `pg18-cluster` and `pg18-immich` in `database` keep the copies from
+before the move until they are removed.
 
 ## Design
 
@@ -21,6 +21,8 @@ cluster.
   `password` and `uri` of the database owner, which the application reads.
 - The superuser is enabled with the password from the `cloudnative-pg` item, because
   `postgres-backup` in `database` dumps every cluster as the superuser.
+- The `cnpg/vchord` sub-component loads VectorChord from the extension image that the catalog
+  provides for the major version. `docs/immich.md` describes how the extension is updated.
 
 ## Variables
 
@@ -44,7 +46,10 @@ Two sub-components replace the recovery for the first creation:
 
 - `cnpg/initdb` creates an empty database `<app>` that the role `<app>` owns.
 - `cnpg/import` includes `cnpg/initdb` and copies the database `<app>` from `CNPG_IMPORT_SOURCE`
-  with a microservice import, which connects as the superuser.
+  with a microservice import, which connects as the superuser. The restore makes the role `<app>`
+  a superuser until it ends, so that it can create the extensions of the database, and the role
+  then owns them. Settings of the source database, such as `ALTER DATABASE ... SET`, are not
+  copied.
 
 Both remove the annotation, so that the cluster refuses to archive into a folder that already holds
 WAL. Each is removed after the first base backup, which the `ScheduledBackup` takes at once. The
@@ -68,9 +73,12 @@ removal changes only how a rebuilt cluster bootstraps; the running cluster is no
 The import copies the database at one point in time, so the application stops first.
 
 1. Scale the application to zero and suspend its CronJobs. HelmReleases have no drift detection,
-   so both stay that way until the Helm upgrade in step 3 resets them.
+   so both stay that way until the Helm upgrade in step 3 resets them. The HPA of the `zeroscaler`
+   component would scale the application up again, so it is deleted first, and the application
+   Kustomization recreates it in step 3.
 
    ```bash
+   kubectl -n default delete hpa <app>
    kubectl -n default scale deployment <app> --replicas 0
    kubectl -n default patch cronjob <cronjob> -p '{"spec":{"suspend":true}}'
    ```

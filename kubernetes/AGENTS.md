@@ -141,17 +141,19 @@ kstatus does not read the `Ready` condition of a `Cluster`.
   Servarr apps, Bazarr and Atuin do. PostgreSQL serves the applications that require it.
 - An application that needs PostgreSQL gets its own cluster, `<app>-postgres`, from the `cnpg`
   component, as in `kubernetes/apps/default/joplin/ks.yaml`. A second Flux Kustomization,
-  `<app>-database`, applies the component to an empty `database/` directory, and the application
-  Kustomization depends on it. `docs/cnpg.md` describes the variables, the bootstrap and the
-  backups.
-- The application reads `host`, `dbname`, `username` and `password` from the `<app>-postgres-app`
-  Secret, which CloudNativePG creates for the database owner. Each application migrates its own
-  schema; the repository contains no migrations.
+  `<app>-database`, applies the component to a `database/` directory without resources of its own,
+  and the application Kustomization depends on it. `docs/cnpg.md` describes the variables, the
+  bootstrap and the backups.
+- An application that needs VectorChord also lists the `cnpg/vchord` component, as `immich` does.
+  A patch for the cluster of one application, such as the parameters of `immich`, belongs in
+  `database/kustomization.yaml`.
+- The application reads its connection, such as `host`, `dbname`, `username` and `password` or
+  `uri`, from the `<app>-postgres-app` Secret, which CloudNativePG creates for the database owner.
+  Each application migrates its own schema; the repository contains no migrations.
 - A new cluster starts with the `cnpg/initdb` component, and a database that moves from a shared
   cluster starts with `cnpg/import`. The component is removed after the first base backup, which
   the `PostgresInitdbBootstrap` alert reports, so that a rebuilt cluster restores from its backup.
-- `immich` still uses the shared cluster `pg18-immich` in `database` until it moves to its own
-  cluster. The `bootstrap` sections in
+- The `bootstrap` sections of the former shared clusters in
   `kubernetes/apps/database/cloudnative-pg/cluster/cluster.yaml` stay commented out unless the
   owner requests a recovery.
 
