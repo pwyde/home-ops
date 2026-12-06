@@ -1,7 +1,8 @@
 # TrueNAS SCALE
 
 TrueNAS SCALE at `nas.wyde.network` serves the NFS shares of the cluster and runs the Docker
-Compose stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them.
+Compose stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them, and
+[rustfs.md](rustfs.md) describes the S3 storage of the stack `03-rustfs`, which holds the backups.
 
 ## Doco-CD
 

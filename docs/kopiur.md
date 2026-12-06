@@ -16,8 +16,8 @@ manual snapshots and restores, and the migration.
 | Backup      | `kubernetes/components/kopiur/backup`             | The PVC of the app, the `Restore` that fills it when it is new, and the `SnapshotPolicy` and `SnapshotSchedule` that back it up. |
 
 The repository lives in the bucket `kopiur` on `s3.wyde.network`, which the RustFS stack in
-`docker/truenas/03-rustfs` serves. Kopia encrypts it with `KOPIA_PASSWORD`, so the backups cannot be
-read without that password.
+`docker/truenas/03-rustfs` serves, as [rustfs.md](rustfs.md) describes. Kopia encrypts it with
+`KOPIA_PASSWORD`, so the backups cannot be read without that password.
 
 The movers, the Jobs that run kopia, run in the namespace of the application and read
 `kopiur-secret` from that namespace. Each namespace that backs up an application therefore lists the
@@ -257,10 +257,12 @@ Two facts shape the migration:
 
 ### Prerequisites
 
-1. Create the bucket `kopiur` in RustFS, and an access key that can read and write it.
+1. Create the bucket `kopiur` in RustFS and the user `kopiur` with the policy `kopiur-private`, as
+   [rustfs.md](rustfs.md) describes.
 2. Create the 1Password item `kopiur` in the `Kubernetes` vault with the fields `KOPIA_PASSWORD`,
-   `S3_ACCESS_KEY` and `S3_SECRET_KEY`. The password is new and long, and it never changes, because
-   kopia sets it when it creates the repository.
+   `S3_ACCESS_KEY` with the name of that user and `S3_SECRET_KEY` with its password. The kopia
+   password is new and long, and it never changes, because kopia sets it when it creates the
+   repository.
 3. Confirm the security effect of step 1. The chart adds ClusterRoles and a ClusterRoleBinding with
    which the operator reads every Secret in the cluster and creates Secrets for its webhook
    certificate. Its two admission webhooks fail closed, but only for objects of the API group
@@ -507,5 +509,5 @@ After the merge, the owner deletes the two VolSync CRDs, which no longer hold an
 kubectl delete crd replicationsources.volsync.backube replicationdestinations.volsync.backube
 ```
 
-The restic repositories in the bucket `volsync` stay until at least 2026-12-08, so that restic can
-still restore them. Then the owner deletes the bucket and the 1Password item `volsync`.
+The owner deleted the bucket `volsync` with the restic repositories and its access key on
+2026-12-06. The 1Password item `volsync` is no longer used.

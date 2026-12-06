@@ -27,14 +27,15 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 
 ## Prerequisites
 
-1. RustFS holds the bucket `cloudnative-pg` and an access key that reaches only this bucket. Barman
-   writes the WAL files and base backups, reads them for a recovery and deletes them for the
-   retention, so the policy of the key allows `s3:ListBucket` and `s3:GetBucketLocation` on the
-   bucket and `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` and `s3:AbortMultipartUpload` on
-   its objects.
-2. The 1Password item `cloudnative-pg` in the `Kubernetes` vault holds the access key in
-   `POSTGRES_S3_ACCESS_KEY` and `POSTGRES_S3_SECRET_KEY`. It also holds the name of the superuser,
-   `postgres`, in `POSTGRES_SUPER_USER` and its password in `POSTGRES_SUPER_PASS`.
+1. RustFS holds the bucket `cloudnative-pg` and the user `cloudnative-pg` with the policy
+   `cloudnative-pg-private`, which reaches only this bucket, as [rustfs.md](rustfs.md) describes.
+   Barman uploads the WAL files and base backups, aborts an upload in parts that fails, reads them
+   for a recovery and deletes them for the retention. The policy therefore allows `s3:ListBucket`
+   and `s3:GetBucketLocation` on the bucket and `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`
+   and `s3:AbortMultipartUpload` on its objects.
+2. The 1Password item `cloudnative-pg` in the `Kubernetes` vault holds the name of that user in
+   `POSTGRES_S3_ACCESS_KEY` and its password in `POSTGRES_S3_SECRET_KEY`. It also holds the name of
+   the superuser, `postgres`, in `POSTGRES_SUPER_USER` and its password in `POSTGRES_SUPER_PASS`.
 
 ## Variables
 
