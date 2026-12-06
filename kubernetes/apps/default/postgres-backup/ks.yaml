@@ -5,11 +5,15 @@ kind: Kustomization
 metadata:
   name: postgres-backup
 spec:
+  dependsOn:
+    - name: immich-database
+    - name: joplin-database
+    - name: nextcloud-database
   interval: 1h
-  path: ./kubernetes/apps/database/postgres-backup/app
+  path: ./kubernetes/apps/default/postgres-backup/app
   prune: true
   sourceRef:
     kind: ExternalArtifact
     name: postgres-backup
-  targetNamespace: database
+  targetNamespace: default
   wait: false
