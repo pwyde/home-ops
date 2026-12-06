@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: kritika
+spec:
+  cluster:
+    name: kritika-postgres
+  name: kritika
+  owner: kritika
+  # Only a superuser can create vector and vchord, and vchord needs the types of vector.
+  extensions:
+    - name: vector
+    # The catalog mounts the VectorChord 1.1.1 image, and kritika expects the version of the image.
+    - name: vchord
+      version: "1.1.1"
