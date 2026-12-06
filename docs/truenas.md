@@ -1,63 +1,32 @@
 # TrueNAS SCALE
 
-## Reporting
+TrueNAS SCALE at `nas.wyde.network` serves the NFS shares of the cluster and runs the Docker
+Compose stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them.
 
-As of TrueNAS SCALE 23.10 the reporting system was changed to [Netdata](https://github.com/netdata/netdata). The built-in reporting mechanism is limited to [Graphite](https://grafana.com/oss/graphite/) time-series database.
+## Doco-CD
 
-[truenas-graphite-to-prometheus](https://github.com/Supporterino/truenas-graphite-to-prometheus) maps the Graphite metrics format to Prometheus.
+The TrueNAS SCALE UI deploys only
+[`docker/.doco-cd/docker-compose.updater.yaml`](../docker/.doco-cd/docker-compose.updater.yaml),
+the bootstrap updater. The updater deploys the main Doco-CD instance from
+[`docker-compose.app.yaml`](../docker/.doco-cd/docker-compose.app.yaml) through
+`.doco-cd.updater.yaml` in the same directory, so that file is never deployed through the UI. The
+main instance then deploys each stack in `docker/truenas/`.
 
-### Deploy Graphite Exporter
+## Monitoring
 
-1. In the TrueNAS admin web UI go to **Apps** > **Discover Apps** > **Custom App**.
-2. Install application (container) with the following options:
-   - Application Name: `graphite-exporter`
-   - Repository: `ghcr.io/supporterino/truenas-graphite-to-prometheus`
-   - Tag: `latest`
-   - Pull Policy: `Pull the image if it is not already present on the host`
-   - Restart Policy: `Always`
-   - Ports:
-     - Container Port: `9109`
-     - Host Port: `9109`
-     - Protocol: `TCP`
-     - Container Port: `9108`
-     - Host Port: `9108`
-     - Protocol: `TCP`
+VictoriaMetrics in the cluster scrapes TrueNAS through the `ScrapeConfig` resources in
+`kubernetes/apps/monitoring/victoria-metrics/app/scrapeconfig.yaml`:
 
-### Create Graphite Reporting Exporter
+| Job                 | Target                         | Source                                                                    |
+| ------------------- | ------------------------------ | ------------------------------------------------------------------------- |
+| `node-exporter`     | `nas.wyde.network:9100`        | The stack `02-exporters`.                                                 |
+| `smartctl-exporter` | `nas.wyde.network:9633`        | The stack `02-exporters`.                                                 |
+| `cadvisor`          | `nas.wyde.network:8080`        | The stack `02-exporters`, for the containers of every stack.              |
+| `dococd`            | `nas.wyde.network:9120`        | The main Doco-CD instance.                                                |
+| `traefik`           | `https://traefik.wyde.network` | The stack `01-traefik`.                                                   |
+| `rustfs`            | `https://otel.wyde.network`    | The stack `02-otel-collector`, which converts the OTLP metrics of RustFS. |
 
-1. In the TrueNAS admin web UI go to **Reporting** > **Exporters** > **Add**.
-2. Create reporting exporter with the following configuration:
-   - Name: `Graphite Reporting Exporter`
-   - Type: `GRAPHITE`
-   - Enabled: `true`
-   - Destination IP: `localhost`
-   - Destination Port: `9109`
-   - Prefix: `truenas`
-   - Namespace: `nas`
-   - Update Every: `15`
-   - Buffer On Failures: `10`
-   - Send Names Instead Of IDs: `true`
-   - Matching Charts: `*`
-
-### Create Scrape Configuration in Prometheus
-
-Create the following scrape in Prometheus.
-
-```yaml
-apiVersion: monitoring.coreos.com/v1alpha1
-kind: ScrapeConfig
-metadata:
-  name: &name graphite-exporter
-spec:
-  staticConfigs:
-    - targets:
-        - nas.${SECRET_DOMAIN}:9108
-  metricsPath: /metrics
-  relabelings:
-    - action: replace
-      targetLabel: job
-      replacement: *name
-```
+The same file scrapes node-exporter and smartctl-exporter on other hosts outside the cluster.
 
 ## NFS Availability
 
@@ -72,10 +41,6 @@ The `postgres-backup` CronJobs also write to NFS, but an HPA cannot scale a Cron
 fail while the NAS is down. The `KubeHpaMaxedOut` alert is silenced, because these HPAs run at their
 maximum of one replica whenever the NAS is up.
 
-## Docker Containers
-
-### Doco-CD on TrueNAS SCALE
-
-Deploy the [`docker/.doco-cd/docker-compose.updater.yaml`](../docker/.doco-cd/docker-compose.updater.yaml) file using the TrueNAS SCALE UI.
-
-The UI-managed application is the bootstrap updater. Do not deploy [`docker-compose.app.yaml`](../docker/.doco-cd/docker-compose.app.yaml) through the UI which is the main Doco-CD instance and is deployed by the updater using `.doco-cd.updater.yaml` in [this](../docker/.doco-cd) directory.
+An HPA with `minReplicas: 0` scales a Deployment up again after it is scaled to zero by hand. The
+restores in [cnpg.md](cnpg.md) therefore suspend the Kustomization of such an application and
+delete its HPA first.

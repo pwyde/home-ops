@@ -1,59 +1,64 @@
 # cert-manager
 
-## Introduction
+[cert-manager](https://cert-manager.io) requests the TLS certificates of the cluster from Let's
+Encrypt and renews them before they expire. It runs in the `cert-manager` namespace, and
+`kubernetes/apps/cert-manager/cert-manager/ks.yaml` defines three Flux Kustomizations:
 
-[**cert-manager**](https://cert-manager.io) is used to manage certificates inside the cluster. It provides CRDs for automated requests of Let's Encrypt certificates and also automatically renews them before expiration.
+| Kustomization               | Directory       | Content                                                                   |
+| --------------------------- | --------------- | ------------------------------------------------------------------------- |
+| `cert-manager`              | `app/`          | The HelmRelease with the CRDs, the alert rules and the Grafana dashboard. |
+| `cert-manager-issuers`      | `issuers/`      | The two ClusterIssuers and the ExternalSecret with the Cloudflare token.  |
+| `cert-manager-certificates` | `certificates/` | The certificate of a host outside the cluster.                            |
 
-### Example:
+## Issuers
 
-```yaml
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: auth.${SECRET_DOMAIN}
-  namespace: authelia
-spec:
-  secretName: auth.${SECRET_DOMAIN}
-  dnsNames:
-    - auth.${SECRET_DOMAIN}
-  issuerRef:
-    name: lets-encrypt-production
-    kind: ClusterIssuer
+The ClusterIssuers `letsencrypt-production` and `letsencrypt-staging` solve the ACME DNS-01
+challenge through Cloudflare. They read `CLOUDFLARE_API_TOKEN` from the Secret
+`cloudflare-issuer-secret`, which the ExternalSecret `cloudflare-issuer` builds from the 1Password
+item `cloudflare`. [cloudflare.md](cloudflare.md) describes the token.
+
+cert-manager checks whether the challenge records have propagated only through the DNS-over-HTTPS
+resolvers of Cloudflare, as `dns01RecursiveNameservers` and `dns01RecursiveNameserversOnly` in the
+HelmRelease set.
+
+## Certificates
+
+| Certificate             | Namespace      | Names                            | Issuer                   | Used by                                            |
+| ----------------------- | -------------- | -------------------------------- | ------------------------ | -------------------------------------------------- |
+| `wyde-network`          | `networking`   | `wyde.network`, `*.wyde.network` | `letsencrypt-production` | The Gateways `envoy-internal` and `envoy-external` |
+| `wyde-network-staging`  | `networking`   | `wyde.network`, `*.wyde.network` | `letsencrypt-staging`    | No Gateway                                         |
+| `pve-ipmi-wyde-network` | `cert-manager` | `pve-ipmi.wyde.network`          | `letsencrypt-production` | A host outside the cluster                         |
+
+The wildcard certificates live in
+`kubernetes/apps/networking/envoy-gateway/config/certificate.yaml`. They use an ECDSA P-256 key,
+which cert-manager replaces at every renewal. No manifest copies the certificate of
+`pve-ipmi.wyde.network` to that host.
+
+## Monitoring
+
+The chart creates a ServiceMonitor. `app/prometheusrule.yaml` alerts in four cases: cert-manager
+is absent, a certificate expires soon, a certificate is not ready or Let's Encrypt limits the
+requests.
+
+## Commands
+
+These commands show the state of the certificates and of the requests that renew them:
+
+```bash
+kubectl get certificates -A
+kubectl -n networking describe certificate wyde-network
+kubectl get certificaterequests,orders,challenges -A
 ```
 
-## Created Resources
+The [`cmctl`](https://cert-manager.io/docs/reference/cmctl/) CLI, which the repository does not
+install, shows a certificate in more detail and renews it at once:
 
-| Kind                                  | Name                                              |
-| ------------------------------------- | ------------------------------------------------- |
-| [`Namespace`][ref-namespace]          | `security`                                        |
-| [`HelmRelease`][ref-helm-release]     | `cert-manager`                                    |
-| [`Secret`][ref-secret]                | `cert-manager-cloudflare`                         |
-| [`ClusterIssuer`][ref-cluster-issuer] | `lets-encrypt-production`, `lets-encrypt-staging` |
-
-[ref-namespace]: https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/namespace-v1/
-[ref-helm-release]: https://fluxcd.io/docs/components/helm/helmreleases/
-[ref-secret]: https://kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/
-[ref-cluster-issuer]: https://cert-manager.io/docs/reference/api-docs/#cert-manager.io/v1.ClusterIssuer
-
-## CLI
-
-`cert-manager` has a great CLI tool to interact with the controller running inside the cluster. The installation guide can be found [here](https://cert-manager.io/docs/usage/cmctl/#installation).
-
-### Examples:
-
-#### Manually renew certificate(s):
-```shell
-$ cmctl renew <certificate>
+```bash
+cmctl status certificate -n networking wyde-network
+cmctl renew -n networking wyde-network
 ```
-More information about this command can be found [here](https://cert-manager.io/docs/usage/cmctl/#renew).
-
-#### Get the status of a certificate:
-```shell
-$ cmctl status certificate -n <namespace> <certificate>
-```
-More information about this command can be found [here](https://cert-manager.io/docs/usage/cmctl/#status-certificate).
 
 ## References
 
-- [Documentation](https://cert-manager.io/docs/)
-- [GitHub Repository](https://github.com/cert-manager/cert-manager)
+- [cert-manager documentation](https://cert-manager.io/docs/)
+- [Cloudflare DNS-01 solver](https://cert-manager.io/docs/configuration/acme/dns01/cloudflare/)

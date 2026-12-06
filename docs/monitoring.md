@@ -1,0 +1,108 @@
+# Monitoring
+
+The `victoria-metrics-k8s-stack` chart in `kubernetes/apps/monitoring/victoria-metrics/` runs the
+metrics, logs and alerts of the cluster in the `monitoring` namespace. grafana-operator in
+`kubernetes/apps/monitoring/grafana-operator/` runs Grafana.
+
+| Component      | Role                                                                               | Web interface                |
+| -------------- | ---------------------------------------------------------------------------------- | ---------------------------- |
+| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                  | `prometheus.wyde.network`    |
+| VMAgent        | Scrapes the targets and sends the samples to VMSingle.                             | None                         |
+| VMAlert        | Evaluates the alert and recording rules.                                           | None                         |
+| VMAlertmanager | Groups the alerts and sends them to Pushover.                                      | `alertmanager.wyde.network`  |
+| VLSingle       | Stores the logs for 14 days on a 20 GiB `openebs-zfspv` volume.                    | `victoria-logs.wyde.network` |
+| VLAgent        | Collects the container output of every pod and sends it to VLSingle.               | None                         |
+| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager. | `grafana.wyde.network`       |
+
+Every web interface uses `envoy-internal`. The VictoriaMetrics operator converts the
+Prometheus Operator resources `ServiceMonitor`, `PodMonitor`, `Probe`, `ScrapeConfig` and
+`PrometheusRule` into its own resources, so applications use the Prometheus Operator kinds, whose
+CRDs come from `kubernetes/apps/monitoring/prometheus-operator-crds/`.
+
+## Metrics
+
+| Source                    | Where it is defined                                                                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Applications              | `serviceMonitor` in the HelmRelease values, a `ServiceMonitor` or a `PodMonitor`.                                                                         |
+| Kubernetes and the node   | kube-state-metrics, node-exporter and the control plane jobs of the chart.                                                                                |
+| Hosts outside the cluster | The `ScrapeConfig` resources in `kubernetes/apps/monitoring/victoria-metrics/app/scrapeconfig.yaml`, which [truenas.md](truenas.md) lists for TrueNAS.    |
+| Reachability              | The blackbox probes in `kubernetes/apps/monitoring/blackbox-exporter/probes/`: ICMP and HTTP to the devices, TCP to internet services and NFS on the NAS. |
+| UniFi devices             | `unpoller` in `kubernetes/apps/monitoring/unpoller/`.                                                                                                     |
+| Disks of the node         | `smartctl-exporter` in `kubernetes/apps/monitoring/smartctl-exporter/`.                                                                                   |
+
+In Grafana, the VictoriaMetrics datasource keeps the name `prometheus` with the UID
+`VictoriaMetrics`. The query interface of VMSingle is at `https://prometheus.wyde.network/vmui`.
+
+## Logs
+
+VLAgent collects the output of every container in the cluster. It indexes the streams by pod name,
+namespace, container name and the label `app.kubernetes.io/name` of the pod. In Grafana, **Explore**
+with the datasource `victoria-logs` searches them in LogsQL, and VictoriaLogs has its own interface
+at `https://victoria-logs.wyde.network/select/vmui`. These queries show the logs of a namespace, the
+lines that contain `error` in the `app` containers of `default` and the logs of one application:
+
+```text
+{kubernetes.pod_namespace="cnpg-system"}
+{kubernetes.pod_namespace="default", kubernetes.container_name="app"} error
+"kubernetes.pod_labels.app.kubernetes.io/name":=joplin
+```
+
+The logs of Talos itself are not collected. `talosctl logs <service>` and `talosctl dmesg` read
+them on the node.
+
+## Alerts
+
+VMAlert evaluates the default rules of the chart, the `PrometheusRule` resources of the
+applications and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`,
+such as `OomKilled` and the SMART alerts of the disks.
+
+VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
+alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has
+high priority and a resolved one normal priority. A critical alert suppresses the warning with the
+same `alertname` and `namespace`. The ExternalSecret `alertmanager` reads the Pushover token from
+the 1Password item `alertmanager` and the user key from the item `pushover`.
+
+`Watchdog` always fires and goes to no receiver, so nothing reports a failure of the alerting
+itself.
+
+### Flux Events
+
+Every namespace includes the `alerts` component in `kubernetes/components/alerts/`:
+
+- The `Provider` `alertmanager` posts the error events of Kustomizations, HelmReleases, sources, the
+  Flux instance and the ArtifactGenerator to VMAlertmanager, except transient network errors such
+  as failed DNS lookups and timeouts.
+- The `Provider` `github-status` reports the result of each Kustomization as a commit status on
+  GitHub.
+
+### Silences
+
+Permanent silences are `Silence` resources in
+`kubernetes/apps/monitoring/silence-operator/silences/silence.yaml`, which silence-operator keeps in
+VMAlertmanager. They silence `NodeMemoryHighUtilization` on the hosts `pve` and `nas`, and
+`KubeHpaMaxedOut`, because the HPAs of the `zeroscaler` component run at their maximum whenever the
+NAS is up. A temporary silence is created in the interface of VMAlertmanager.
+
+### Commands
+
+`amtool` runs in the VMAlertmanager pod. These commands list the firing alerts, list the silences
+and send a test alert, which reaches Pushover after the group wait of one minute:
+
+```bash
+kubectl -n monitoring exec vmalertmanager-victoria-metrics-0 -c alertmanager -- \
+  amtool alert query --alertmanager.url=http://localhost:9093
+kubectl -n monitoring exec vmalertmanager-victoria-metrics-0 -c alertmanager -- \
+  amtool silence query --alertmanager.url=http://localhost:9093
+kubectl -n monitoring exec vmalertmanager-victoria-metrics-0 -c alertmanager -- \
+  amtool alert add TestAlert severity=warning --annotation=summary="Test alert" \
+  --alertmanager.url=http://localhost:9093
+```
+
+## Status Page and Badges
+
+- Gatus at `status.wyde.network` checks every `HTTPRoute`, the Services that opt in and the
+  connectivity checks in `kubernetes/apps/monitoring/gatus-sidecar/app/resources/config.yaml`.
+  `kubernetes/AGENTS.md` describes the annotations. The alert `GatusEndpointDown` fires as critical
+  when a check fails for five minutes.
+- kromgo serves the badges in `README.md` from VictoriaMetrics queries at `kromgo.wyde.network`.
+  It is the only monitoring interface on `envoy-external`, because GitHub loads the badges.
