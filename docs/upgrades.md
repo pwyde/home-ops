@@ -132,3 +132,13 @@ the application raises `CNPG_MAJOR`:
 
 Each major version archives to its own backup folder. The `postgres-backup-local` image follows the
 newest major version in `default`, because `pg_dump` does not dump a newer server.
+
+## Field Managers of the Bootstrap
+
+The bootstrap installs Cilium, CoreDNS, cert-manager, External Secrets, 1Password Connect and the
+Flux Operator with helmfile, whose field manager `helm` keeps its fields after Flux adopts the
+releases. A Flux upgrade that removes such a field then fails with an error such as
+`Required value`, and Flux rolls back. The last stage of `just bootstrap cluster`, which also runs
+alone as `just bootstrap field-managers`, removes the field manager `helm` from every object that
+Flux also manages, apart from Secrets, and lists each object that it skips. After that, a failed
+upgrade resumes with `flux reconcile helmrelease <name> -n <namespace> --reset`.

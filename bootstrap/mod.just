@@ -14,7 +14,58 @@ plugins := "browse-pvc cert-manager cnpg node-shell view-secret"
 
 [confirm('Bootstrap cluster? [y|N]')]
 [doc('Bootstrap a Talos and Kubernetes cluster end to end')]
-cluster: nodes k8s (kubeconfig "node") base apps kubeconfig
+cluster: nodes k8s (kubeconfig "node") base apps kubeconfig field-managers
+
+# The field manager "helm" of the helmfile keeps its fields after Flux adopts the releases, so a
+# Flux upgrade cannot remove a field that the chart drops.
+[doc('Remove the field manager of the helmfile from objects that Flux also manages')]
+[script]
+field-managers:
+    just log info "Running stage..." "stage" "{{ recipe_name() }}"
+    releases=$(helmfile -f "{{ source_directory() }}/helmfile/apps.yaml" list --output json \
+        | jq -r '.[] | "\(.namespace)/\(.name)"')
+    for release in ${releases}; do
+        if ! kubectl -n "${release%/*}" wait "helmrelease/${release#*/}" \
+            --for=condition=Ready --timeout=30m &>/dev/null; then
+            just log warn "HelmRelease not ready" "stage" "{{ recipe_name() }}" \
+                "release" "${release}"
+        fi
+    done
+    kinds=$(kubectl api-resources --verbs=list,patch -o name \
+        | grep -v -x -E 'secrets|events|events\.events\.k8s\.io')
+    for kind in ${kinds}; do
+        if ! objects=$(kubectl get "${kind}" -A --show-managed-fields -o json 2>/dev/null); then
+            continue
+        fi
+        jq -c '["helm-controller", "kustomize-controller", "flux-operator"] as $flux
+            | .items[] | (.metadata.managedFields // []) as $m
+            | [$m | to_entries[] | select(.value.manager == "helm") | .key] as $i
+            | select($i | length > 0)
+            | {
+                namespace: (.metadata.namespace // ""),
+                name: .metadata.name,
+                flux: any($m[]; .manager | IN($flux[])),
+                patch: [($i | reverse)[]
+                  | {op: "test", path: "/metadata/managedFields/\(.)/manager", value: "helm"},
+                    {op: "remove", path: "/metadata/managedFields/\(.)"}]
+              }' <<<"${objects}" \
+            | while read -r object; do
+                namespace=$(jq -r '.namespace' <<<"${object}")
+                name=$(jq -r '.name' <<<"${object}")
+                args=("${kind}" "${name}")
+                [[ -n "${namespace}" ]] && args+=(-n "${namespace}")
+                if [[ "$(jq -r '.flux' <<<"${object}")" != "true" ]]; then
+                    just log warn "Skipped, not managed by Flux yet" "stage" "{{ recipe_name() }}" \
+                        "object" "${kind}/${namespace}/${name}"
+                    continue
+                fi
+                patch=$(jq -c '.patch' <<<"${object}")
+                if ! kubectl patch "${args[@]}" --type=json -p "${patch}" >/dev/null; then
+                    just log error "Failed to remove the manager" "stage" "{{ recipe_name() }}" \
+                        "object" "${kind}/${namespace}/${name}"
+                fi
+            done
+    done
 
 [confirm('Bootstrap workstation? [y|N]')]
 [doc('Bootstrap Arch Linux workstation')]
