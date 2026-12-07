@@ -39,8 +39,8 @@ the NFS server answers again. `prometheus-adapter` in
 as the external metric `probe_success`.
 
 The `postgres-backup` CronJobs also write to NFS, but an HPA cannot scale a CronJob, so their runs
-fail while the NAS is down. The `KubeHpaMaxedOut` alert is silenced, because these HPAs run at their
-maximum of one replica whenever the NAS is up.
+fail while the NAS is down. The `KubeHpaMaxedOut` alert leaves out these HPAs, because they run at
+their maximum of one replica whenever the NAS is up, as [monitoring.md](monitoring.md) describes.
 
 An HPA with `minReplicas: 0` scales a Deployment up again after it is scaled to zero by hand. The
 restores in [cnpg.md](cnpg.md) therefore suspend the Kustomization of such an application and
