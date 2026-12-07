@@ -54,7 +54,10 @@ them on the node.
 
 VMAlert evaluates the default rules of the chart, the `PrometheusRule` resources of the
 applications and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`,
-such as `OomKilled` and the SMART alerts of the disks.
+such as `OomKilled` and the SMART alerts of the disks. The HelmRelease changes two default rules:
+`RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no samples,
+and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler` component
+hold their maximum whenever the NAS is up.
 
 VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
 alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has
@@ -79,9 +82,8 @@ Every namespace includes the `alerts` component in `kubernetes/components/alerts
 
 Permanent silences are `Silence` resources in
 `kubernetes/apps/monitoring/silence-operator/silences/silence.yaml`, which silence-operator keeps in
-VMAlertmanager. They silence `NodeMemoryHighUtilization` on the hosts `pve` and `nas`, and
-`KubeHpaMaxedOut`, because the HPAs of the `zeroscaler` component run at their maximum whenever the
-NAS is up. A temporary silence is created in the interface of VMAlertmanager.
+VMAlertmanager. They silence `NodeMemoryHighUtilization` on the hosts `pve` and `nas`. A temporary
+silence is created in the interface of VMAlertmanager.
 
 ### Commands
 
