@@ -73,9 +73,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   human who commits can claim.
 - Hooks: the lefthook pre-commit hook formats and checks staged files and runs `mise lock` when
   `.mise/config.toml` changes. Commits never skip it with `--no-verify`.
-- Agents commit and push only on request and only on a branch other than `main`, because a push to
-  `main` deploys without the pull request checks. The owner opens and merges the pull request.
-- Unrelated changes go on separate branches, so that each pull request covers one concern.
+- Agents commit and push only on request, on one branch per concern other than `main`, because a
+  push to `main` deploys without the checks of the pull request that the owner opens and merges.
+  The owner commits a change only to Markdown or `.claude/settings.json` to `main`: neither deploys.
 
 ### GitOps and Live Changes
 

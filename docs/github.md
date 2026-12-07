@@ -50,6 +50,9 @@ The ruleset `Main` under **Settings > Rules > Rulesets** applies to the default 
 - Renovate runs as the App `deploy-demon` and merges the Grafana dashboard updates into `main`
   without a pull request and without tests, which only the bypass allows. kritika reviews only pull
   requests, so these updates also cost no review.
+- The owner commits a change only to Markdown or `.claude/settings.json` directly to `main` through
+  the bypass of the role Repository admin, as the root `AGENTS.md` allows, because neither deploys
+  and a review by kritika costs money.
 - A pull request that kritika does not review, such as one from a fork, or one that was open before
   kritika, gets no `Kritika / Review`. A comment `@critical-creature review` asks for a review, or
   an admin merges it through the bypass.
