@@ -25,8 +25,9 @@
   requires this check.
 
 A change to a job that runs on the runner requires confirmation, as the root `AGENTS.md` states.
-Its manifests live in
-`kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
+Its manifests live in `kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
+The runner starts a pod only when a job arrives, and the `CiliumNetworkPolicy` `home-ops-runner`
+lets the pod reach no private address except the cluster and `k8s-1`.
 
 ### Label Sync
 
