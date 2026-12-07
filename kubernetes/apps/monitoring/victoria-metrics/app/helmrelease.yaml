@@ -236,7 +236,7 @@ spec:
           metadata:
             name: vlsingle-syslog
             annotations:
-              external-dns.alpha.kubernetes.io/hostname: syslog.wyde.network
+              external-dns.kubernetes.io/hostname: syslog.wyde.network
               lbipam.cilium.io/ips: 192.168.20.45
           spec:
             type: LoadBalancer
