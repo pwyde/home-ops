@@ -48,9 +48,9 @@ only stable RustFS releases.
 
 - The `type/*` label of a pull request names the update type. A title with `!` marks a major update
   or a minor update of a 0.x version.
-- Konflate renders each pull request at `konflate.wyde.network` and posts a status check and a
-  comment with the rendered changes.
-- CI pulls the new images onto the node before the merge, and the `Build Success` check must pass.
+- CI renders the Flux tree with `flate test` and pulls the new images onto the node before the
+  merge, and the `Build Success` check must pass. kritika reviews each pull request and reports
+  `Kritika / Review`, which must pass as well.
 - The `renovate-review` skill in `.claude/skills/` reviews pull requests with Claude Code and
   orders the merges.
 
