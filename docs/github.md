@@ -2,12 +2,12 @@
 
 ## Workflows
 
-| Workflow   | File                                | Runs                                                    | What it does                                                                      |
-| ---------- | ----------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| CI         | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand  | Pulls new images onto the node, audits the workflows and reports `Build Success`. |
-| Labeler    | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                 | Labels the pull request by the paths in `.github/labeler.yaml`.                   |
-| Label Sync | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand | Makes the labels of the repository match `.github/labels.yaml`.                   |
-| Renovate   | `.github/workflows/renovate.yaml`   | Hourly at minute 20 and by hand                         | Runs Renovate, which opens the update pull requests.                              |
+| Workflow   | File                                | Runs                                                    | What it does                                                                                             |
+| ---------- | ----------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| CI         | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand  | Renders the Flux tree, pulls new images onto the node, audits the workflows and reports `Build Success`. |
+| Labeler    | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                 | Labels the pull request by the paths in `.github/labeler.yaml`.                                          |
+| Label Sync | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand | Makes the labels of the repository match `.github/labels.yaml`.                                          |
+| Renovate   | `.github/workflows/renovate.yaml`   | Hourly at minute 20 and by hand                         | Runs Renovate, which opens the update pull requests.                                                     |
 
 ### CI
 
@@ -17,6 +17,9 @@
   so that the deployment after the merge does not wait for the download. It runs on the
   self-hosted runner `home-ops-runner`, and only for a pull request from a branch of this
   repository.
+- **Flate** renders every Flux Kustomization and HelmRelease in `kubernetes/apps` with
+  `flate test`, so that a change that breaks a render fails the pull request. It runs on a runner
+  of GitHub and needs no secret.
 - **Zizmor** audits the workflows.
 - **Build Success** fails when any other job failed or was cancelled. The ruleset of `main`
   requires this check.
