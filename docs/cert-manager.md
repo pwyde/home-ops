@@ -2,13 +2,16 @@
 
 [cert-manager](https://cert-manager.io) requests the TLS certificates of the cluster from Let's
 Encrypt and renews them before they expire. It runs in the `cert-manager` namespace, and
-`kubernetes/apps/cert-manager/cert-manager/ks.yaml` defines three Flux Kustomizations:
+`kubernetes/apps/cert-manager/cert-manager/ks.yaml` defines two Flux Kustomizations:
 
-| Kustomization               | Directory       | Content                                                                   |
-| --------------------------- | --------------- | ------------------------------------------------------------------------- |
-| `cert-manager`              | `app/`          | The HelmRelease with the CRDs, the alert rules and the Grafana dashboard. |
-| `cert-manager-issuers`      | `issuers/`      | The two ClusterIssuers and the ExternalSecret with the Cloudflare token.  |
-| `cert-manager-certificates` | `certificates/` | The certificate of a host outside the cluster.                            |
+| Kustomization               | Directory       | Content                                                                                                                                         |
+| --------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cert-manager`              | `app/`          | The HelmRelease with the CRDs, the two ClusterIssuers, the ExternalSecret with the Cloudflare token, the alert rules and the Grafana dashboard. |
+| `cert-manager-certificates` | `certificates/` | The certificate of a host outside the cluster.                                                                                                  |
+
+The `cert-manager` Kustomization waits until the ClusterIssuers are ready, so that the certificates
+and every application that depends on it find them. The bootstrap installs cert-manager with its
+CRDs before Flux, so the ClusterIssuers apply together with the HelmRelease.
 
 ## Issuers
 
