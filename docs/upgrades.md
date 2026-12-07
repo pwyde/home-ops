@@ -40,8 +40,9 @@ confirmation, as the root `AGENTS.md` states.
 
 ### Version Limits
 
-`.renovate/overrides.json5` keeps the PostgreSQL images on major version 18, caps Meilisearch at the
-minor version that Karakeep tests and offers only stable RustFS releases.
+`.renovate/overrides.json5` keeps each PostgreSQL image on its major version and
+`postgres-backup-local` on 18, caps Meilisearch at the minor version that Karakeep tests and offers
+only stable RustFS releases.
 
 ### Review
 
@@ -113,8 +114,18 @@ skip the health checks of tuppr.
 ## PostgreSQL
 
 A minor or digest update of `ghcr.io/cloudnative-pg/postgresql` changes the image in the
-`ClusterImageCatalog` and restarts every cluster with a switchover, as [cnpg.md](cnpg.md)
-describes. A new major version is a one-way data upgrade that the owner decides. The catalog then
-lists the new major version with a VectorChord image for it, each application raises `CNPG_MAJOR`,
-and the `postgres-backup-local` image moves to the same major version, because `pg_dump` does not
-dump a newer server. Each major version archives to its own backup folder.
+`ClusterImageCatalog` and restarts every cluster of that major version with a switchover, as
+[cnpg.md](cnpg.md) describes. A new major version is a one-way data upgrade that the owner decides
+for each application. The catalog lists the new major version with a VectorChord image for it, and
+the application raises `CNPG_MAJOR`:
+
+- An existing cluster then upgrades in place, which CloudNativePG runs offline with `pg_upgrade`.
+  The extensions of both images must support the upgrade.
+- A cluster whose data the application can rebuild can start empty instead. Its Flux Kustomization
+  is suspended before the merge, so that Flux does not start the upgrade in place. The `Cluster` and
+  its `ScheduledBackup` are deleted, and the Kustomization resumes with `cnpg/initdb`. The new
+  `ScheduledBackup` takes a base backup at once, because the old one keeps its status and would wait
+  for its next schedule. After that backup, `cnpg/initdb` goes, as [cnpg.md](cnpg.md) describes.
+
+Each major version archives to its own backup folder. The `postgres-backup-local` image follows the
+newest major version in `default`, because `pg_dump` does not dump a newer server.

@@ -7,6 +7,7 @@ metadata:
 spec:
   components:
     - ../../../../components/cnpg
+    - ../../../../components/cnpg/initdb
     - ../../../../components/cnpg/vchord
   dependsOn:
     - name: cloudnative-pg-catalog
@@ -34,7 +35,7 @@ spec:
   postBuild:
     substitute:
       APP: kritika
-      CNPG_MAJOR: "18"
+      CNPG_MAJOR: "19"
   prune: true
   sourceRef:
     kind: ExternalArtifact

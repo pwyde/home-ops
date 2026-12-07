@@ -25,12 +25,12 @@ VectorChord version outside its range:
 | Component   | Supported versions | Source in this repository                                    |
 | ----------- | ------------------ | ------------------------------------------------------------ |
 | PostgreSQL  | >= 14, < 20        | `CNPG_MAJOR` and the `ClusterImageCatalog`                   |
-| VectorChord | >= 0.3, < 2.0      | The extension image in the `ClusterImageCatalog`             |
+| VectorChord | >= 0.3, < 2.0      | The extension image of major 18 in the `ClusterImageCatalog` |
 | pgvector    | >= 0.7, < 0.9      | The PostgreSQL image, so an update of it can change pgvector |
 
 ### Update VectorChord
 
-A change of the VectorChord image in
+A change of the VectorChord image of major 18 in
 `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/clusterimagecatalog.yaml` gives the instances a
 newer version than the database runs. Immich then tries to update the extension, fails without
 superuser rights and refuses to start. The `Database` resource pins no version, because an update

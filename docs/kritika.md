@@ -49,8 +49,9 @@ can show the badges. Gatus checks `/api/v1/meta`, which answers without a sign-i
 
 ## Database
 
-kritika uses its own cluster, `kritika-postgres`, from the `cnpg` and `cnpg/vchord` components,
-which [cnpg.md](cnpg.md) describes. kritika needs two roles and refuses a superuser for either:
+kritika uses its own cluster, `kritika-postgres`, on PostgreSQL 19 from the `cnpg` and
+`cnpg/vchord` components, which [cnpg.md](cnpg.md) describes. kritika needs two roles and refuses a
+superuser for either:
 
 - The role `kritika` owns the database and runs the migrations. Its connection comes from the Secret
   `kritika-postgres-app`, which CloudNativePG creates.
@@ -60,13 +61,16 @@ which [cnpg.md](cnpg.md) describes. kritika needs two roles and refuses a superu
   password once, because a new password at every refresh would replace the one of the role.
 
 The `Database` resource creates the extensions `vector` and `vchord`, which only a superuser can
-create. Its `vchord` version is the version of the VectorChord image in the `ClusterImageCatalog`,
-which Immich shares. A change of that image therefore also changes this version, and Immich follows
-the procedure in [immich.md](immich.md).
+create. Its `vchord` version is the version of the VectorChord image that the `ClusterImageCatalog`
+mounts for PostgreSQL 19, the fork of PGSTY. Renovate updates the image and the version together,
+and the operator then updates the extension. Immich runs on PostgreSQL 18 with another image, so a
+change of either image leaves the other application alone.
 
 Barman Cloud backs up the cluster to `s3://cloudnative-pg/kritika/`. `postgres-backup` dumps only
 the clusters in `default`, because it reads the superuser Secret of each cluster from its own
-namespace. GitHub keeps the reviews that kritika posted, and kritika rebuilds its code index.
+namespace. GitHub keeps the reviews that kritika posted, and kritika rebuilds its code index. An
+empty database starts with every repository turned off, so the **Repositories** page enables them
+again.
 
 ## Secrets
 
