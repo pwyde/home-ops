@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -8,52 +8,43 @@ spec:
   chart:
     kind: OCIRepository
     spec:
-      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      url: oci://ghcr.io/eleboucher/charts/memini
       ref:
-        tag: 5.3.0
+        tag: v0.7.42
   interval: 1h
   values:
     controllers:
-      memini:
+      main:
         annotations:
           reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            runAsGroup: 65532
+            fsGroupChangePolicy: OnRootMismatch
         containers:
-          app:
+          main:
+            # The chart pins the digest of its own release.
             image:
               repository: ghcr.io/eleboucher/memini
-              tag: 0.7.42@sha256:ada2a413237e6b4339599069b47d8ab6f5609a379ecc4cfe08208df5aa1301a0
             env:
-              MEMINI_BACKEND: sqlite
-              MEMINI_DEFAULT_NAMESPACE: default
+              MEMINI_CLIENT_DEFAULTS: '{"namespace_scope":"owner_tree"}'
               MEMINI_EMBED_BASE_URL: https://openrouter.ai/api/v1
               # The dimension must match the model, or the store is corrupted instead of refused.
-              MEMINI_EMBED_DIMS: 1536
+              MEMINI_EMBED_DIMS: "1536"
               MEMINI_EMBED_MODEL: openai/text-embedding-3-small
-              MEMINI_HTTP_ADDR: ":8080"
-              MEMINI_LOG_FORMAT: json
-              MEMINI_METRICS_ADDR: ":9090"
-              MEMINI_SQLITE_PATH: /data/memini.db
-              MEMINI_SWEEP_INTERVAL: 1h
-              MEMINI_UI_ADDR: ":8081"
-              MEMINI_UI_ENABLED: true
               TZ: Europe/Stockholm
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
             probes:
               liveness:
-                enabled: true
+                custom: false
                 spec:
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 5
               readiness:
-                enabled: true
-                custom: true
                 spec:
-                  httpGet:
-                    path: /readyz
-                    port: 8080
                   timeoutSeconds: 5
                   failureThreshold: 5
               startup:
@@ -66,56 +57,42 @@ spec:
                 memory: 64Mi
               limits:
                 memory: 512Mi
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities: { drop: ["ALL"] }
-    defaultPodOptions:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 65532
-        runAsGroup: 65532
-        fsGroup: 65532
-        fsGroupChangePolicy: OnRootMismatch
     persistence:
       data:
         existingClaim: "{{ .Release.Name }}"
       tmp:
         type: emptyDir
     route:
-      app:
+      main:
+        enabled: true
         hostnames:
           - "{{ .Release.Name }}.wyde.network"
         parentRefs:
           - name: envoy-internal
             namespace: networking
         rules:
-          # The web interface has its own port, while agents use the API and MCP on the main port.
           - backendRefs:
-              - identifier: app
-                port: 8081
+              - port: ui
+      mcp:
+        annotations:
+          gatus.home-operations.com/enabled: "false"
+        hostnames:
+          - "{{ .Release.Name }}.wyde.network"
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+        rules:
           - backendRefs:
-              - identifier: app
-                port: 8080
+              - port: http
             matches:
               - path:
                   value: /mcp
               - path:
                   value: /v1
-    service:
-      app:
-        ports:
-          http:
-            port: 8080
-          metrics:
-            port: 9090
-          ui:
-            port: 8081
     serviceMonitor:
-      app:
-        endpoints:
-          - port: metrics
-            scheme: http
-            path: /metrics
-            interval: 1m
-            scrapeTimeout: 10s
+      main:
+        enabled: true
+    grafanaDashboards:
+      enabled: true
+    prometheusRule:
+      enabled: true
