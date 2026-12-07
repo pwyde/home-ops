@@ -166,7 +166,7 @@ Run the checks that match the changed files and report the result of each one.
   runs without a request, and Docker Compose changes have no check before Doco-CD deploys them.
   These gaps belong in the completion report.
 - Pull requests require `Kritika / Review` and `Build Success` from `.github/workflows/ci.yaml`,
-  which also runs `flate test`. Konflate posts a further status check and comment on each one.
+  which also runs `flate test`.
 
 ## Data and Availability Risks
 
