@@ -2,10 +2,13 @@
 
 [memini](https://github.com/eleboucher/memini) is a shared memory for AI agents. An agent stores and
 recalls memories through its MCP endpoint or its REST API. It runs in `default` from
-`kubernetes/apps/default/memini/` with the `app-template` chart.
+`kubernetes/apps/default/memini/` with its official chart.
 
 ## Design
 
+- The chart runs memini as a StatefulSet and pins the image digest of its release, so a chart
+  update also updates memini. It adds the dashboard `memini` and the alerts `MeminiRecallDegraded`
+  and `MeminiEmbedErrors`.
 - memini keeps its memories in the SQLite database `/data/memini.db` on its `kopiur/backup` volume,
   which UID and GID 65532 own.
 - It computes embeddings with the model `openai/text-embedding-3-small` through OpenRouter.
@@ -15,8 +18,8 @@ recalls memories through its MCP endpoint or its REST API. It runs in `default` 
   signs in with a key, and the `memini key` command creates a named key for each agent, as
   [API keys][memini-keys] describes.
 - `memini.wyde.network` on `envoy-internal` sends `/mcp` and `/v1` to the API on port 8080 and
-  every other path to the web interface on port 8081. The metrics on port 9090 need no key and stay
-  inside the cluster.
+  every other path to the web interface on port 8081. Gatus checks only the web interface. The
+  metrics on port 9090 need no key and stay inside the cluster.
 
 | 1Password item | Field                | Purpose                                      |
 | -------------- | -------------------- | -------------------------------------------- |
