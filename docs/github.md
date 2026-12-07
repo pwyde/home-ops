@@ -42,24 +42,104 @@ The ruleset `Main` under **Settings > Rules > Rulesets** applies to the default 
 | ---------------------- | ------------------------------------------------------------------------------------------- |
 | Enforcement status     | Active                                                                                      |
 | Required status checks | `Build Success` from GitHub Actions and `Kritika / Review` from the App `critical-creature` |
-| Bypass list            | The role Repository admin and the GitHub App of the `github-bot` item                       |
+| Bypass list            | The role Repository admin and the App `deploy-demon`                                        |
 
 - kritika reports `Kritika / Review` when a review completes, as [kritika.md](kritika.md)
   describes. The source of the check is the App, so that no other workflow or App can report it. A
   pull request waits for both checks, including a pull request that Renovate merges on its own.
-- Renovate runs as the App of the `github-bot` item and merges some updates into `main` without a
-  pull request, which only the bypass allows. kritika reviews no such update.
+- Renovate runs as the App `deploy-demon` and merges the Grafana dashboard updates into `main`
+  without a pull request and without tests, which only the bypass allows. kritika reviews only pull
+  requests, so these updates also cost no review.
 - A pull request that kritika does not review, such as one from a fork, or one that was open before
   kritika, gets no `Kritika / Review`. A comment `@critical-creature review` asks for a review, or
   an admin merges it through the bypass.
 - No rule requires an approval, so the approval of kritika only marks a pull request.
 
+## GitHub Apps
+
+The Apps live under **Settings > Developer settings > GitHub Apps** of the account `pwyde`. Each is
+private, because **Where can this GitHub App be installed?** is **Only on this account**, and each
+has the permission **Metadata: Read-only**, which GitHub requires.
+
+| App                 | Used by              | 1Password item | Webhook                                     |
+| ------------------- | -------------------- | -------------- | ------------------------------------------- |
+| `deploy-demon`      | Renovate and Labeler | `github-bot`   | None                                        |
+| `critical-creature` | kritika              | `kritika`      | `https://kritika.wyde.network/hooks/github` |
+
+The self-hosted runner `home-ops-runner` registers with a third App, whose ID, installation ID and
+private key are in the 1Password item `actions-runner`.
+
+### deploy-demon
+
+Renovate and Labeler create a token of the App for each run, as [Secrets](#secrets) describes.
+Each token requests only the permissions of its workflow, which the `permission-*` inputs of
+`actions/create-github-app-token` name. The App receives no events, so its webhook is off and it
+subscribes to no events. It is installed on this repository, and the ruleset of `main` lists it in
+its bypass list for the Grafana dashboard updates.
+
+| Repository permission | Access         | Reason                                                                                                   |
+| --------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| Administration        | Read-only      | Renovate reads the settings of the repository, such as the rules of `main`.                              |
+| Checks                | Read and write | Renovate reads the checks of its branches, and its token requests `checks: write`.                       |
+| Commit statuses       | Read and write | Renovate reports statuses such as `renovate/stability-days`.                                             |
+| Contents              | Read and write | Renovate commits to its branches and merges the Grafana dashboard updates. Labeler reads the repository. |
+| Dependabot alerts     | Read-only      | Renovate reads the vulnerability alerts.                                                                 |
+| Issues                | Read and write | Renovate keeps the issue `Renovate Dashboard`.                                                           |
+| Pull requests         | Read and write | Renovate opens its pull requests, and Labeler labels every pull request.                                 |
+| Workflows             | Read and write | Renovate updates the actions in `.github/workflows/`, which GitHub allows only with this permission.     |
+
+No organization permission is needed, because the repository belongs to a user account.
+
+### critical-creature
+
+kritika reviews pull requests and signs in to its dashboard through this App, as
+[kritika.md](kritika.md) describes.
+
+| Setting                                                                            | Value                                                                                                                                       |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homepage URL                                                                       | `https://kritika.wyde.network`                                                                                                              |
+| Webhook URL                                                                        | `https://kritika.wyde.network/hooks/github`, active                                                                                         |
+| Webhook secret                                                                     | `KRITIKA_GITHUB_APP_WEBHOOK_SECRET`                                                                                                         |
+| Redirect URI, under **Identifying and authorizing users**                          | `https://kritika.wyde.network/auth/callback/github`                                                                                         |
+| **Request user authorization (OAuth) during installation**, **Enable Device Flow** | Off                                                                                                                                         |
+| Client ID, client secret and private key                                           | `KRITIKA_GITHUB_APP_CLIENT_ID`, `KRITIKA_GITHUB_APP_CLIENT_SECRET` and `KRITIKA_GITHUB_APP_PRIVATE_KEY`; the downloaded key file is deleted |
+| Installation                                                                       | This account, with access to the repositories that kritika reviews                                                                          |
+
+The secrets are fields of the 1Password item `kritika`.
+
+| Repository permission | Access         | Reason                                                                                      |
+| --------------------- | -------------- | ------------------------------------------------------------------------------------------- |
+| Commit statuses       | Read and write | kritika reports `Kritika / Review`, which the ruleset of `main` requires.                   |
+| Contents              | Read-only      | kritika reads the code. Write access would let it resolve threads and push suggested fixes. |
+| Issues                | Read-only      | Write access would only add reactions to comments.                                          |
+| Pull requests         | Read and write | kritika posts its reviews, answers and approvals.                                           |
+
+The App subscribes to the events **Pull request**, **Pull request review comment**, **Pull request
+review thread**, **Issue comment**, **Push** and **Repository**.
+
+## Repository Webhooks
+
+**Settings > Webhooks** holds one webhook, which tells Flux about each push to `main`:
+
+| Setting      | Value                                                                      |
+| ------------ | -------------------------------------------------------------------------- |
+| Payload URL  | `https://flux-webhook.wyde.network` and the path of the `Receiver` (below) |
+| Content type | `application/json`                                                         |
+| Secret       | `FLUX_GITHUB_WEBHOOK_TOKEN` of the 1Password item `flux`                   |
+| Events       | **Just the push event**                                                    |
+
+The path depends on the secret, so the `Receiver` reports it:
+
+```bash
+kubectl -n flux-system get receiver github-webhook -o jsonpath='{.status.webhookPath}'
+```
+
 ## Secrets
 
 The repository secret `OP_SERVICE_ACCOUNT_TOKEN` holds the token of a 1Password service account.
 Labeler and Renovate use it to load `GITHUB_BOT_APP_CLIENT_ID` and `GITHUB_BOT_APP_PRIVATE_KEY`
-from the 1Password item `github-bot` in the `Kubernetes` vault and create a token of that GitHub
-App for the run. The other jobs use only the `GITHUB_TOKEN` of the workflow.
+from the 1Password item `github-bot` in the `Kubernetes` vault and create a token of the App
+`deploy-demon` for the run. The other jobs use only the `GITHUB_TOKEN` of the workflow.
 
 ## Schemas
 

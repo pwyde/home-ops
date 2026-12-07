@@ -86,35 +86,12 @@ A credit limit on the OpenRouter key caps the spending of both applications.
 
 ## Set Up the GitHub App
 
-The App is created under **Settings > Developer settings > GitHub Apps** of the account that
-`config.apps.github.accounts` names:
-
-1. Set the homepage URL to `https://kritika.wyde.network` and the webhook URL to
-   `https://kritika.wyde.network/hooks/github`, with `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` as the
-   webhook secret.
-2. Under **Identifying and authorizing users**, set the **Redirect URI** to
-   `https://kritika.wyde.network/auth/callback/github`. **Request user authorization (OAuth) during
-   installation** and **Enable Device Flow** stay off.
-3. Grant the permissions in the table below, and subscribe to the events **Pull request**, **Pull
-   request review comment**, **Pull request review thread**, **Issue comment**, **Push** and
-   **Repository**.
-4. Allow the installation only on this account, so that the App stays private.
-5. Save the client ID in `KRITIKA_GITHUB_APP_CLIENT_ID`. Generate a client secret and save it in
-   `KRITIKA_GITHUB_APP_CLIENT_SECRET`. Generate a private key, save it in
-   `KRITIKA_GITHUB_APP_PRIVATE_KEY` and delete the downloaded file.
-
-| Permission      | Access         | Reason                                                    |
-| --------------- | -------------- | --------------------------------------------------------- |
-| Contents        | Read-only      | Write access lets the App resolve threads and push fixes. |
-| Metadata        | Read-only      | GitHub requires it.                                       |
-| Pull requests   | Read and write | kritika posts its reviews and answers.                    |
-| Issues          | Read-only      | Write access only adds reactions to comments.             |
-| Commit statuses | Read and write | kritika reports the state of a review on the commit.      |
-
-After the deployment, the App is installed on the account for the selected repositories. On the
-dashboard at `https://kritika.wyde.network`, the admin signs in with GitHub, and the
-**Repositories** page of the account enables each repository for reviews. The ruleset of `main`
-requires the check `Kritika / Review` that the App reports, as [github.md](github.md) describes.
+The App `critical-creature` serves kritika. [github.md](github.md#critical-creature) lists its
+settings, permissions and events, and [Secrets](#secrets) lists its fields in 1Password. After the
+deployment, the App is installed on the account for the selected repositories. On the dashboard at
+`https://kritika.wyde.network`, the admin signs in with GitHub, and the **Repositories** page of the
+account enables each repository for reviews. The ruleset of `main` requires the check
+`Kritika / Review` that the App reports.
 
 ## Commands
 
