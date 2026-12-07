@@ -126,6 +126,9 @@ the application raises `CNPG_MAJOR`:
   its `ScheduledBackup` are deleted, and the Kustomization resumes with `cnpg/initdb`. The new
   `ScheduledBackup` takes a base backup at once, because the old one keeps its status and would wait
   for its next schedule. After that backup, `cnpg/initdb` goes, as [cnpg.md](cnpg.md) describes.
+- The new cluster creates its `<app>-postgres-app` Secret anew, and Reloader restarts an application
+  only when a Secret changes, not when it is created. The application therefore restarts by hand
+  with `kubectl rollout restart`, so that it reads the new password and creates its schema.
 
 Each major version archives to its own backup folder. The `postgres-backup-local` image follows the
 newest major version in `default`, because `pg_dump` does not dump a newer server.
