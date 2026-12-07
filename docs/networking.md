@@ -98,6 +98,18 @@ ip neigh show 192.168.20.45
 query `{hostname="<host>"} test` in VictoriaLogs shows, as [monitoring.md](monitoring.md#syslog)
 describes.
 
+## Hubble
+
+Hubble records the network flows of the cluster. Its UI at `hubble.wyde.network` on
+`envoy-internal` shows them by namespace, and the Grafana dashboards _Hubble Metrics and Monitoring_
+and _Hubble / Network Overview (Namespace)_ show the flow and drop metrics. This command lists the
+flows that Cilium dropped in a namespace, with the reason, for example to check a network policy:
+
+```bash
+kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
+  hubble observe --namespace <namespace> --verdict DROPPED
+```
+
 ## UCG Certificate
 
 The [UniFi Easy Encrypt][easy-encrypt] script requests a Let's Encrypt certificate for the UniFi
