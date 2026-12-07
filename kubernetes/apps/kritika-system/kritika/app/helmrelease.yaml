@@ -18,9 +18,16 @@ spec:
     config:
       webUrl: https://{{ .Release.Name }}.wyde.network
       auth:
-        admin:
-          password: { env: KRITIKA_AUTH_ADMIN_PASSWORD }
+        github:
+          clientId: { env: KRITIKA_GITHUB_CLIENT_ID }
+          clientSecret: { env: KRITIKA_GITHUB_CLIENT_SECRET }
+          # Other GitHub users get no role and no served account, so kritika refuses them.
+          roleMappingExpr: 'login == "pwyde" ? "admin" : ""'
       review:
+        model: openrouter/~openai/gpt-sol-latest
+        fallback: openrouter/~anthropic/claude-opus-latest
+        approve: true
+      confidence:
         model: openrouter/~anthropic/claude-sonnet-latest
         fallback: openrouter/~openai/gpt-sol-latest
       embedding:
@@ -69,7 +76,7 @@ spec:
           conditions: ["[STATUS] == 200"]
           path: /api/v1/meta
       parentRefs:
-        - name: envoy-internal
+        - name: envoy-external
           namespace: networking
       hostnames:
         - "{{ .Release.Name }}.wyde.network"
@@ -88,3 +95,7 @@ spec:
       postgres:
         podSelector:
           cnpg.io/cluster: kritika-postgres
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
