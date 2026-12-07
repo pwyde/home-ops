@@ -4,15 +4,15 @@ The `victoria-metrics-k8s-stack` chart in `kubernetes/apps/monitoring/victoria-m
 metrics, logs and alerts of the cluster in the `monitoring` namespace. grafana-operator in
 `kubernetes/apps/monitoring/grafana-operator/` runs Grafana.
 
-| Component      | Role                                                                               | Web interface                |
-| -------------- | ---------------------------------------------------------------------------------- | ---------------------------- |
-| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                  | `prometheus.wyde.network`    |
-| VMAgent        | Scrapes the targets and sends the samples to VMSingle.                             | None                         |
-| VMAlert        | Evaluates the alert and recording rules.                                           | None                         |
-| VMAlertmanager | Groups the alerts and sends them to Pushover.                                      | `alertmanager.wyde.network`  |
-| VLSingle       | Stores the logs for 14 days on a 20 GiB `openebs-zfspv` volume.                    | `victoria-logs.wyde.network` |
-| VLAgent        | Collects the container output of every pod and sends it to VLSingle.               | None                         |
-| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager. | `grafana.wyde.network`       |
+| Component      | Role                                                                                                  | Web interface                |
+| -------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
+| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                                     | `prometheus.wyde.network`    |
+| VMAgent        | Scrapes the targets and sends the samples to VMSingle.                                                | None                         |
+| VMAlert        | Evaluates the alert and recording rules.                                                              | None                         |
+| VMAlertmanager | Groups the alerts and sends them to Pushover.                                                         | `alertmanager.wyde.network`  |
+| VLSingle       | Stores the logs for 14 days, at most 15 GiB, on a 20 GiB `openebs-zfspv` volume, and receives syslog. | `victoria-logs.wyde.network` |
+| VLAgent        | Collects the container output of every pod and sends it to VLSingle.                                  | None                         |
+| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager.                    | `grafana.wyde.network`       |
 
 Every web interface uses `envoy-internal`. The VictoriaMetrics operator converts the
 Prometheus Operator resources `ServiceMonitor`, `PodMonitor`, `Probe`, `ScrapeConfig` and
@@ -50,14 +50,39 @@ lines that contain `error` in the `app` containers of `default` and the logs of 
 The logs of Talos itself are not collected. `talosctl logs <service>` and `talosctl dmesg` read
 them on the node.
 
+### Syslog
+
+VLSingle receives syslog over TCP and UDP on port 5140 at `syslog.wyde.network`, the address
+`192.168.20.45` of the LoadBalancer Service `vlsingle-syslog`. It indexes the streams by `hostname`
+and `app_name` and reads the timestamps of RFC 3164 messages, which carry no timezone, as
+`Europe/Stockholm`. `{hostname="<host>"}` shows the syslog of one host. Each host sends its syslog
+there:
+
+| Host       | Setting                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| UCG        | The remote syslog server of the UniFi Network application: `syslog.wyde.network`, port `5140`.          |
+| TrueNAS    | **System > Advanced Settings > Syslog**: server `syslog.wyde.network:5140`, transport UDP.              |
+| Proxmox VE | rsyslog with `*.* @@syslog.wyde.network:5140` in `/etc/rsyslog.d/90-remote.conf`, which sends over TCP. |
+
+The alert `SyslogNotShipping` fires when a host that sent syslog in the last 7 days sent none for 2
+hours. Messages in the CEF format do not count.
+
+## Dashboards
+
+The chart creates its default dashboards as `GrafanaDashboard` resources, and the HelmRelease also
+enables the compute resource, USE method and persistent volume dashboards of the Kubernetes mixin.
+An application adds its own `GrafanaDashboard` for the `grafana` instance.
+
 ## Alerts
 
-VMAlert evaluates the default rules of the chart, the `PrometheusRule` resources of the
-applications and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`,
-such as `OomKilled` and the SMART alerts of the disks. The HelmRelease changes two default rules:
-`RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no samples,
-and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler` component
-hold their maximum whenever the NAS is up.
+VMAlert evaluates the default rules of the chart, the `PrometheusRule` resources of the applications
+and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`, such as
+`OomKilled`, the SMART alerts of the disks, the state of the ZFS pools and the receive errors and
+link changes of the network interfaces. The LogsQL rule `SyslogNotShipping` in `vmrule.yaml` reaches
+VLSingle through vmauth, which sends LogsQL queries there. The HelmRelease changes two default
+rules: `RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no
+samples, and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler`
+component hold their maximum whenever the NAS is up.
 
 VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
 alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has

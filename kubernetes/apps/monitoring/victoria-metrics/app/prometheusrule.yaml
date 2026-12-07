@@ -92,3 +92,48 @@ spec:
               Device {{ $labels.device }} on instance {{ $labels.instance }} interface is slower then it should be
           labels:
             severity: critical
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zfs
+spec:
+  groups:
+    - name: zfs.rules
+      rules:
+        - alert: ZfsUnexpectedPoolState
+          expr: |-
+            node_zfs_zpool_state{state!="online"} > 0
+          annotations:
+            summary: ZFS pool {{ $labels.zpool }} on {{ $labels.instance }} is in the state {{ $labels.state }}
+          labels:
+            severity: critical
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: network
+spec:
+  groups:
+    - name: network.rules
+      rules:
+        # increase_prometheus ignores the first sample of a series, which a restart of node-exporter
+        # starts, so that the counter since boot counts as no increase.
+        - alert: NetworkReceiveErrors
+          expr: |-
+            increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+          annotations:
+            summary: Interface {{ $labels.device }} on {{ $labels.instance }} reported {{ $value }} receive errors in the last hour
+          labels:
+            severity: critical
+
+        - alert: NetworkLinkFlap
+          expr: |-
+            increase_prometheus(node_network_carrier_changes_total{job="node-exporter",device=~"en[op].+"}[15m]) > 0
+            and on (instance) (time() - node_boot_time_seconds{job="node-exporter"}) > 3600
+          annotations:
+            summary: Interface {{ $labels.device }} on {{ $labels.instance }} lost or regained its link in the last 15 minutes
+          labels:
+            severity: critical
