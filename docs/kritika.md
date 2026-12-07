@@ -42,9 +42,8 @@ the root of that hostname, as for `flux-webhook.wyde.network`.
 
 ## Database
 
-kritika uses its own cluster, `kritika-postgres`, from the `cnpg`, `cnpg/initdb` and `cnpg/vchord`
-components, which [cnpg.md](cnpg.md) describes. kritika needs two roles and refuses a superuser for
-either:
+kritika uses its own cluster, `kritika-postgres`, from the `cnpg` and `cnpg/vchord` components,
+which [cnpg.md](cnpg.md) describes. kritika needs two roles and refuses a superuser for either:
 
 - The role `kritika` owns the database and runs the migrations. Its connection comes from the Secret
   `kritika-postgres-app`, which CloudNativePG creates.
