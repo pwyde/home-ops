@@ -2,14 +2,20 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   packageRules: [
     {
-      // A PostgreSQL major upgrade changes CNPG_MAJOR of every cluster, so the images stay on 18
-      // until then.
-      description: "Keep PostgreSQL images on major version 18",
+      // Each major version in the catalog serves the clusters whose CNPG_MAJOR names it, and a
+      // cluster moves to another major version only by hand.
+      description: "Keep each PostgreSQL image on its major version",
       matchDatasources: ["docker"],
-      matchPackageNames: [
-        "docker.io/prodrigestivill/postgres-backup-local",
-        "ghcr.io/cloudnative-pg/postgresql",
-      ],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+    {
+      // postgres-backup dumps the clusters in default, which run PostgreSQL 18, and pg_dump does
+      // not dump a newer server.
+      description: "Keep postgres-backup-local on major version 18",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/prodrigestivill/postgres-backup-local"],
       allowedVersions: "/^18(?:[.-]|$)/",
     },
     {
