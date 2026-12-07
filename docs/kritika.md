@@ -68,7 +68,9 @@ change of either image leaves the other application alone.
 
 Barman Cloud backs up the cluster to `s3://cloudnative-pg/kritika/`. `postgres-backup` dumps only
 the clusters in `default`, because it reads the superuser Secret of each cluster from its own
-namespace. GitHub keeps the reviews that kritika posted, and kritika rebuilds its code index.
+namespace. GitHub keeps the reviews that kritika posted, and kritika rebuilds its code index. An
+empty database starts with every repository turned off, so the **Repositories** page enables them
+again.
 
 ## Secrets
 

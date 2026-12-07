@@ -122,7 +122,10 @@ the application raises `CNPG_MAJOR`:
 - An existing cluster then upgrades in place, which CloudNativePG runs offline with `pg_upgrade`.
   The extensions of both images must support the upgrade.
 - A cluster whose data the application can rebuild can start empty instead. Its Flux Kustomization
-  is suspended, the `Cluster` is deleted, and the Kustomization resumes with `cnpg/initdb`.
+  is suspended before the merge, so that Flux does not start the upgrade in place. The `Cluster` and
+  its `ScheduledBackup` are deleted, and the Kustomization resumes with `cnpg/initdb`. The new
+  `ScheduledBackup` takes a base backup at once, because the old one keeps its status and would wait
+  for its next schedule. After that backup, `cnpg/initdb` goes, as [cnpg.md](cnpg.md) describes.
 
 Each major version archives to its own backup folder. The `postgres-backup-local` image follows the
 newest major version in `default`, because `pg_dump` does not dump a newer server.
