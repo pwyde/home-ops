@@ -18,8 +18,8 @@
   self-hosted runner `home-ops-runner`, and only for a pull request from a branch of this
   repository.
 - **Zizmor** audits the workflows.
-- **Build Success** fails when any other job failed or was cancelled. The branch protection of
-  `main` requires this check.
+- **Build Success** fails when any other job failed or was cancelled. The ruleset of `main`
+  requires this check.
 
 The runner holds `cluster-admin` and Talos `os:admin`, so a change to a job that runs on it
 requires confirmation, as the root `AGENTS.md` states. Its manifests live in
@@ -30,6 +30,26 @@ requires confirmation, as the root `AGENTS.md` states. Its manifests live in
 Label Sync deletes every label that `.github/labels.yaml` does not list. Its job grants the
 `GITHUB_TOKEN` the permission `issues: write` itself, so the default workflow permissions of the
 repository stay read-only.
+
+## Ruleset
+
+The ruleset `Main` under **Settings > Rules > Rulesets** applies to the default branch:
+
+| Setting                | Value                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| Enforcement status     | Active                                                                                      |
+| Required status checks | `Build Success` from GitHub Actions and `Kritika / Review` from the App `critical-creature` |
+| Bypass list            | The role Repository admin and the GitHub App of the `github-bot` item                       |
+
+- kritika reports `Kritika / Review` when a review completes, as [kritika.md](kritika.md)
+  describes. The source of the check is the App, so that no other workflow or App can report it. A
+  pull request waits for both checks, including a pull request that Renovate merges on its own.
+- Renovate runs as the App of the `github-bot` item and merges some updates into `main` without a
+  pull request, which only the bypass allows. kritika reviews no such update.
+- A pull request that kritika does not review, such as one from a fork, or one that was open before
+  kritika, gets no `Kritika / Review`. A comment `@critical-creature review` asks for a review, or
+  an admin merges it through the bypass.
+- No rule requires an approval, so the approval of kritika only marks a pull request.
 
 ## Secrets
 

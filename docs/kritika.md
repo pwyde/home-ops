@@ -23,22 +23,29 @@ documentation][kritika-docs] describes the configuration in full.
   runners. It can go once a Cilium release fixes the issue.
 - The runners have no sandboxed runtime such as gVisor, which needs a Talos system extension and a
   reboot of the node.
-- Reviews use the OpenRouter aliases of Claude Sonnet, with an OpenAI model as the fallback. The
-  code search uses the embedding model `voyageai/voyage-code-4`. kritika gives no confidence scores
-  and approves no pull request.
+- Reviews use the OpenRouter alias of GPT Sol, with Claude Opus as the fallback. Claude Sonnet, with
+  GPT Sol as the fallback, scores each review from 0 to 5 and rates the risk of the change, so a
+  model of another vendor checks the review. The code search uses the embedding model
+  `voyageai/voyage-code-4`.
+- kritika approves a pull request whose score is 5 and whose risk is `low`. The approval only marks
+  the pull request, because the ruleset of `main` requires no approval, as [github.md](github.md)
+  describes.
 - A pull request from a fork is not reviewed, so that nobody else can spend the model budget.
 - The gateway caches downloads in an `emptyDir` of the pod.
 
-## Routes
+## Route and Sign-In
 
-| Hostname                       | Gateway          | Serves                                      |
-| ------------------------------ | ---------------- | ------------------------------------------- |
-| `kritika.wyde.network`         | `envoy-internal` | The dashboard, which `config.webUrl` names. |
-| `kritika-webhook.wyde.network` | `envoy-external` | Only the path `/hooks/github`.              |
+The HTTPRoute of the chart publishes `kritika.wyde.network` on `envoy-external`. The dashboard, the
+webhook at `/hooks/github` and the badges of the summary comments are therefore public, and GitHub
+can show the badges. Gatus checks `/api/v1/meta`, which answers without a sign-in.
 
-The webhook route is public, as every route on `envoy-external`. GitHub signs each delivery with the
-webhook secret, and kritika refuses a delivery without a valid signature. Gatus expects HTTP 404 at
-the root of that hostname, as for `flux-webhook.wyde.network`.
+- GitHub signs each delivery with the webhook secret, and kritika refuses a delivery without a
+  valid signature.
+- The dashboard signs in only through GitHub, with the client of the GitHub App. The role mapping
+  makes the GitHub user `pwyde` the admin. kritika refuses every other GitHub user, because it
+  serves no account of theirs.
+- The dashboard has no admin password. Behind Envoy, every client reaches kritika from the same
+  address, so ten wrong passwords from anyone would lock every client out for 15 minutes.
 
 ## Database
 
@@ -63,13 +70,13 @@ namespace. GitHub keeps the reviews that kritika posted, and kritika rebuilds it
 
 ## Secrets
 
-| 1Password item | Field                               | Purpose                                            |
-| -------------- | ----------------------------------- | -------------------------------------------------- |
-| `kritika`      | `KRITIKA_ADMIN_PASSWORD`            | The password of the user `admin` on the dashboard. |
-| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_ID`      | The client ID of the GitHub App.                   |
-| `kritika`      | `KRITIKA_GITHUB_APP_PRIVATE_KEY`    | The private key of the GitHub App, in PEM format.  |
-| `kritika`      | `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` | The secret with which GitHub signs each delivery.  |
-| `openrouter`   | `OPENROUTER_API_KEY`                | The OpenRouter key, which memini also uses.        |
+| 1Password item | Field                               | Purpose                                           |
+| -------------- | ----------------------------------- | ------------------------------------------------- |
+| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_ID`      | The client ID of the GitHub App.                  |
+| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_SECRET`  | The client secret of the GitHub App, for sign-in. |
+| `kritika`      | `KRITIKA_GITHUB_APP_PRIVATE_KEY`    | The private key of the GitHub App, in PEM format. |
+| `kritika`      | `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` | The secret with which GitHub signs each delivery. |
+| `openrouter`   | `OPENROUTER_API_KEY`                | The OpenRouter key, which memini also uses.       |
 
 A credit limit on the OpenRouter key caps the spending of both applications.
 
@@ -79,13 +86,17 @@ The App is created under **Settings > Developer settings > GitHub Apps** of the 
 `config.apps.github.accounts` names:
 
 1. Set the homepage URL to `https://kritika.wyde.network` and the webhook URL to
-   `https://kritika-webhook.wyde.network/hooks/github`, with `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` as
-   the webhook secret.
-2. Grant the permissions in the table below, and subscribe to the events **Pull request**, **Pull
+   `https://kritika.wyde.network/hooks/github`, with `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` as the
+   webhook secret.
+2. Under **Identifying and authorizing users**, set the **Redirect URI** to
+   `https://kritika.wyde.network/auth/callback/github`. **Request user authorization (OAuth) during
+   installation** and **Enable Device Flow** stay off.
+3. Grant the permissions in the table below, and subscribe to the events **Pull request**, **Pull
    request review comment**, **Pull request review thread**, **Issue comment**, **Push** and
    **Repository**.
-3. Allow the installation only on this account.
-4. Save the client ID in `KRITIKA_GITHUB_APP_CLIENT_ID`. Generate a private key, save it in
+4. Allow the installation only on this account, so that the App stays private.
+5. Save the client ID in `KRITIKA_GITHUB_APP_CLIENT_ID`. Generate a client secret and save it in
+   `KRITIKA_GITHUB_APP_CLIENT_SECRET`. Generate a private key, save it in
    `KRITIKA_GITHUB_APP_PRIVATE_KEY` and delete the downloaded file.
 
 | Permission      | Access         | Reason                                                    |
@@ -97,9 +108,9 @@ The App is created under **Settings > Developer settings > GitHub Apps** of the 
 | Commit statuses | Read and write | kritika reports the state of a review on the commit.      |
 
 After the deployment, the App is installed on the account for the selected repositories. On the
-dashboard at `https://kritika.wyde.network`, the user `admin` signs in with
-`KRITIKA_ADMIN_PASSWORD`, and the **Repositories** page of the account enables each repository for
-reviews.
+dashboard at `https://kritika.wyde.network`, the admin signs in with GitHub, and the
+**Repositories** page of the account enables each repository for reviews. The ruleset of `main`
+requires the check `Kritika / Review` that the App reports, as [github.md](github.md) describes.
 
 ## Commands
 
