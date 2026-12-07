@@ -18,6 +18,8 @@ spec:
       enabled: true
       bbr: true
     bpf:
+      # TODO: Switch to veth at the cluster rebuild if no release fixes cilium/cilium#47913 by then.
+      # The mode cannot change while pods run on the node.
       datapathMode: netkit
       masquerade: true
       preallocateMaps: true
@@ -25,7 +27,7 @@ spec:
     bgpControlPlane:
       enabled: true
     cgroup:
-      automount:
+      autoMount:
         enabled: false
       hostRoot: /sys/fs/cgroup
     cni:
