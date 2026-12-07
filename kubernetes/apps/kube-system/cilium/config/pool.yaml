@@ -5,6 +5,7 @@ kind: CiliumLoadBalancerIPPool
 metadata:
   name: lb-pool
 spec:
-  allowFirstLastIPs: "No"
   blocks:
-    - cidr: 192.168.20.0/24
+    - cidr: 192.168.20.20/32 # kube-vip
+    # Cilium answers ARP for the pool, so DHCP and other hosts stay out of this range.
+    - cidr: 192.168.20.32/27

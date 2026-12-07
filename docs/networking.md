@@ -1,10 +1,12 @@
 # Networking
 
-The cluster gives each LoadBalancer Service an address from the Cilium pool `lb-pool`
-(`192.168.20.0/24`), and a Service that needs a fixed address requests it with the annotation
-`lbipam.cilium.io/ips`. Cilium announces these addresses over BGP to the UniFi Cloud Gateway Fiber
-(UCG), which routes the LAN. Hosts in `192.168.20.0/24`, such as the NAS and Proxmox VE, look up an
-address of the pool with ARP instead, so the `CiliumL2AnnouncementPolicy` in
+The cluster gives each LoadBalancer Service an address from the Cilium pool `lb-pool` in
+`kubernetes/apps/kube-system/cilium/config/pool.yaml`, and a Service that needs a fixed address
+requests it with the annotation `lbipam.cilium.io/ips`. The pool holds the range `192.168.20.32/27`,
+which the DHCP range of the LAN and the fixed addresses of other hosts leave out, and the address
+`192.168.20.20` of the Kubernetes API. Cilium announces these addresses over BGP to the UniFi Cloud
+Gateway Fiber (UCG), which routes the LAN. Hosts in `192.168.20.0/24`, such as the NAS and Proxmox
+VE, look up an address of the pool with ARP instead, so the `CiliumL2AnnouncementPolicy` in
 `kubernetes/apps/kube-system/cilium/config/l2.yaml` also answers ARP for these addresses on `bond0`.
 [cloudflare.md](cloudflare.md) describes the public DNS records and the tunnel.
 
@@ -16,7 +18,6 @@ address of the pool with ARP instead, so the `CiliumL2AnnouncementPolicy` in
 | `k8s-1` | `64514` | `192.168.20.21` | `kubernetes/apps/kube-system/cilium/config/bgp.yaml` |
 
 Cilium advertises the LoadBalancer address of every Service and no pod or node networks.
-`kubernetes/apps/kube-system/cilium/config/pool.yaml` defines the pool.
 
 ### Configure the UCG
 
@@ -73,6 +74,29 @@ this command shows the state of the session and the number of routes in each dir
 ```bash
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg shell -- bgp/peers
 ```
+
+## L2 Announcements
+
+Cilium keeps a lease in `kube-system` for each LoadBalancer Service, and the node that holds the
+lease answers ARP for the address of the Service. This command lists the leases and their holders:
+
+```bash
+kubectl -n kube-system get leases | grep cilium-l2announce
+```
+
+On a host in `192.168.20.0/24`, these bash commands connect to the syslog address and show the MAC
+address that answered ARP for it. It is the MAC address of `bond0` on `k8s-1`, which
+`talosctl -n 192.168.20.21 get links bond0` shows, while the state `FAILED` or `INCOMPLETE` means
+that no node answers:
+
+```bash
+timeout 3 bash -c 'echo > /dev/tcp/192.168.20.45/5140' && echo reachable || echo unreachable
+ip neigh show 192.168.20.45
+```
+
+`logger --server syslog.wyde.network --port 5140 --tcp test` then sends a test message, which the
+query `{hostname="<host>"} test` in VictoriaLogs shows, as [monitoring.md](monitoring.md#syslog)
+describes.
 
 ## UCG Certificate
 
