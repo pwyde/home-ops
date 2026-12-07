@@ -14,12 +14,12 @@ recalls memories through its MCP endpoint or its REST API. It runs in `default` 
 - It computes embeddings with the model `openai/text-embedding-3-small` through OpenRouter.
   `MEMINI_EMBED_DIMS` must match the model, because memini does not refuse a wrong dimension but
   corrupts the store.
-- `MEMINI_API_KEY` is the admin key. Without it, memini accepts every request. The web interface
-  signs in with a key, and the `memini key` command creates a named key for each agent, as
+- `MEMINI_API_KEY` is the admin key, and every request needs a key. The web interface signs in with
+  a key, and the `memini key` command creates a named key for each agent, as
   [API keys][memini-keys] describes.
 - `memini.wyde.network` on `envoy-internal` sends `/mcp` and `/v1` to the API on port 8080 and
   every other path to the web interface on port 8081. Gatus checks only the web interface. The
-  metrics on port 9090 need no key and stay inside the cluster.
+  metrics on port 9090 stay inside the cluster.
 
 | 1Password item | Field                | Purpose                                      |
 | -------------- | -------------------- | -------------------------------------------- |

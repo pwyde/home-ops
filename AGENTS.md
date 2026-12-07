@@ -111,16 +111,15 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 ### Security Boundaries
 
 - An `HTTPRoute` that references the `envoy-external` Gateway is public, because Cloudflare Tunnel
-  forwards `*.wyde.network` to it and no Gateway-level authentication exists. Internal services use
-  `envoy-internal`. A route to `envoy-external` and any change to that Gateway or to the Cloudflare
-  Tunnel ingress require confirmation.
+  forwards `*.wyde.network` to it. Internal services use `envoy-internal`. A route to
+  `envoy-external` and any change to that Gateway or to the Cloudflare Tunnel ingress require
+  confirmation.
 - A new privileged container, host namespace, `hostPath` volume or Docker socket mount requires
   confirmation, because it gives the workload control over the host. So does a new
   `ClusterRoleBinding` or a change to Talos API access, which gives control over the cluster.
-- The self-hosted runner `home-ops-runner` holds `cluster-admin` and Talos `os:admin`. A pull
-  request from a branch of this repository runs that branch's version of the workflows on it, before
-  any review. Its jobs keep the same-repository condition in `.github/workflows/ci.yaml`, and any
-  change to a job that runs on it, including its triggers, steps and actions, requires confirmation.
+- The self-hosted runner `home-ops-runner` has privileged access to the cluster. Its jobs keep the
+  same-repository condition in `.github/workflows/ci.yaml`, and any change to a job that runs on it,
+  including its triggers, steps and actions, requires confirmation.
   So does a change to the runner manifests in
   `kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
 - A change in `.claude/` or to `.lefthook.toml` requires confirmation, because they enforce these

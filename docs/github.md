@@ -24,8 +24,8 @@
 - **Build Success** fails when any other job failed or was cancelled. The ruleset of `main`
   requires this check.
 
-The runner holds `cluster-admin` and Talos `os:admin`, so a change to a job that runs on it
-requires confirmation, as the root `AGENTS.md` states. Its manifests live in
+A change to a job that runs on the runner requires confirmation, as the root `AGENTS.md` states.
+Its manifests live in
 `kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
 
 ### Label Sync
@@ -36,20 +36,24 @@ repository stay read-only.
 
 ## Ruleset
 
-The ruleset `Main` under **Settings > Rules > Rulesets** applies to the default branch:
+The ruleset `Main` under **Settings > Rules > Rulesets** protects the default branch:
 
-| Setting                | Value                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| Enforcement status     | Active                                                                                      |
-| Required status checks | `Build Success` from GitHub Actions and `Kritika / Review` from the App `critical-creature` |
-| Bypass list            | The role Repository admin and the App `deploy-demon`                                        |
+| Setting                                          | Value                                                                                     |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Enforcement status                               | Active                                                                                    |
+| Target branches                                  | Default branch                                                                            |
+| Bypass list                                      | **Repository admin** and the App `deploy-demon`, both **Always allow**                    |
+| Restrict deletions                               | On                                                                                        |
+| Block force pushes                               | On                                                                                        |
+| Require status checks to pass                    | `Build Success` from **GitHub Actions** and `Kritika / Review` from **critical-creature** |
+| Require branches to be up to date before merging | Off                                                                                       |
 
 - kritika reports `Kritika / Review` when a review completes, as [kritika.md](kritika.md)
   describes. The source of the check is the App, so that no other workflow or App can report it. A
   pull request waits for both checks, including a pull request that Renovate merges on its own.
 - Renovate runs as the App `deploy-demon` and merges the Grafana dashboard updates into `main`
-  without a pull request and without tests, which only the bypass allows. kritika reviews only pull
-  requests, so these updates also cost no review.
+  directly, which needs the bypass. kritika reviews only pull requests, so these updates cost no
+  review.
 - The owner commits a change only to Markdown or `.claude/settings.json` directly to `main` through
   the bypass of the role Repository admin, as the root `AGENTS.md` allows, because neither deploys
   and a review by kritika costs money.
@@ -57,6 +61,22 @@ The ruleset `Main` under **Settings > Rules > Rulesets** applies to the default 
   kritika, gets no `Kritika / Review`. A comment `@critical-creature review` asks for a review, or
   an admin merges it through the bypass.
 - No rule requires an approval, so the approval of kritika only marks a pull request.
+- Branches need not be up to date, because Renovate rebases its own branches and a rebase of every
+  other open pull request would only repeat its checks and its review.
+- Every commit on `main` is signed: the owner signs with GPG, and GitHub signs merges and the
+  commits that Renovate creates.
+
+## Actions Settings
+
+**Settings > Actions > General** sets how workflows run:
+
+| Setting                                                            | Value                                                 |
+| ------------------------------------------------------------------ | ----------------------------------------------------- |
+| Approval for running fork pull request workflows from contributors | **Require approval for all external contributors**    |
+| Workflow permissions                                               | **Read repository contents and packages permissions** |
+| Allow GitHub Actions to create and approve pull requests           | Off                                                   |
+
+The owner reads the changed workflows of a pull request from a fork before approving its run.
 
 ## GitHub Apps
 
@@ -139,10 +159,11 @@ kubectl -n flux-system get receiver github-webhook -o jsonpath='{.status.webhook
 
 ## Secrets
 
-The repository secret `OP_SERVICE_ACCOUNT_TOKEN` holds the token of a 1Password service account.
-Labeler and Renovate use it to load `GITHUB_BOT_APP_CLIENT_ID` and `GITHUB_BOT_APP_PRIVATE_KEY`
-from the 1Password item `github-bot` in the `Kubernetes` vault and create a token of the App
-`deploy-demon` for the run. The other jobs use only the `GITHUB_TOKEN` of the workflow.
+The repository secret `OP_SERVICE_ACCOUNT_TOKEN` holds the token of the 1Password service account
+`github-bot`, which **Developer** on 1Password.com lists. Labeler and Renovate use it to load
+`GITHUB_BOT_APP_CLIENT_ID` and `GITHUB_BOT_APP_PRIVATE_KEY` from the 1Password item `github-bot` in
+the `Kubernetes` vault and create a token of the App `deploy-demon` for the run. The other jobs use
+only the `GITHUB_TOKEN` of the workflow.
 
 ## Schemas
 

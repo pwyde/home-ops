@@ -51,11 +51,9 @@ A new PVC with a `dataSourceRef` to its `Restore` receives the latest snapshot, 
 when the repository holds none. Kopiur restores into a new volume and hands it to the PVC, so the
 volume is no ZFS clone of a snapshot.
 
-The console has no login, because `envoy-internal` has none. Every visitor uses the identity
-`kopiur-ui-anonymous` with the role `kopiur-ui-user`. That role reads every Kopiur object and
-patches policies and repositories. It also takes, deletes and restores snapshots, and deleting a
-snapshot deletes its data. The owner accepted on 2026-12-01 that anyone on the LAN has this access.
-The file browser stays off, because its role grants the repository credentials of a namespace.
+The console on `envoy-internal` acts with the role `kopiur-ui-user`, which reads every Kopiur
+object, patches policies and repositories, and takes, deletes and restores snapshots. Deleting a
+snapshot deletes its data. The file browser stays off.
 
 ## Snapshots and Restores
 

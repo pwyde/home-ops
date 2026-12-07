@@ -8,10 +8,9 @@ documentation][kritika-docs] describes the configuration in full.
 
 ## Design
 
-- The service creates a Job and a Secret for each review, and its Role reaches every Secret in its
-  namespace, so kritika runs in a namespace of its own. That namespace enforces the Pod Security
-  level `baseline`, which blocks privileged pods and access to the host, because the cluster
-  enforces no level elsewhere.
+- The service creates a Job and a Secret for each review, so kritika runs in a namespace of its own.
+  That namespace enforces the Pod Security level `baseline`, which blocks privileged pods and access
+  to the host.
 - The ValidatingAdmissionPolicies of the chart limit the Jobs and Secrets that the service can
   create to the form of a runner. Its NetworkPolicies, which the chart renders as Cilium policies,
   allow a runner only DNS and the egress gateway of the service, which reaches the public internet
@@ -21,8 +20,6 @@ documentation][kritika-docs] describes the configuration in full.
   ([cilium/cilium#47913][cilium-47913]). `app/ciliumnetworkpolicy.yaml` therefore lets in the
   replies of DNS, the database and the API server to the service, and of DNS and the service to the
   runners. It can go once a Cilium release fixes the issue.
-- The runners have no sandboxed runtime such as gVisor, which needs a Talos system extension and a
-  reboot of the node.
 - Reviews use the OpenRouter alias of GPT Sol, with Claude Opus as the fallback. Claude Sonnet, with
   GPT Sol as the fallback, scores each review from 0 to 5 and rates the risk of the change, so a
   model of another vendor checks the review. The code search uses the embedding model
@@ -37,15 +34,13 @@ documentation][kritika-docs] describes the configuration in full.
 
 The HTTPRoute of the chart publishes `kritika.wyde.network` on `envoy-external`. The dashboard, the
 webhook at `/hooks/github` and the badges of the summary comments are therefore public, and GitHub
-can show the badges. Gatus checks `/api/v1/meta`, which answers without a sign-in.
+can show the badges. Gatus checks `/api/v1/meta`.
 
 - GitHub signs each delivery with the webhook secret, and kritika refuses a delivery without a
   valid signature.
 - The dashboard signs in only through GitHub, with the client of the GitHub App. The role mapping
   makes the GitHub user `pwyde` the admin. kritika refuses every other GitHub user, because it
   serves no account of theirs.
-- The dashboard has no admin password. Behind Envoy, every client reaches kritika from the same
-  address, so ten wrong passwords from anyone would lock every client out for 15 minutes.
 
 ## Database
 
