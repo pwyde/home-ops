@@ -25,3 +25,7 @@ spec:
         enabled: true
       prometheusRule:
         enabled: true
+    silences:
+      enabled: true
+      alertmanager:
+        address: http://vmalertmanager-victoria-metrics.monitoring.svc.cluster.local:9093
