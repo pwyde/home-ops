@@ -23,7 +23,6 @@ spec:
               memory: 2Gi
       envoyService:
         allocateLoadBalancerNodePorts: false
-        externalTrafficPolicy: Local
   shutdown:
     drainTimeout: 180s
   telemetry:
@@ -130,13 +129,11 @@ spec:
     - type: Gzip
       gzip: {}
   retry:
-    numRetries: 2
     retryOn:
       triggers:
         - reset-before-request
   targetSelectors:
-    - group: gateway.networking.k8s.io
-      kind: Gateway
+    - kind: Gateway
   tcpKeepalive:
     idleTime: 60s
     interval: 10s
@@ -159,14 +156,12 @@ spec:
     onInvalidMessage: TerminateStream
   http3: {}
   targetSelectors:
-    - group: gateway.networking.k8s.io
-      kind: Gateway
+    - kind: Gateway
   tcpKeepalive:
     idleTime: 60s
     interval: 10s
     probes: 3
   tls:
-    minVersion: "1.2"
     alpnProtocols:
       - h2
       - http/1.1
