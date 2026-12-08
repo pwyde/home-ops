@@ -43,3 +43,5 @@ spec:
         memory: 96Mi
     serviceMonitor:
       enabled: true
+      selfMonitor:
+        enabled: true
