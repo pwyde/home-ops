@@ -22,6 +22,7 @@ spec:
             limits:
               memory: 2Gi
       envoyService:
+        allocateLoadBalancerNodePorts: false
         externalTrafficPolicy: Local
   shutdown:
     drainTimeout: 180s
@@ -136,7 +137,10 @@ spec:
   targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
-  tcpKeepalive: {}
+  tcpKeepalive:
+    idleTime: 60s
+    interval: 10s
+    probes: 3
   timeout:
     http:
       requestTimeout: 0s
@@ -157,7 +161,10 @@ spec:
   targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
-  tcpKeepalive: {}
+  tcpKeepalive:
+    idleTime: 60s
+    interval: 10s
+    probes: 3
   tls:
     minVersion: "1.2"
     alpnProtocols:
