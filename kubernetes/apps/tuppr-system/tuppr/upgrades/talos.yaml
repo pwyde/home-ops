@@ -14,7 +14,8 @@ spec:
     - apiVersion: postgresql.cnpg.io/v1
       kind: Cluster
       expr: |-
-        status.phase in ['Cluster in healthy state']
+        has(status.readyInstances) && status.readyInstances == object.spec.instances &&
+        has(status.conditions) && status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
     - apiVersion: dragonflydb.io/v1alpha1
       kind: Dragonfly
       expr: |-
