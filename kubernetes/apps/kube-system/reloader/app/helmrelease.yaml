@@ -27,3 +27,4 @@ spec:
         enabled: true
         namespace: "{{ .Release.Namespace }}"
       readOnlyRootFileSystem: true
+      reloadStrategy: annotations
