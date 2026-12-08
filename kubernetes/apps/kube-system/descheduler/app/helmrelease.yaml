@@ -14,7 +14,6 @@ spec:
   interval: 1h
   values:
     kind: Deployment
-    deschedulerPolicyAPIVersion: descheduler/v1alpha2
     deschedulerPolicy:
       metricsProviders:
         - source: KubernetesMetrics
