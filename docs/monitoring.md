@@ -76,13 +76,15 @@ An application adds its own `GrafanaDashboard` for the `grafana` instance.
 ## Alerts
 
 VMAlert evaluates the default rules of the chart, the `PrometheusRule` resources of the applications
-and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`, such as
-`OomKilled`, the SMART alerts of the disks, the state of the ZFS pools and the receive errors and
-link changes of the network interfaces. The LogsQL rule `SyslogNotShipping` in `vmrule.yaml` reaches
-VLSingle through vmauth, which sends LogsQL queries there. The HelmRelease changes two default
-rules: `RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no
-samples, and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler`
-component hold their maximum whenever the NAS is up.
+and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`. The
+applications carry their own alerts, such as the SMART alerts of the disks in `smartctl-exporter`,
+and the central file holds the rules that belong to no application, such as `OomKilled`, the state
+of the ZFS pools and the receive errors and link changes of the network interfaces. The LogsQL rule
+`SyslogNotShipping` in `vmrule.yaml` reaches VLSingle through vmauth, which sends LogsQL queries
+there. The HelmRelease changes two default rules: `RecordingRulesNoData` leaves out the
+kube-scheduler quantile rules, which often have no samples, and `KubeHpaMaxedOut` leaves out HPAs
+with a minimum of zero. The HPAs of the `zeroscaler` component hold their maximum whenever the NAS
+is up.
 
 VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
 alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has
