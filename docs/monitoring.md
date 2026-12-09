@@ -4,15 +4,15 @@ The `victoria-metrics-k8s-stack` chart in `kubernetes/apps/monitoring/victoria-m
 metrics, logs and alerts of the cluster in the `monitoring` namespace. grafana-operator in
 `kubernetes/apps/monitoring/grafana-operator/` runs Grafana.
 
-| Component      | Role                                                                                                  | Web interface                |
-| -------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
-| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                                     | `prometheus.wyde.network`    |
-| VMAgent        | Scrapes every target every 20 seconds and sends the samples to VMSingle.                              | None                         |
-| VMAlert        | Evaluates the alert and recording rules.                                                              | None                         |
-| VMAlertmanager | Groups the alerts and sends them to Pushover.                                                         | `alertmanager.wyde.network`  |
-| VLSingle       | Stores the logs for 14 days, at most 15 GiB, on a 20 GiB `openebs-zfspv` volume, and receives syslog. | `victoria-logs.wyde.network` |
-| VLAgent        | Collects the container output of every pod and sends it to VLSingle.                                  | None                         |
-| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager.                    | `grafana.wyde.network`       |
+| Component      | Role                                                                                                  | Web interface                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                                     | `prometheus.wyde.network` and `victoria-metrics.wyde.network` |
+| VMAgent        | Scrapes every target every 20 seconds and sends the samples to VMSingle.                              | None                                                          |
+| VMAlert        | Evaluates the alert and recording rules.                                                              | None                                                          |
+| VMAlertmanager | Groups the alerts and sends them to Pushover.                                                         | `alertmanager.wyde.network`                                   |
+| VLSingle       | Stores the logs for 14 days, at most 15 GiB, on a 20 GiB `openebs-zfspv` volume, and receives syslog. | `victoria-logs.wyde.network`                                  |
+| VLAgent        | Collects the container output of every pod and sends it to VLSingle.                                  | None                                                          |
+| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager.                    | `grafana.wyde.network`                                        |
 
 Every web interface uses `envoy-internal`. The VictoriaMetrics operator converts the
 Prometheus Operator resources `ServiceMonitor`, `PodMonitor`, `Probe`, `ScrapeConfig` and
@@ -31,7 +31,9 @@ CRDs come from `kubernetes/apps/monitoring/prometheus-operator-crds/`.
 | Disks of the node         | `smartctl-exporter` in `kubernetes/apps/monitoring/smartctl-exporter/`.                                                                                   |
 
 In Grafana, the VictoriaMetrics datasource keeps the name `prometheus` with the UID
-`VictoriaMetrics`. The query interface of VMSingle is at `https://prometheus.wyde.network/vmui`.
+`VictoriaMetrics`. The query interface of VMSingle is at
+`https://victoria-metrics.wyde.network/vmui`. The address `prometheus.wyde.network` stays, because
+RustFS reads the metrics there.
 
 ## Logs
 

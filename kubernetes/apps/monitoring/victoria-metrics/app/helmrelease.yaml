@@ -51,6 +51,8 @@ spec:
           enabled: true
         node-rsrc-use:
           enabled: true
+        nodes:
+          enabled: true
         persistentvolumesusage:
           enabled: true
       grafanaOperator:
@@ -194,6 +196,7 @@ spec:
         # The Prometheus address stays, because the API is compatible and RustFS uses it.
         hostnames:
           - prometheus.wyde.network
+          - victoria-metrics.wyde.network
         parentRefs:
           - name: envoy-internal
             namespace: networking
