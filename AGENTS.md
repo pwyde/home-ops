@@ -168,8 +168,9 @@ Run the checks that match the changed files and report the result of each one.
   `origin` uses SSH and asks for the key of the owner.
 - Changes to `bootstrap/` have no check that runs without a request, and Docker Compose changes have
   no check before Doco-CD deploys them. These gaps belong in the completion report.
-- Pull requests require `Kritika / Review` from kritika and `Build Success` from
-  `.github/workflows/ci.yaml`, which also runs `flate test`.
+- Pull requests require `Kritika / Review` from kritika, `Pull Request Title` from
+  `.github/workflows/pr-title.yaml` and `Build Success` from `.github/workflows/ci.yaml`, which
+  also runs `flate test`.
 
 ## Data and Availability Risks
 

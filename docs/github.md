@@ -2,12 +2,13 @@
 
 ## Workflows
 
-| Workflow   | File                                | Runs                                                    | What it does                                                                                             |
-| ---------- | ----------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| CI         | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand  | Renders the Flux tree, pulls new images onto the node, audits the workflows and reports `Build Success`. |
-| Labeler    | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                 | Labels the pull request by the paths in `.github/labeler.yaml`.                                          |
-| Label Sync | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand | Makes the labels of the repository match `.github/labels.yaml`.                                          |
-| Renovate   | `.github/workflows/renovate.yaml`   | Hourly at minute 20 and by hand                         | Runs Renovate, which opens the update pull requests.                                                     |
+| Workflow           | File                                | Runs                                                    | What it does                                                                                             |
+| ------------------ | ----------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| CI                 | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand  | Renders the Flux tree, pulls new images onto the node, audits the workflows and reports `Build Success`. |
+| Labeler            | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                 | Labels the pull request by the paths in `.github/labeler.yaml`.                                          |
+| Label Sync         | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand | Makes the labels of the repository match `.github/labels.yaml`.                                          |
+| Pull Request Title | `.github/workflows/pr-title.yaml`   | On a pull request to `main` and when its title changes  | Checks that the title follows `type(scope): subject`.                                                    |
+| Renovate           | `.github/workflows/renovate.yaml`   | Hourly at minute 20 and by hand                         | Runs Renovate, which opens the update pull requests.                                                     |
 
 ### CI
 
@@ -35,23 +36,31 @@ Label Sync deletes every label that `.github/labels.yaml` does not list. Its job
 `GITHUB_TOKEN` the permission `issues: write` itself, so the default workflow permissions of the
 repository stay read-only.
 
+### Pull Request Title
+
+The squash merge makes the title of a pull request the subject of the commit on `main`, so the job
+**Pull Request Title** fails on a title that does not follow `type(scope): subject` with a type
+from the root `AGENTS.md`. It also accepts `ci`, which Renovate gives the updates of actions. The
+workflow runs again when the title changes, because CI does not, and the ruleset of `main` requires
+the check.
+
 ## Ruleset
 
 The ruleset `Main` under **Settings > Rules > Rulesets** protects the default branch:
 
-| Setting                                          | Value                                                                                     |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Enforcement status                               | Active                                                                                    |
-| Target branches                                  | Default branch                                                                            |
-| Bypass list                                      | **Repository admin** and the App `deploy-demon`, both **Always allow**                    |
-| Restrict deletions                               | On                                                                                        |
-| Block force pushes                               | On                                                                                        |
-| Require status checks to pass                    | `Build Success` from **GitHub Actions** and `Kritika / Review` from **critical-creature** |
-| Require branches to be up to date before merging | Off                                                                                       |
+| Setting                                          | Value                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Enforcement status                               | Active                                                                                                             |
+| Target branches                                  | Default branch                                                                                                     |
+| Bypass list                                      | **Repository admin** and the App `deploy-demon`, both **Always allow**                                             |
+| Restrict deletions                               | On                                                                                                                 |
+| Block force pushes                               | On                                                                                                                 |
+| Require status checks to pass                    | `Build Success` and `Pull Request Title` from **GitHub Actions** and `Kritika / Review` from **critical-creature** |
+| Require branches to be up to date before merging | Off                                                                                                                |
 
 - kritika reports `Kritika / Review` when a review completes, as [kritika.md](kritika.md)
   describes. The source of the check is the App, so that no other workflow or App can report it. A
-  pull request waits for both checks, including a pull request that Renovate merges on its own.
+  pull request waits for every required check, including one that Renovate merges on its own.
 - Renovate runs as the App `deploy-demon` and merges the Grafana dashboard updates into `main`
   directly, which needs the bypass. kritika reviews only pull requests, so these updates cost no
   review.
