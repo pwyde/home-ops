@@ -163,9 +163,8 @@ Run the checks that match the changed files and report the result of each one.
   `git fetch -q https://github.com/pwyde/home-ops.git +main:refs/remotes/origin/main` runs before
   `flate diff`, so that `origin/main` is the current `main`. The HTTPS address needs no key, while
   `origin` uses SSH and asks for the key of the owner.
-- Changes to `talos/` have no check that an agent can run, changes to `bootstrap/` have none that
-  runs without a request, and Docker Compose changes have no check before Doco-CD deploys them.
-  These gaps belong in the completion report.
+- Changes to `bootstrap/` have no check that runs without a request, and Docker Compose changes have
+  no check before Doco-CD deploys them. These gaps belong in the completion report.
 - Pull requests require `Kritika / Review` from kritika and `Build Success` from
   `.github/workflows/ci.yaml`, which also runs `flate test`.
 
