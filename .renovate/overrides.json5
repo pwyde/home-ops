@@ -44,5 +44,13 @@
       respectLatest: false,
       allowedVersions: "/^\\d+\\.\\d+\\.\\d+$/",
     },
+    {
+      // The preset gives the updates of actions the type ci, which the root AGENTS.md does not
+      // list for a change under .github/.
+      description: "Title the updates of actions chore(ci)",
+      matchManagers: ["github-actions"],
+      semanticCommitType: "chore",
+      semanticCommitScope: "ci",
+    },
   ],
 }
