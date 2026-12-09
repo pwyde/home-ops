@@ -14,8 +14,7 @@ Linux that Flux reconciles, and Docker Compose services on TrueNAS SCALE that Do
 - `docker/` contains the Docker Compose stacks for TrueNAS SCALE that Doco-CD deploys.
 - `docs/` contains operational notes for services and external dependencies.
 - `.github/` contains the GitHub Actions workflows and their configuration.
-- `.agents/skills/` contains the skill that kritika loads for its reviews, and `.kritika.yaml`
-  configures those reviews.
+- `.agents/skills/` contains the skill of the kritika reviews, which `.kritika.yaml` configures.
 - `.claude/` contains the Claude Code settings and skills.
 
 A nested `AGENTS.md` in `kubernetes/`, `talos/`, `docker/` and `.github/` adds rules for its
@@ -74,9 +73,12 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   because only the human who commits can claim authorship.
 - Hooks: the lefthook pre-commit hook formats and checks staged files and runs `mise lock` when
   `.mise/config.toml` changes. Commits never skip it with `--no-verify`.
-- Agents commit and push only on request, on one branch per concern other than `main`, because a
-  push to `main` deploys without the checks of the pull request that the owner opens and merges.
-  The owner commits a change only to Markdown or `.claude/settings.json` to `main`: neither deploys.
+- Agents commit and push only on request. A change that deploys nothing, or that changes only
+  alerts, dashboards or a raised memory limit or request, goes directly to `main`: Markdown, the
+  skills in `.claude/skills/` and `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the
+  editor and lint settings, `.justfile`, `*.just`, `bootstrap/` and any change that `flate diff`
+  renders as empty. Every other change goes on one branch per concern other than `main` in a pull
+  request that the owner opens and merges, because a push to `main` deploys without its checks.
 
 ### GitOps and Live Changes
 
@@ -120,9 +122,8 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   `ClusterRoleBinding` or a change to Talos API access, which gives control over the cluster.
 - The self-hosted runner `home-ops-runner` has privileged access to the cluster. Its jobs keep the
   same-repository condition in `.github/workflows/ci.yaml`, and any change to a job that runs on it,
-  including its triggers, steps and actions, requires confirmation.
-  So does a change to the runner manifests in
-  `kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
+  including its triggers, steps and actions, requires confirmation. So does a change to the runner
+  manifests in `kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
 - A change in `.claude/` or `.agents/`, or to `.lefthook.toml` or `.kritika.yaml`, requires
   confirmation, because they enforce these rules or steer the reviews. So does a Renovate change
   that merges more updates without review. A `CLAUDE.md` or `CLAUDE.local.md` is never added,
@@ -136,13 +137,11 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   `kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml` and
   `kubernetes/apps/openebs-system/zfs-scrubber/ks.yaml`. The Kubernetes version appears in
   `talos/machineconfig.yaml.j2` and `kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml`.
-- `bootstrap/helmfile/` reads chart versions and values from `kubernetes/apps/`, so they are never
-  copied into `bootstrap/`.
+- `bootstrap/helmfile/` reads chart versions and values from `kubernetes/apps/`, never from copies.
 - `.renovaterc.json5` loads `.renovate/*.json5` from GitHub, so a change to those files takes effect
   only after the merge to `main`.
 - `.git/info/lefthook-remotes/` is downloaded by lefthook and is never edited.
-- `mise lock` writes `.mise/mise.lock` and `.mise/locks/`, which `.gitignore` excludes. They are
-  never committed.
+- `mise lock` writes `.mise/mise.lock` and `.mise/locks/`, which `.gitignore` excludes from commits.
 
 ## Validation
 
