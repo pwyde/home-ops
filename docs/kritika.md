@@ -24,6 +24,12 @@ documentation][kritika-docs] describes the configuration in full.
   GPT Sol as the fallback, scores each review from 0 to 5 and rates the risk of the change, so a
   model of another vendor checks the review. The code search uses the embedding model
   `voyageai/voyage-code-4`.
+- `.kritika.yaml` in the repository root sends Renovate digest, patch and minor updates to Claude
+  Haiku, with GPT Terra as the fallback, because GPT Sol costs about 20 times as much per token. A
+  title with `!`, which marks a major update or a minor update of a 0.x version, keeps GPT Sol.
+- Every review loads the skill `kritika-pr-review` from `.agents/skills/` whole. It names the
+  changes that need a closer look and says when a review has read enough, because each step of a
+  review sends the whole prompt again. The skills in `.claude/skills/` serve Claude Code alone.
 - kritika approves a pull request whose score is 5 and whose risk is `low`. The approval only marks
   the pull request, because the ruleset of `main` requires no approval, as [github.md](github.md)
   describes.

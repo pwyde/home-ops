@@ -14,6 +14,8 @@ Linux that Flux reconciles, and Docker Compose services on TrueNAS SCALE that Do
 - `docker/` contains the Docker Compose stacks for TrueNAS SCALE that Doco-CD deploys.
 - `docs/` contains operational notes for services and external dependencies.
 - `.github/` contains the GitHub Actions workflows and their configuration.
+- `.agents/skills/` contains the skill that kritika loads for its reviews, and `.kritika.yaml`
+  configures those reviews.
 - `.claude/` contains the Claude Code settings and skills.
 
 A nested `AGENTS.md` in `kubernetes/`, `talos/`, `docker/` and `.github/` adds rules for its
@@ -122,9 +124,10 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   including its triggers, steps and actions, requires confirmation.
   So does a change to the runner manifests in
   `kubernetes/apps/actions-runner-system/actions-runner-controller/runners/`.
-- A change in `.claude/` or to `.lefthook.toml` requires confirmation, because they enforce these
-  rules. So does a Renovate change that merges more updates without review. A `CLAUDE.md` or
-  `CLAUDE.local.md` is never added, because Claude Code then stops reading `AGENTS.md`.
+- A change in `.claude/` or `.agents/`, or to `.lefthook.toml` or `.kritika.yaml`, requires
+  confirmation, because they enforce these rules or steer the reviews. So does a Renovate change
+  that merges more updates without review. A `CLAUDE.md` or `CLAUDE.local.md` is never added,
+  because Claude Code then stops reading `AGENTS.md`.
 
 ### Managed Files
 
