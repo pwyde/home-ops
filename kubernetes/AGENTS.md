@@ -40,8 +40,7 @@ The root reads the `flux-system` GitRepository. Every other Flux Kustomization r
 `kubernetes/apps/<namespace>/<app>` in the namespace of that directory. An artifact holds that
 directory and `kubernetes/components`, so a Kustomization reads no other files. An artifact changes
 only with these files, so a merge reconciles the applications whose directory it changes, and every
-application when it changes a component. A change to the generator or to the Flux instance that runs
-it therefore reaches every application.
+application when it changes a component.
 
 ## Layout
 
@@ -64,8 +63,7 @@ it therefore reaches every application.
 
 ## Components
 
-`kubernetes/components/` holds the Kustomize components. Every namespace includes `alerts` and
-`namespace`, so a change to them reaches every namespace. `cnpg`, `dragonfly`, `kopiur/backup`,
+`kubernetes/components/` holds the Kustomize components. `cnpg`, `dragonfly`, `kopiur/backup`,
 `pvc` and `zeroscaler` reach every application that uses them, and `kopiur/secret` every namespace
 with backups.
 
@@ -157,6 +155,19 @@ kstatus does not read the `Ready` condition of a `Cluster`.
 - A new cluster starts with the `cnpg/initdb` component. It is removed after the first base backup,
   which the `PostgresInitdbBootstrap` alert reports, so that a rebuilt cluster restores from its
   backup.
+
+## Data Risks
+
+- CloudNativePG `Cluster`, `ObjectStore` and `ScheduledBackup` resources, the `postgres-backup`
+  dumps, the `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and storage classes,
+  and the `prune` and `deletionPolicy` settings.
+- The Flux instance and the `ArtifactGenerator` in `kubernetes/apps/flux-system/`, because every
+  Flux Kustomization and HelmRelease depends on them.
+- The `alerts` and `namespace` components, because every namespace includes them.
+- The rename, move or removal of an application, because Flux prunes its old resources and Kopiur
+  finds snapshots by namespace and application name, so a renamed or moved volume restores empty.
+- A version change in `kubernetes/apps/tuppr-system/tuppr/upgrades/`, which upgrades the node after
+  the merge.
 
 ## Validation
 

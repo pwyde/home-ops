@@ -17,8 +17,7 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 
 ## Stacks
 
-- Auto-discovery treats each directory in `docker/truenas/` as one stack and deletes a stack whose
-  directory disappears. A renamed directory therefore removes the old stack and creates a new one.
+- Auto-discovery treats each directory in `docker/truenas/` as one stack.
 - A directory name starts with a number, so that a stack sorts after the stacks that it needs:
   `01-traefik` creates the `apps` network, which later stacks join with `external: true`.
 - A web interface gets Traefik labels with a `Host()` rule on `wyde.network`, the `https`
@@ -33,6 +32,8 @@ creates the 1Password field.
 
 ## Data Risks
 
-`03-rustfs` serves `s3.wyde.network`, which stores the Kopiur and CloudNativePG backups of the
-cluster, and `01-traefik` routes it. A change to either stack requires confirmation, because a
-failure of either stops every backup.
+- `03-rustfs` serves `s3.wyde.network`, which stores the Kopiur and CloudNativePG backups of the
+  cluster, and `01-traefik` routes it. A change to either stack requires confirmation, because a
+  failure of either stops every backup.
+- The removal or rename of a directory in `docker/truenas/` requires confirmation, because Doco-CD
+  deletes the stack of a directory that disappears and creates a new one for a new name.

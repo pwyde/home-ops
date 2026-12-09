@@ -170,20 +170,8 @@ Run the checks that match the changed files and report the result of each one.
 
 ## Data and Availability Risks
 
-These changes require confirmation, and the completion report states their effect:
-
-- CloudNativePG `Cluster`, `ObjectStore` and `ScheduledBackup` resources, the `postgres-backup`
-  dumps, the `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and storage classes,
-  and the `prune` and `deletionPolicy` settings.
-- A change to the Flux instance or the `ArtifactGenerator` in `kubernetes/apps/flux-system/`,
-  because every Flux Kustomization and HelmRelease depends on them.
-- The `alerts` and `namespace` components, because every namespace includes them.
-- The rename, move or removal of an application, because Flux prunes its old resources and Kopiur
-  finds snapshots by namespace and application name, so a renamed or moved volume restores empty.
-- A version change in `kubernetes/apps/tuppr-system/tuppr/upgrades/`, which upgrades the node after
-  the merge.
-- The removal of a directory from `docker/truenas/`, because Doco-CD deletes stacks that disappear
-  from that directory.
+The changes that the Data Risks section of a nested `AGENTS.md` lists require confirmation, and
+the completion report states their effect.
 
 ## Completion Report
 
