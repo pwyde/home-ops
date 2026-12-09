@@ -140,6 +140,9 @@ spec:
     probes: 3
   timeout:
     http:
+      # Closes idle connections before backends such as VictoriaMetrics do after 60s, so that a
+      # request never meets a connection that the backend is closing.
+      connectionIdleTimeout: 30s
       requestTimeout: 0s
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/clienttrafficpolicy_v1alpha1.json
