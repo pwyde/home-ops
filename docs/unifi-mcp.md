@@ -33,22 +33,12 @@ The server does not start with a shorter token.
 
 ## Connect an Agent
 
-This entry in the `.mcp.json` of a project adds the server to Claude Code. Claude Code reads the
-token from the variable `UNIFI_MCP_TOKEN` in its environment, which holds the field
-`UNIFI_MCP_TOKEN` of the item `unifi-mcp`, so the configuration contains no token:
+This command adds the server to Claude Code in the user scope. It reads the bearer token from
+1Password, so the token appears neither on the screen nor in the shell history:
 
-```json
-{
-  "mcpServers": {
-    "unifi": {
-      "type": "http",
-      "url": "https://unifi-mcp.wyde.network/mcp",
-      "headers": {
-        "Authorization": "Bearer ${UNIFI_MCP_TOKEN}"
-      }
-    }
-  }
-}
+```bash
+claude mcp add --transport http -s user unifi https://unifi-mcp.wyde.network/mcp \
+  --header "Authorization: Bearer $(op read 'op://Kubernetes/unifi-mcp/UNIFI_MCP_TOKEN')"
 ```
 
 [unifi-mcp]: https://github.com/sirkirby/unifi-network-mcp
