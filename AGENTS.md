@@ -166,8 +166,8 @@ Run the checks that match the changed files and report the result of each one.
 - Changes to `talos/` have no check that an agent can run, changes to `bootstrap/` have none that
   runs without a request, and Docker Compose changes have no check before Doco-CD deploys them.
   These gaps belong in the completion report.
-- Pull requests require `Kritika / Review` and `Build Success` from `.github/workflows/ci.yaml`,
-  which also runs `flate test`.
+- Pull requests require `Kritika / Review` from kritika and `Build Success` from
+  `.github/workflows/ci.yaml`, which also runs `flate test`.
 
 ## Data and Availability Risks
 
