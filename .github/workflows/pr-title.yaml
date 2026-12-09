@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Pull Request Title
+
+on:
+  pull_request:
+    branches:
+      - main
+    # edited reruns the check when the title changes, which CI does not.
+    types:
+      - edited
+      - opened
+      - reopened
+      - synchronize
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  title:
+    name: Pull Request Title
+    runs-on: ubuntu-26.04
+    permissions: {}
+    steps:
+      - name: Check Title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|chore|revert)(\([a-z0-9._/-]+\))?!?: [^ ]'
+          printf 'Title: %s\n' "${TITLE}"
+          if [[ ! "${TITLE}" =~ ${pattern} ]]; then
+            echo "::error::The title does not follow type(scope): subject from AGENTS.md."
+            exit 1
+          fi
