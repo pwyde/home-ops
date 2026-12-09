@@ -11,13 +11,17 @@ spec:
       type: vlogs
       interval: 5m
       rules:
-        # Counts the hours with syslog per host and leaves out hosts that log only now and then.
+        # Watches only the hosts that logged in at least 90 percent of the hours between their first
+        # and last message, so that a host that logs only now and then raises no alert. Silence does
+        # not lower that share, so the alert stays active until the host logs again.
         - alert: SyslogNotShipping
           expr: >-
             _time:7d3h {hostname=~".+"} -cef.version:*
             | stats by (hostname, _time:1h) count() lines
-            | stats by (hostname) count() active_hours, count() if (_time:3h) recent_hours
-            | filter active_hours:>=12 recent_hours:=0
+            | stats by (hostname) count() active_hours, count() if (_time:3h) recent_hours,
+            min(_time) first, max(_time) last
+            | math active_hours / (round((last - first) / 1h) + 1) as steadiness
+            | filter active_hours:>=12 steadiness:>=0.9 recent_hours:=0
             | fields hostname, recent_hours
           annotations:
             summary: >-
