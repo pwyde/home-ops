@@ -83,15 +83,18 @@ applications carry their own alerts, such as the SMART alerts of the disks in `s
 and the central file holds the rules that belong to no application, such as `OomKilled`, the state
 of the ZFS pools and the receive errors and link changes of the network interfaces. The LogsQL rule
 `SyslogNotShipping` in `vmrule.yaml` reaches VLSingle through vmauth, which sends LogsQL queries
-there. The HelmRelease changes two default rules: `RecordingRulesNoData` leaves out the
-kube-scheduler quantile rules, which often have no samples, and `KubeHpaMaxedOut` leaves out HPAs
-with a minimum of zero. The HPAs of the `zeroscaler` component hold their maximum whenever the NAS
-is up.
+there. `NetworkReceiveErrors` warns about any receive error of an interface and stays active for 6
+hours after the last one. It turns critical when more than 0.01 percent of the received packets and
+more than 100 packets in 15 minutes are errors. The HelmRelease changes two default rules:
+`RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no samples,
+and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler` component
+hold their maximum whenever the NAS is up.
 
 VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
 alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has
 high priority and a resolved one normal priority. A critical alert suppresses the warning with the
-same `alertname` and `namespace`. The ExternalSecret `alertmanager` reads the Pushover token from
+same `alertname` and `namespace`, and a critical `NetworkReceiveErrors` only the warning of the same
+interface on the same host. The ExternalSecret `alertmanager` reads the Pushover token from
 the 1Password item `alertmanager` and the user key from the item `pushover`.
 
 `Watchdog` always fires and goes to no receiver, so nothing reports a failure of the alerting

@@ -55,8 +55,25 @@ spec:
         - alert: NetworkReceiveErrors
           expr: |-
             increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
+          # Stops occasional errors from firing and resolving the alert again every hour.
+          keep_firing_for: 6h
           annotations:
-            summary: Interface {{ $labels.device }} on {{ $labels.instance }} reported {{ $value }} receive errors in the last hour
+            summary: Interface {{ $labels.device }} on {{ $labels.instance }} reported {{ $value | humanize }} receive errors in the last hour
+          labels:
+            severity: warning
+
+        - alert: NetworkReceiveErrors
+          expr: |-
+            increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[15m])
+            /
+            (
+              increase_prometheus(node_network_receive_packets_total{job="node-exporter",device=~"en[op].+"}[15m])
+              + increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[15m])
+            ) > 0.0001
+            and
+            increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[15m]) > 100
+          annotations:
+            summary: Interface {{ $labels.device }} on {{ $labels.instance }} dropped {{ $value | humanizePercentage }} of received packets as errors in the last 15 minutes
           labels:
             severity: critical
 
