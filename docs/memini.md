@@ -23,34 +23,28 @@ recalls memories through its MCP endpoint or its REST API. It runs in `ai` from
   every other path to the web interface on port 8081. Gatus checks only the web interface. The
   metrics on port 9090 stay inside the cluster.
 
-| 1Password item | Field                | Purpose                                      |
-| -------------- | -------------------- | -------------------------------------------- |
-| `memini`       | `MEMINI_API_KEY`     | The admin key, a new random value.           |
-| `openrouter`   | `OPENROUTER_API_KEY` | The OpenRouter key, which kritika also uses. |
+| 1Password item | Field                 | Purpose                                      |
+| -------------- | --------------------- | -------------------------------------------- |
+| `memini`       | `MEMINI_API_KEY`      | The admin key, a new random value.           |
+| `memini`       | `CLAUDE_CODE_API_KEY` | The named key of Claude Code.                |
+| `openrouter`   | `OPENROUTER_API_KEY`  | The OpenRouter key, which kritika also uses. |
 
 ## Connect an Agent
 
-This entry in the `.mcp.json` of a project adds memini to Claude Code as an MCP server. Claude Code
-reads the admin key or a named key from the variable `MEMINI_API_KEY` in its environment, so the
-configuration contains no key:
+This command adds memini to Claude Code as an MCP server in the user scope. It reads the named key
+from 1Password, so the key appears neither on the screen nor in the shell history:
 
-```json
-{
-  "mcpServers": {
-    "memini": {
-      "type": "http",
-      "url": "https://memini.wyde.network/mcp",
-      "headers": {
-        "Authorization": "Bearer ${MEMINI_API_KEY}"
-      }
-    }
-  }
-}
+```bash
+claude mcp add --transport http -s user memini https://memini.wyde.network/mcp \
+  --header "Authorization: Bearer $(op read 'op://Kubernetes/memini/CLAUDE_CODE_API_KEY')"
 ```
 
+A second entry with `-s local` in a repository and the additional header
+`X-Memini-Namespace: home-ops` keeps the memories of that repository in the namespace `home-ops`.
+
 The memini plugin for Claude Code adds hooks that store and recall memories during a session. It
-reads the server from `MEMINI_BASE_URL` and the key from the same `MEMINI_API_KEY`. These commands
-in Claude Code install it:
+reads the server from `MEMINI_BASE_URL` and the key from `MEMINI_API_KEY` in the environment of the
+agent. These commands in Claude Code install it:
 
 ```text
 /plugin marketplace add eleboucher/memini
