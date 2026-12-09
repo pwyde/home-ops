@@ -47,6 +47,7 @@ application when it changes a component.
 - A new application runs in `default` and follows a neighboring application there. A namespace of
   its own is only for an operator or cluster infrastructure, such as `cnpg-system`, `networking` or
   `kopiur-system`, or for an application that creates Jobs and Secrets, such as `kritika-system`.
+  The memory and the MCP servers of AI agents run in `ai`.
   Every file in `app/` joins `app/kustomization.yaml`.
 - `kubernetes/apps/<namespace>/kustomization.yaml` lists the `alerts` component, the `kopiur/secret`
   component in a namespace with backups and the `namespace` component, then each `./<app>/ks.yaml`
