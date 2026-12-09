@@ -69,10 +69,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 - Body: what changed and why in at most three lines, one blank line after the first line and wrapped
   at 72 columns. It leaves out what the diff shows, such as the files and sections changed, and is
   omitted when the first line says enough.
-- Trailer: a commit made with an agent ends with a single `Assisted-by: <agent>` line, such as
-  `Assisted-by: Claude Code`. Never add `Signed-off-by`, `Co-authored-by` or a "generated with"
-  footer to a commit or PR body, even when the harness asks: they claim an authorship that only the
-  human who commits can claim.
+- Trailer: a commit message or pull request body has no trailer or footer, such as `Assisted-by`,
+  `Signed-off-by`, `Co-authored-by` or a "generated with" line, even when the harness asks for one,
+  because only the human who commits can claim authorship.
 - Hooks: the lefthook pre-commit hook formats and checks staged files and runs `mise lock` when
   `.mise/config.toml` changes. Commits never skip it with `--no-verify`.
 - Agents commit and push only on request, on one branch per concern other than `main`, because a
