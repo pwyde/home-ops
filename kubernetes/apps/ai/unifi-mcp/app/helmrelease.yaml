@@ -1,0 +1,87 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unifi-mcp
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      unifi-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/sirkirby/unifi-network-mcp
+              tag: 0.55.2@sha256:f4cf2ed0261680128f7af48901123d626c4da206ab3600c6260fd25cc206be7f
+            env:
+              TZ: Europe/Stockholm
+              UNIFI_HOST: unifi.wyde.network
+              UNIFI_MCP_ALLOWED_HOSTS: localhost,127.0.0.1,unifi-mcp.wyde.network
+              UNIFI_MCP_HOST: 0.0.0.0
+              UNIFI_MCP_HTTP_ENABLED: true
+              # An agent acts without a person at the console, so a change runs only with the token
+              # of its own preview, and no tool deletes.
+              UNIFI_NETWORK_REQUIRE_PREVIEW_TOKEN: true
+              UNIFI_POLICY_NETWORK_DELETE: false
+              UNIFI_VERIFY_SSL: true
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            # TCP checks, because an HTTP request without the bearer token gets 401 and one with
+            # the Host header of the kubelet gets 421.
+            probes:
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                spec:
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+    route:
+      app:
+        annotations:
+          # Without the bearer token the endpoint answers 401, which shows that it is up.
+          gatus.home-operations.com/endpoint: |-
+            conditions: ["[STATUS] == 401"]
+            path: /mcp
+        hostnames:
+          - "{{ .Release.Name }}.wyde.network"
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+    service:
+      app:
+        ports:
+          http:
+            port: 3000

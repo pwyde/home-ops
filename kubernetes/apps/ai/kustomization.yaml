@@ -9,3 +9,4 @@ components:
 resources:
   # Flux-Kustomizations
   - ./memini/ks.yaml
+  - ./unifi-mcp/ks.yaml
