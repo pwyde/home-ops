@@ -72,10 +72,13 @@
       "Edit(./docker/truenas/01-traefik/**)",
       "Edit(./docker/truenas/03-rustfs/**)",
       "Edit(./kubernetes/apps/actions-runner-system/actions-runner-controller/runners/**)",
+      "Edit(./kubernetes/apps/default/postgres-backup/**)",
       "Edit(./kubernetes/apps/flux-system/artifactgenerator.yaml)",
       "Edit(./kubernetes/apps/flux-system/flux-operator/instance/**)",
       "Edit(./kubernetes/apps/kopiur-system/kopiur/repository/**)",
       "Edit(./kubernetes/apps/kube-system/snapshot-controller/**)",
+      "Edit(./kubernetes/apps/networking/cloudflared/app/resources/config.yaml)",
+      "Edit(./kubernetes/apps/networking/envoy-gateway/config/config.yaml)",
       "Edit(./kubernetes/apps/openebs-system/openebs/app/volumesnapshotclass.yaml)",
       "Edit(./kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml)",
       "Edit(./kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml)",
@@ -83,6 +86,7 @@
       "Edit(./kubernetes/components/cnpg/**)",
       "Edit(./kubernetes/components/kopiur/**)",
       "Edit(./kubernetes/components/namespace/**)",
+      "Edit(./talos/machineconfig.yaml.j2)",
       "Edit(./talos/nodes/**)"
     ],
     "deny": [
