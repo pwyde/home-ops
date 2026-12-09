@@ -81,17 +81,18 @@ The ruleset `Main` under **Settings > Rules > Rulesets** protects the default br
 
 **Settings > General > Pull Requests** sets how a pull request merges:
 
-| Setting                            | Value                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------- |
-| Allow merge commits                | Off                                                                             |
-| Allow squash merging               | On, with the default message from the pull request title and the commit details |
-| Allow rebase merging               | Off                                                                             |
-| Allow auto-merge                   | On                                                                              |
-| Automatically delete head branches | On                                                                              |
+| Setting                            | Value                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| Allow merge commits                | Off                                                                      |
+| Allow squash merging               | On, with the default message from the pull request title and description |
+| Allow rebase merging               | Off                                                                      |
+| Allow auto-merge                   | On                                                                       |
+| Automatically delete head branches | On                                                                       |
 
-Each pull request lands on `main` as one commit. Its subject is the title of the pull request, even
-when the pull request has a single commit, so the job **Pull Request Title** checks the subject
-before the merge. The merge dialog still allows an edit of the message.
+Each pull request lands on `main` as one commit. Its subject is the title of the pull request, with
+its number appended, and its body is the description, so the job **Pull Request Title** checks the
+subject before the merge. GitHub fills the description of a pull request with one commit from the
+body of that commit. The merge dialog still allows an edit of the message.
 
 ## Actions Settings
 
