@@ -30,16 +30,27 @@ recalls memories through its MCP endpoint or its REST API. It runs in `ai` from
 
 ## Connect an Agent
 
-This command adds memini to Claude Code as an MCP server with the admin key or a named key:
+This entry in the `.mcp.json` of a project adds memini to Claude Code as an MCP server. Claude Code
+reads the admin key or a named key from the variable `MEMINI_API_KEY` in its environment, so the
+configuration contains no key:
 
-```bash
-claude mcp add --transport http memini https://memini.wyde.network/mcp \
-  --header "Authorization: Bearer <key>"
+```json
+{
+  "mcpServers": {
+    "memini": {
+      "type": "http",
+      "url": "https://memini.wyde.network/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MEMINI_API_KEY}"
+      }
+    }
+  }
+}
 ```
 
 The memini plugin for Claude Code adds hooks that store and recall memories during a session. It
-reads the server from `MEMINI_BASE_URL` and the key from `MEMINI_API_KEY` in the environment of the
-agent. These commands in Claude Code install it:
+reads the server from `MEMINI_BASE_URL` and the key from the same `MEMINI_API_KEY`. These commands
+in Claude Code install it:
 
 ```text
 /plugin marketplace add eleboucher/memini
