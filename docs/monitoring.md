@@ -64,8 +64,10 @@ there:
 | TrueNAS    | **System > Advanced Settings > Syslog**: server `syslog.wyde.network:5140`, transport UDP.              |
 | Proxmox VE | rsyslog with `*.* @@syslog.wyde.network:5140` in `/etc/rsyslog.d/90-remote.conf`, which sends over TCP. |
 
-The alert `SyslogNotShipping` fires when a host that sent syslog in the last 7 days sent none for 2
-hours. Messages in the CEF format do not count.
+The alert `SyslogNotShipping` watches the hosts that sent syslog in at least 12 hours of the last 7
+days, so a host that logs only now and then raises no alert. It fires when such a host sent none in
+the current and the two previous clock hours, which is 2 to 3 hours of silence. Messages in the CEF
+format do not count.
 
 ## Dashboards
 
