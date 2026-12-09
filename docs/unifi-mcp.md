@@ -1,0 +1,40 @@
+# unifi-mcp
+
+[unifi-network-mcp][unifi-mcp] is an MCP server through which an AI agent reads and changes the
+UniFi network. It runs in `ai` from `kubernetes/apps/ai/unifi-mcp/` with the `app-template` chart.
+
+## Design
+
+- It signs in to the UniFi console `unifi.wyde.network` with a local UniFi account for most tools
+  and uses its own API key for the tools of the Integration API. It verifies the certificate of the
+  console, as unpoller does.
+- It serves Streamable HTTP at `/mcp` on port 3000, and every request carries the bearer token
+  `UNIFI_MCP_HTTP_AUTH_TOKEN`. `UNIFI_MCP_ALLOWED_HOSTS` lists the hostnames that it accepts in the
+  `Host` header.
+- A tool that changes the network first returns a preview and runs only when the agent repeats the
+  call with `confirm=true`. The tools that erase data, such as the deletion of a backup, stay off.
+  The [permission variables][unifi-mcp-permissions] limit the changes by category and action.
+- `unifi-mcp.wyde.network` on `envoy-internal` sends every path to the server. The server has no
+  health path without the token, so the probes check the TCP port and Gatus expects 401 from
+  `/mcp`.
+
+| 1Password item | Field                | Purpose                                                                                                                               |
+| -------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `unifi-mcp`    | `UNIFI_MCP_API_KEY`  | An API key of the UniFi console for unifi-mcp alone.                                                                                  |
+| `unifi-mcp`    | `UNIFI_MCP_USERNAME` | A local account on the UniFi console, not a UI.com account and without MFA.                                                           |
+| `unifi-mcp`    | `UNIFI_MCP_PASSWORD` | The password of that account.                                                                                                         |
+| `unifi-mcp`    | `UNIFI_MCP_TOKEN`    | The bearer token, a new random value of at least 32 printable ASCII characters without spaces, such as `openssl rand -hex 32` prints. |
+
+The server does not start with a shorter token.
+
+## Connect an Agent
+
+This command adds the server to Claude Code with the bearer token:
+
+```bash
+claude mcp add --transport http unifi https://unifi-mcp.wyde.network/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+[unifi-mcp]: https://github.com/sirkirby/unifi-network-mcp
+[unifi-mcp-permissions]: https://github.com/sirkirby/unifi-network-mcp/blob/main/apps/network/docs/permissions.md
