@@ -63,10 +63,10 @@ gh pr checks <n> 2>/dev/null
 - The `type/*` label gives the update type. Renovate puts `!` in the title of a major update and of
   a 0.x minor update, so `!` alone proves no breaking change, and its absence proves no safety.
 - A title with `- abandoned` gets a Hold, because Renovate neither updates nor closes that branch.
-- `Build Success` and `Kritika / Review` must pass, so a pending check gives `Merge after <check>`
-  and a failed one a Hold. The `Flate` job of `Build Success` shows that the whole Flux tree
-  renders, but not what changes. The review of kritika is a second opinion: the report relies on
-  one of its findings only after this review checked it.
+- `Build Success`, `Pull Request Title` and `Kritika / Review` must pass, so a pending check gives
+  `Merge after <check>` and a failed one a Hold. The `Flate` job of `Build Success` shows that the
+  whole Flux tree renders, but not what changes. The review of kritika is a second opinion: the
+  report relies on one of its findings only after this review checked it.
 - The rendered diff comes from `flate` in a clone in the scratchpad, against the commit that the
   pull request branched from. `flate` runs from the repository root, because mise does not run
   tools inside the clone. It renders only `kubernetes/` and omits CRDs and Secrets, so their absence
