@@ -97,13 +97,17 @@ spec:
             - receiver: pushover
               matchers: ['severity = "critical"']
         inhibit_rules:
-          - equal: ["alertname", "namespace"]
-            source_matchers: ['severity = "critical"', 'alertname != "NetworkReceiveErrors"']
-            target_matchers: ['severity = "warning"']
-          # The hosts outside the cluster have no namespace, so the rule above would let a critical
-          # alert on one interface suppress the warnings of every other interface.
-          - equal: ["alertname", "instance", "device"]
-            source_matchers: ['severity = "critical"', 'alertname = "NetworkReceiveErrors"']
+          # The labels name the host, interface, filesystem and volume, because the hosts outside the
+          # cluster have no namespace and one namespace holds many volumes. Alertmanager treats a
+          # label that both alerts lack as equal.
+          - equal:
+              - alertname
+              - namespace
+              - instance
+              - device
+              - mountpoint
+              - persistentvolumeclaim
+            source_matchers: ['severity = "critical"']
             target_matchers: ['severity = "warning"']
         receivers:
           - name: "null"

@@ -92,10 +92,12 @@ hold their maximum whenever the NAS is up.
 
 VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
 alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has
-high priority and a resolved one normal priority. A critical alert suppresses the warning with the
-same `alertname` and `namespace`, and a critical `NetworkReceiveErrors` only the warning of the same
-interface on the same host. The ExternalSecret `alertmanager` reads the Pushover token from
-the 1Password item `alertmanager` and the user key from the item `pushover`.
+high priority and a resolved one normal priority. A critical alert suppresses only the warning of
+the same alert on the same object, which the labels `namespace`, `instance`, `device`, `mountpoint`
+and `persistentvolumeclaim` identify. A critical alert about one host, interface, filesystem or
+volume therefore leaves the warnings about the others visible. The ExternalSecret `alertmanager`
+reads the Pushover token from the 1Password item `alertmanager` and the user key from the item
+`pushover`.
 
 `Watchdog` always fires and goes to no receiver, so nothing reports a failure of the alerting
 itself.
