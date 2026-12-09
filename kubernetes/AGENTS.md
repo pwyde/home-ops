@@ -100,8 +100,7 @@ kstatus does not read the `Ready` condition of a `Cluster`.
   `ClusterRepository` in `kubernetes/apps/kopiur-system/kopiur/repository/`.
 - A PVC without a backup uses the `pvc` component.
 - Kopiur reads each backup from a VolumeSnapshot. The snapshot-controller in `kube-system` installs
-  the VolumeSnapshot CRDs from the `crds/` directory of its chart, which Helm never deletes. A
-  change to the snapshot-controller or to the OpenEBS `VolumeSnapshotClass` requires confirmation.
+  the VolumeSnapshot CRDs from the `crds/` directory of its chart, which Helm never deletes.
 
 ## HelmReleases
 
@@ -160,8 +159,9 @@ kstatus does not read the `Ready` condition of a `Cluster`.
 ## Data Risks
 
 - CloudNativePG `Cluster`, `ObjectStore` and `ScheduledBackup` resources, the `postgres-backup`
-  dumps, the `kopiur` components, the Kopiur `ClusterRepository`, PVC sizes and storage classes,
-  and the `prune` and `deletionPolicy` settings.
+  dumps, the `kopiur` components, the Kopiur `ClusterRepository`, the snapshot-controller, the
+  OpenEBS `VolumeSnapshotClass`, PVC sizes and storage classes, and the `prune` and `deletionPolicy`
+  settings.
 - The Flux instance and the `ArtifactGenerator` in `kubernetes/apps/flux-system/`, because every
   Flux Kustomization and HelmRelease depends on them.
 - The `alerts` and `namespace` components, because every namespace includes them.

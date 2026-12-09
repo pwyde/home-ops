@@ -10,8 +10,6 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 | `doco-cd`                       | `doco-cd-updater`, which polls `main` hourly through `.doco-cd.updater.yaml`     | `docker/.doco-cd/docker-compose.app.yaml`     |
 | Each stack in `docker/truenas/` | `doco-cd`, which polls `main` hourly through `docker/truenas/.doco-cd.yaml`      | `docker/truenas/<stack>/docker-compose.yml`   |
 
-- A change under `docker/.doco-cd/` requires confirmation, because a broken Doco-CD instance stops
-  every later deployment and needs a manual repair on TrueNAS.
 - `cron.sh` runs from a copy on TrueNAS and fetches only `docker-compose.updater.yaml`, so a change
   to `cron.sh` reaches TrueNAS only by hand.
 
@@ -32,6 +30,8 @@ creates the 1Password field.
 
 ## Data Risks
 
+- A change under `docker/.doco-cd/` requires confirmation, because a broken Doco-CD instance stops
+  every later deployment and needs a manual repair on TrueNAS.
 - `03-rustfs` serves `s3.wyde.network`, which stores the Kopiur and CloudNativePG backups of the
   cluster, and `01-traefik` routes it. A change to either stack requires confirmation, because a
   failure of either stops every backup.
