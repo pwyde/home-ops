@@ -28,7 +28,10 @@ spec:
               UNIFI_MCP_ALLOWED_HOSTS: localhost,127.0.0.1,unifi-mcp.wyde.network
               UNIFI_MCP_HOST: 0.0.0.0
               UNIFI_MCP_HTTP_ENABLED: true
-              UNIFI_NETWORK_WEBSOCKET_ENABLED: false
+              # An agent acts without a person at the console, so a change runs only with the token
+              # of its own preview, and no tool deletes.
+              UNIFI_NETWORK_REQUIRE_PREVIEW_TOKEN: true
+              UNIFI_POLICY_NETWORK_DELETE: false
               UNIFI_VERIFY_SSL: true
             envFrom:
               - secretRef:
