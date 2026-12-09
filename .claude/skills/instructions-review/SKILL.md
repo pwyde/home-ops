@@ -87,7 +87,8 @@ done
 
 Then, each from `main`:
 
-- Every `just` recipe that an instruction names appears in `just --list --list-submodules`.
+- Every `just` recipe that an instruction names appears in `just --list --list-submodules`, or as a
+  `[private]` recipe in `.justfile` or a `*.just` file.
 - Every tool in the Validation table of the root `AGENTS.md` resolves with `command -v <tool>`,
   where mise provides `flate` and `oxfmt` and the system the others.
 - Each version that Managed Files lists appears in exactly those files, with one value:

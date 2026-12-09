@@ -26,8 +26,8 @@ never edit or delete them.
 - A change to `schematic.yaml.j2` or `networking.yaml.j2` changes the schematic ID and with it
   `machine.install.image`. The node boots the new image only after the next Talos upgrade.
 - Talos and Kubernetes upgrades go through tuppr, which first checks the health of the
-  CloudNativePG and Dragonfly clusters. `just talos upgrade-node` and `just talos upgrade-k8s` skip
-  those checks.
+  CloudNativePG and Dragonfly clusters and waits for running Kopiur snapshots and restores.
+  `just talos upgrade-node` and `just talos upgrade-k8s` skip those checks.
 
 ## Data Risks
 

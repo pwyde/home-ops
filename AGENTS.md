@@ -77,8 +77,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   alerts, dashboards or a raised memory limit or request, goes directly to `main`: Markdown, the
   skills in `.claude/skills/` and `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the
   editor and lint settings, `.justfile`, `*.just`, `bootstrap/` and any change that `flate diff`
-  renders as empty. Every other change goes on one branch per concern other than `main` in a pull
-  request that the owner opens and merges, because a push to `main` deploys without its checks.
+  renders as empty, and the owner pushes it. Every other change goes on one branch per concern
+  other than `main` in a pull request that the owner opens and merges, because a push to `main`
+  deploys without its checks.
 
 ### GitOps and Live Changes
 

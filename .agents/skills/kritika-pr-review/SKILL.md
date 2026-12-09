@@ -31,8 +31,8 @@ evidence for each changed line suffices:
 
 A search for a changed value, label or name stops when it returns nothing or a short list. The
 review fetches no URL twice and reads no whole chart or source tree, and it reads a compare diff by
-its file list first. It has no access to the cluster, `kubectl`, `flate` or Konflate. The `Flate`
-check of CI renders the Flux tree, so a render is not a step of this review.
+its file list first. It has no access to the cluster, `kubectl` or `flate`. The `Flate` check of CI
+renders the Flux tree, so a render is not a step of this review.
 
 ## Upstream
 
