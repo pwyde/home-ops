@@ -38,11 +38,13 @@ repository stay read-only.
 
 ### Pull Request Title
 
-The squash merge makes the title of a pull request the subject of the commit on `main`, so the job
-**Pull Request Title** fails on a title that does not follow `type(scope): subject` with a type
-from the root `AGENTS.md`. It also accepts `ci`, which Renovate gives the updates of actions. The
-workflow runs again when the title changes, because CI does not, and the ruleset of `main` requires
-the check.
+A squash merge takes the subject on `main` from the commit of a pull request with one commit and
+from the title of a pull request with several commits, because **Default commit message** under
+**Settings > General > Pull Requests > Allow squash merging** is **Default message**. The job
+**Pull Request Title** therefore fails on a title that does not follow `type(scope): subject` with a
+type from the root `AGENTS.md`. It also accepts `ci`, which Renovate gives the updates of actions.
+The workflow runs again when the title changes, because CI does not, and the ruleset of `main`
+requires the check.
 
 ## Ruleset
 
