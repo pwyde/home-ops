@@ -72,7 +72,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   `Signed-off-by`, `Co-authored-by` or a "generated with" line, even when the harness asks for one,
   because only the human who commits can claim authorship.
 - Hooks: the lefthook pre-commit hook formats and checks staged files and runs `mise lock` when
-  `.mise/config.toml` changes. Commits never skip it with `--no-verify`.
+  `.mise/config.toml` changes. The commit-msg hook rejects a first line that does not follow
+  `type(scope): subject` or has more than 50 characters. Commits never skip them with
+  `--no-verify`.
 - Agents commit and push only on request. A change that deploys nothing, or that changes only
   alerts, dashboards or a raised memory limit or request, goes directly to `main`: Markdown, the
   skills in `.claude/skills/` and `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the

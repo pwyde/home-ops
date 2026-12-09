@@ -2,3 +2,10 @@
 git_url = "https://github.com/home-operations/.github"
 ref = "main"
 configs = ["lefthook.common.toml"]
+
+[commit-msg]
+# A merge commit keeps the message that git writes.
+skip = ["merge"]
+
+[commit-msg.scripts."subject.sh"]
+runner = "bash"
