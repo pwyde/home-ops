@@ -192,6 +192,9 @@ spec:
           promscrape.dropOriginalLabels: "true"
           # kube-apiserver serves about 13 MB of metrics, close to the 16 MiB default.
           promscrape.maxScrapeSize: 32MiB
+        # Holds the intervals that the monitors set to 20s, which the Grafana data source assumes.
+        maxScrapeInterval: 20s
+        minScrapeInterval: 20s
         # A CPU request stops the operator from adding its default CPU limit.
         resources:
           requests:

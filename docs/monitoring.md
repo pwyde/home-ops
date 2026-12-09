@@ -7,7 +7,7 @@ metrics, logs and alerts of the cluster in the `monitoring` namespace. grafana-o
 | Component      | Role                                                                                                  | Web interface                |
 | -------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
 | VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                                     | `prometheus.wyde.network`    |
-| VMAgent        | Scrapes the targets and sends the samples to VMSingle.                                                | None                         |
+| VMAgent        | Scrapes every target every 20 seconds and sends the samples to VMSingle.                              | None                         |
 | VMAlert        | Evaluates the alert and recording rules.                                                              | None                         |
 | VMAlertmanager | Groups the alerts and sends them to Pushover.                                                         | `alertmanager.wyde.network`  |
 | VLSingle       | Stores the logs for 14 days, at most 15 GiB, on a 20 GiB `openebs-zfspv` volume, and receives syslog. | `victoria-logs.wyde.network` |
