@@ -1,16 +1,18 @@
 # memini
 
 [memini](https://github.com/eleboucher/memini) is a shared memory for AI agents. An agent stores and
-recalls memories through its MCP endpoint or its REST API. It runs in `default` from
-`kubernetes/apps/default/memini/` with its official chart.
+recalls memories through its MCP endpoint or its REST API. It runs in `ai` from
+`kubernetes/apps/ai/memini/` with its official chart.
 
 ## Design
 
-- The chart runs memini as a StatefulSet and pins the image digest of its release, so a chart
+- The chart runs memini as a Deployment and pins the image digest of its release, so a chart
   update also updates memini. It adds the dashboard `memini` and the alerts `MeminiRecallDegraded`
   and `MeminiEmbedErrors`.
-- memini keeps its memories in the SQLite database `/data/memini.db` on its `kopiur/backup` volume,
-  which UID and GID 65532 own.
+- memini keeps its memories in its own cluster, `memini-postgres`, on PostgreSQL 19 from the `cnpg`
+  and `cnpg/vchord` components, which [cnpg.md](cnpg.md) describes. The `Database` resource in
+  `database/database.yaml` creates the extensions `vector` and `vchord`, which only a superuser can
+  create, and memini reads its connection from the Secret `memini-postgres-app`.
 - It computes embeddings with the model `openai/text-embedding-3-small` through OpenRouter.
   `MEMINI_EMBED_DIMS` must match the model, because memini does not refuse a wrong dimension but
   corrupts the store.

@@ -21,7 +21,6 @@ resources:
   - ./joplin/ks.yaml
   - ./karakeep/ks.yaml
   - ./lidarr/ks.yaml
-  - ./memini/ks.yaml
   - ./navidrome/ks.yaml
   - ./nextcloud/ks.yaml
   - ./pgadmin/ks.yaml

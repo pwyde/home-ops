@@ -15,23 +15,26 @@ spec:
   values:
     controllers:
       main:
+        type: deployment
         annotations:
           reloader.stakater.com/auto: "true"
-        pod:
-          securityContext:
-            runAsGroup: 65532
-            fsGroupChangePolicy: OnRootMismatch
         containers:
           main:
             # The chart pins the digest of its own release.
             image:
               repository: ghcr.io/eleboucher/memini
             env:
+              MEMINI_BACKEND: postgres
               MEMINI_CLIENT_DEFAULTS: '{"namespace_scope":"owner_tree"}'
               MEMINI_EMBED_BASE_URL: https://openrouter.ai/api/v1
               # The dimension must match the model, or the store is corrupted instead of refused.
               MEMINI_EMBED_DIMS: "1536"
               MEMINI_EMBED_MODEL: openai/text-embedding-3-small
+              MEMINI_POSTGRES_DSN:
+                valueFrom:
+                  secretKeyRef:
+                    name: memini-postgres-app
+                    key: uri
               TZ: Europe/Stockholm
             envFrom:
               - secretRef:
@@ -59,7 +62,7 @@ spec:
                 memory: 512Mi
     persistence:
       data:
-        existingClaim: "{{ .Release.Name }}"
+        enabled: false
       tmp:
         type: emptyDir
     route:
