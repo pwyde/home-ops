@@ -38,13 +38,12 @@ repository stay read-only.
 
 ### Pull Request Title
 
-The squash merge under **Settings > General > Pull Requests > Allow squash merging** defaults to the
-pull request title and the commit details, so the title becomes the subject on `main` even for a
-pull request with one commit. The job **Pull Request Title** therefore fails on a title that does
-not follow `type(scope): subject` with a type from the root `AGENTS.md`, in which the scope and the
-`!` are optional. It checks only this form, not the other rules for the first line. The workflow
-runs again when the title changes, because CI does not, and the ruleset of `main` requires the
-check.
+A squash merge makes the title of a pull request the subject on `main`, as
+[Pull Request Settings](#pull-request-settings) describes. The job **Pull Request Title** therefore
+fails on a title that does not follow `type(scope): subject` with a type from the root `AGENTS.md`,
+in which the scope and the `!` are optional. It checks only this form, not the other rules for the
+first line. The workflow runs again when the title changes, because CI does not, and the ruleset of
+`main` requires the check.
 
 ## Ruleset
 
@@ -77,6 +76,22 @@ The ruleset `Main` under **Settings > Rules > Rulesets** protects the default br
   other open pull request would only repeat its checks and its review.
 - Every commit on `main` is signed: the owner signs with GPG, and GitHub signs merges and the
   commits that Renovate creates.
+
+## Pull Request Settings
+
+**Settings > General > Pull Requests** sets how a pull request merges:
+
+| Setting                            | Value                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| Allow merge commits                | Off                                                                             |
+| Allow squash merging               | On, with the default message from the pull request title and the commit details |
+| Allow rebase merging               | Off                                                                             |
+| Allow auto-merge                   | On                                                                              |
+| Automatically delete head branches | On                                                                              |
+
+Each pull request lands on `main` as one commit. Its subject is the title of the pull request, even
+when the pull request has a single commit, so the job **Pull Request Title** checks the subject
+before the merge. The merge dialog still allows an edit of the message.
 
 ## Actions Settings
 
