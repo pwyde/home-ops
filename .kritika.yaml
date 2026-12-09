@@ -3,7 +3,8 @@
 review:
   agents:
     # Routine Renovate updates run on a cheaper model. A title with "!" marks a major update or a
-    # minor update of a 0.x version, which keeps the default model.
+    # minor update of a 0.x version, and the branches below update the node, networking, Flux,
+    # certificates, secrets, databases or storage, so they keep the default model.
     - name: renovate-routine
       model: openrouter/~anthropic/claude-haiku-latest
       fallback: openrouter/~openai/gpt-terra-latest
@@ -11,6 +12,7 @@ review:
         - name: renovate-routine
           expr: >-
             pr.headRef.startsWith("renovate/") && !pr.title.contains("!") &&
+            !pr.headRef.matches("^renovate/kubernetes$|talos|cilium|coredns|envoy|cert-manager|external-secrets|flux-operator|cloudnative-pg|barman|postgres|kopiur|snapshot-controller|openebs") &&
             pr.labels.exists(l, l.name in ["type/digest", "type/patch", "type/minor"])
 skills:
   # The skills in .claude/skills/ serve Claude Code on the workstation.
