@@ -80,6 +80,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   renders as empty, and the owner pushes it. Every other change goes on one branch per concern
   other than `main` in a pull request that the owner opens and merges, because a push to `main`
   deploys without its checks.
+- A pull request title follows the rules of the first line of a commit message, because the squash
+  merge makes it the subject on `main`. Its branch is named `type/subject`, such as
+  `feat/unifi-mcp`. A handover of a change to the owner names the branch, the title and the body.
 
 ### GitOps and Live Changes
 
