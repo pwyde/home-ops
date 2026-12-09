@@ -35,7 +35,6 @@ spec:
               ALBUM_LEVELS: 1
               LOG_LEVEL: DEBUG
               ROOT_PATH: /photos
-              SET_ALBUM_THUMBNAIL: random
               # Synchronization mode, which applies changes in the structure of external libraries
               # to albums that already exist. Possible modes:
               # 0 = Do nothing.
