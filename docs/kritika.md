@@ -65,7 +65,7 @@ superuser for either:
 
 The `Database` resource creates the extensions `vector` and `vchord`, which only a superuser can
 create. Its `vchord` version is the version of the VectorChord image that the `ClusterImageCatalog`
-mounts for PostgreSQL 19, the fork of PGSTY. Renovate updates the image and the version together,
+mounts for PostgreSQL 19, the image of PGSTY. Renovate updates the image and the version together,
 and the operator then updates the extension. Immich runs on PostgreSQL 18 with another image, so a
 change of either image leaves the other application alone.
 
