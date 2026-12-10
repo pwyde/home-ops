@@ -14,7 +14,7 @@ VE, look up an address of the pool with ARP instead, so the `CiliumL2Announcemen
 
 | Side    | AS      | Address         | Configuration                                        |
 | ------- | ------- | --------------- | ---------------------------------------------------- |
-| UCG     | `64513` | `192.168.1.1`   | The BGP configuration in UniFi Network               |
+| UCG     | `64513` | `192.168.20.1`  | The BGP configuration in UniFi Network               |
 | `k8s-1` | `64514` | `192.168.20.21` | `kubernetes/apps/kube-system/cilium/config/bgp.yaml` |
 
 Cilium advertises the LoadBalancer address of every Service and no pod or node networks.
@@ -26,6 +26,8 @@ as a file in the format of FRRouting (FRR), which is uploaded under **Settings >
 Routing Table > BGP**, and keeps it across firmware updates. The file defines the cluster as a peer
 group, so that another node needs only one more `neighbor` line. Its route maps accept only the
 addresses of the pool from the cluster and send no routes to the cluster, which does not use them.
+Cilium peers with `192.168.20.1`, the address of the UCG in the node subnet. The router ID
+`192.168.1.1` in the file only names the UCG in BGP and does not select the address of the session.
 The prefix lists and route maps follow the `router bgp` section, as the UniFi article requires:
 
 ```text
