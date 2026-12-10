@@ -125,9 +125,10 @@ with the tunnel. The test below verifies a restored route.
 
 A test in a maintenance window shows that the probe fails closed. Before the test,
 `probe_success{job="probe/monitoring/vpn-tcp"}` and `up{job="probe/monitoring/vpn-tcp"}` both return
-`1`. While the VPN client is paused, `probe_success` drops to `0` and `up` stays `1`, so the tunnel
-and not the exporter failed, and `BlackboxVpnDown` fires after 5 minutes. After the VPN client
-resumes, `probe_success` returns to `1`. The pause interrupts the internet access of every device
+`1`. Pause the VPN client and check that `probe_success` drops to `0` while `up` stays `1`,
+confirming that the scrape still succeeds but the TCP probe fails. Leave the client paused until
+`BlackboxVpnDown` fires, then resume it and confirm that `probe_success` returns to `1`. The pause
+interrupts the internet access of every device
 whose traffic goes through the tunnel.
 
 ## UCG Certificate
