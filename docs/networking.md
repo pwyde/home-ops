@@ -26,6 +26,8 @@ as a file in the format of FRRouting (FRR), which is uploaded under **Settings >
 Routing Table > BGP**, and keeps it across firmware updates. The file defines the cluster as a peer
 group, so that another node needs only one more `neighbor` line. Its route maps accept only the
 addresses of the pool from the cluster and send no routes to the cluster, which does not use them.
+Cilium peers with `192.168.20.1`, the address of the UCG in the node subnet. The router ID
+`192.168.1.1` in the file only names the UCG in BGP and does not select the address of the session.
 The prefix lists and route maps follow the `router bgp` section, as the UniFi article requires:
 
 ```text
