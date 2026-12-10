@@ -102,8 +102,13 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
 ## UCG Certificate
 
 The [UniFi Easy Encrypt][easy-encrypt] script requests a Let's Encrypt certificate for the UniFi
-console on the UCG. A DNS record for the hostname of the UCG must exist first, because the script
-resolves and validates that hostname.
+console on the UCG. Before it requests the certificate, the script checks that the hostname of the
+UCG resolves through the public DNS server in `--external-dns` to the address in `--server-ip`.
+The WAN address of the UCG is shared through carrier-grade NAT, so no public record points to the
+UCG. A run of the script therefore needs a temporary `A` record for `unifi.wyde.network` in
+Cloudflare, with the proxy off, that points to the address in `--server-ip`, such as
+`192.168.1.1`. The record is deleted after the run. Certbot renews the certificate through the
+DNS-01 challenge of Cloudflare and does not need the record.
 
 The script needs `keytool`, which the UCG did not include at the time of writing. These commands run
 in an SSH session on the UCG and install `keytool` and the script:
@@ -137,7 +142,7 @@ This command requests the certificate:
 bash ~/.local/bin/unifi-easy-encrypt.sh --email <email> --fqdn unifi.wyde.network \
   --dns-challenge --dns-provider cloudflare \
   --dns-provider-credentials /root/.secrets/EUS/cloudflare.ini \
-  --external-dns 1.1.1.1 --prevent-modify-firewall --skip
+  --external-dns 1.1.1.1 --server-ip 192.168.1.1 --prevent-modify-firewall --skip
 ```
 
 | Option                      | Effect                                                                   |
@@ -145,6 +150,7 @@ bash ~/.local/bin/unifi-easy-encrypt.sh --email <email> --fqdn unifi.wyde.networ
 | `--email`                   | The address for the renewal notices of Let's Encrypt.                    |
 | `--fqdn`                    | The hostname of the UCG, which the certificate names.                    |
 | `--external-dns`            | The DNS server that resolves and validates the hostname, here `1.1.1.1`. |
+| `--server-ip`               | The address that the temporary record of the hostname points to.         |
 | `--prevent-modify-firewall` | Keeps the script from opening and closing port `80` on the gateway.      |
 | `--skip`                    | Skips every prompt, so that the script runs without input.               |
 
