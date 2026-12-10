@@ -13,3 +13,10 @@ force_recreate: false
 reconciliation:
   enabled: true
   interval: 3600
+---
+name: doco-cd
+working_dir: ./docker/.doco-cd
+compose_files:
+  - docker-compose.app.yaml
+external_secrets:
+  SECRET_PROVIDER_ACCESS_TOKEN: op://Kubernetes/doco-cd/DOCOCD_OP_SERVICE_ACCOUNT_TOKEN
