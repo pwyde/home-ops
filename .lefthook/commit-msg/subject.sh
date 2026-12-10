@@ -17,7 +17,7 @@ main() {
   fi
 
   if [[ ! "${subject}" =~ ${PATTERN} ]]; then
-    echo "The first line does not follow type(scope): subject from AGENTS.md:" >&2
+    echo "The first line does not follow type[(scope)][!]: subject from AGENTS.md:" >&2
     echo "  ${subject}" >&2
     return 1
   fi
