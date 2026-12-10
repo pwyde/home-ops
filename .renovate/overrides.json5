@@ -11,13 +11,25 @@
       enabled: false,
     },
     {
-      // The CNPG preset also reads the vchord pin of kritika as a tensorchord version, but its
-      // PostgreSQL 19 mounts the image that the renovate comment of the pin names.
-      description: "Track the vchord pin of kritika only against its own image",
+      // The CNPG preset also reads the vchord pins of kritika and memini as tensorchord versions,
+      // but their PostgreSQL 19 mounts the image that the renovate comment of each pin names.
+      description: "Track the vchord pins of kritika and memini only against their own image",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/tensorchord/vchord-scratch"],
-      matchFileNames: ["kubernetes/apps/kritika-system/kritika/database/database.yaml"],
+      matchFileNames: [
+        "kubernetes/apps/ai/memini/database/database.yaml",
+        "kubernetes/apps/kritika-system/kritika/database/database.yaml",
+      ],
       enabled: false,
+    },
+    {
+      // The pgsty tags append the PostgreSQL major version, which the version pins omit. The pins
+      // belong to clusters on PostgreSQL 19, so only its tags count.
+      description: "Read the vchord pins against the pgsty tags without the major suffix",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/pgsty/cnpg/vchord"],
+      matchFileNames: ["**/database.yaml"],
+      extractVersion: "^(?<version>\\d+\\.\\d+\\.\\d+)-19$",
     },
     {
       // postgres-backup dumps the clusters in default, which run PostgreSQL 18, and pg_dump does

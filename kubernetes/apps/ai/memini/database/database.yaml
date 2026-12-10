@@ -14,5 +14,5 @@ spec:
     - name: vector
     # memini expects the version of the VectorChord image that the catalog mounts for its major.
     - name: vchord
-      # renovate: datasource=docker depName=ghcr.io/home-operations/vchord
+      # renovate: datasource=docker depName=ghcr.io/pgsty/cnpg/vchord
       version: "1.5.0"
