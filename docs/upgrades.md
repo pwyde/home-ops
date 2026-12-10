@@ -130,6 +130,13 @@ the application raises `CNPG_MAJOR`:
   only when a Secret changes, not when it is created. The application therefore restarts by hand
   with `kubectl rollout restart`, so that it reads the new password and creates its schema.
 
+A change of the VectorChord image in the catalog restarts the clusters of that major version with a
+switchover as well. When the new image keeps its files in other folders than the old one, the former
+primary can stay in `CrashLoopBackOff` with `could not access file "vchord"`, because it reads the
+new configuration but still mounts the old image. The operator then waits and does not replace that
+pod. After `kubectl get clusters.postgresql.cnpg.io -A` shows the new primary as healthy, the owner
+deletes the pod, and the operator recreates it on its volume with the new image.
+
 Each major version archives to its own backup folder. The `postgres-backup-local` image follows the
 newest major version in `default`, because `pg_dump` does not dump a newer server.
 
