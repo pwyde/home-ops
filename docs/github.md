@@ -38,12 +38,11 @@ repository stay read-only.
 
 ### Pull Request Title
 
-A squash merge makes the title of a pull request the subject on `main`, as
-[Pull Request Settings](#pull-request-settings) describes. The job **Pull Request Title** therefore
-fails on a title that does not follow `type(scope): subject` with a type from the root `AGENTS.md`,
-in which the scope and the `!` are optional. It checks only this form, not the other rules for the
-first line. The workflow runs again when the title changes, because CI does not, and the ruleset of
-`main` requires the check.
+A squash merge makes the title of a pull request the subject on `main`, as [Pull Request
+Settings](#pull-request-settings) describes. The job **Pull Request Title** therefore fails on a
+title that does not follow `type[(scope)][!]: subject` with a type from the root `AGENTS.md`. It
+checks only this form, not the other rules for the first line. The workflow runs again when the
+title changes, because CI does not, and the ruleset of `main` requires the check.
 
 ## Ruleset
 
