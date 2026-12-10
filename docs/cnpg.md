@@ -8,8 +8,9 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 - The `ClusterImageCatalog` `postgresql` in `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/`
   maps each PostgreSQL major version to an image and provides VectorChord as an extension image.
   Major 18 mounts the image of tensorchord. Major 19 mounts `ghcr.io/pgsty/cnpg/vchord` from PGSTY,
-  because tensorchord builds no VectorChord for PostgreSQL 19. The PGSTY tags append the major
-  version, such as `1.5.0-19`, which a Renovate rule strips for the version pins.
+  because tensorchord builds no VectorChord for PostgreSQL 19. PGSTY maintains a fork of VectorChord
+  1.1.1 with its own versions from 1.2.0 on. Its tags append the major version, such as `1.5.0-19`,
+  which a Renovate rule strips for the version pins.
 - `CNPG_MAJOR` selects the major version of each cluster, so each cluster moves to another major
   version on its own. Immich runs on 18, and kritika and memini run on 19.
 - The component creates the `Cluster` `<app>-postgres` in the namespace of the application, with

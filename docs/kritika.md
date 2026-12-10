@@ -65,9 +65,9 @@ superuser for either:
 
 The `Database` resource creates the extensions `vector` and `vchord`, which only a superuser can
 create. Its `vchord` version is the version of the VectorChord image that the `ClusterImageCatalog`
-mounts for PostgreSQL 19, the image of PGSTY. Renovate updates the image and the version together,
-and the operator then updates the extension. Immich runs on PostgreSQL 18 with another image, so a
-change of either image leaves the other application alone.
+mounts for PostgreSQL 19, the VectorChord fork of PGSTY. Renovate updates the image and the version
+together, and the operator then updates the extension. Immich runs on PostgreSQL 18 with another
+image, so a change of either image leaves the other application alone.
 
 Barman Cloud backs up the cluster to `s3://cloudnative-pg/kritika/`. `postgres-backup` dumps only
 the clusters in `default`, because it reads the superuser Secret of each cluster from its own
