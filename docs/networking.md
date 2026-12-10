@@ -109,6 +109,20 @@ the kill switch on. The alert `BlackboxVpnDown` fires when the probe fails for 5
 and resuming the VPN client under **Settings > VPN > VPN Client** restarts the tunnel. In UniFi
 Network, the events of the traffic route show the node sending traffic through the tunnel.
 
+Flux does not manage the traffic route, so a new UCG or a new node needs it again. It is a traffic
+route in UniFi Network with these settings:
+
+| Setting     | Value                     |
+| ----------- | ------------------------- |
+| Source      | The device of `k8s-1`     |
+| Destination | The IP address `9.9.9.10` |
+| Interface   | The OpenVPN client        |
+| Kill switch | On                        |
+
+UniFi matches the device by its MAC address, so the route needs the new device after a change of the
+network interfaces of the node. Without the route, the probe connects over the WAN and does not fail
+with the tunnel. The test below verifies a restored route.
+
 A test in a maintenance window shows that the probe fails closed. Before the test,
 `probe_success{job="probe/monitoring/vpn-tcp"}` and `up{job="probe/monitoring/vpn-tcp"}` both return
 `1`. While the VPN client is paused, `probe_success` drops to `0` and `up` stays `1`, so the tunnel
