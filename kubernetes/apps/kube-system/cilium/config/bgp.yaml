@@ -44,6 +44,6 @@ spec:
       peers:
         - name: unifi
           peerASN: 64513
-          peerAddress: 192.168.1.1
+          peerAddress: 192.168.20.1
           peerConfigRef:
             name: bgp-peer-config-v4

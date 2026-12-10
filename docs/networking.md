@@ -14,7 +14,7 @@ VE, look up an address of the pool with ARP instead, so the `CiliumL2Announcemen
 
 | Side    | AS      | Address         | Configuration                                        |
 | ------- | ------- | --------------- | ---------------------------------------------------- |
-| UCG     | `64513` | `192.168.1.1`   | The BGP configuration in UniFi Network               |
+| UCG     | `64513` | `192.168.20.1`  | The BGP configuration in UniFi Network               |
 | `k8s-1` | `64514` | `192.168.20.21` | `kubernetes/apps/kube-system/cilium/config/bgp.yaml` |
 
 Cilium advertises the LoadBalancer address of every Service and no pod or node networks.
