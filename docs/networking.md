@@ -99,6 +99,38 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
   hubble observe --namespace <namespace> --verdict DROPPED
 ```
 
+## VPN Probe
+
+The UCG sends the traffic of some devices through its OpenVPN client, with the kill switch on, so
+these devices lose internet access while the tunnel passes no traffic. The probe `vpn-tcp` in
+`kubernetes/apps/monitoring/blackbox-exporter/probes/` connects to `9.9.9.10:443`, and a second
+traffic route in UniFi Network sends only this address from `k8s-1` through the tunnel, also with
+the kill switch on. The alert `BlackboxVpnDown` fires when the probe fails for 5 minutes. Pausing
+and resuming the VPN client under **Settings > VPN > VPN Client** restarts the tunnel. In UniFi
+Network, the events of the traffic route show the node sending traffic through the tunnel.
+
+Flux does not manage the traffic route, so a new UCG or a new node needs it again. It is a traffic
+route in UniFi Network with these settings:
+
+| Setting     | Value                     |
+| ----------- | ------------------------- |
+| Source      | The device of `k8s-1`     |
+| Destination | The IP address `9.9.9.10` |
+| Interface   | The OpenVPN client        |
+| Kill switch | On                        |
+
+UniFi matches the device by its MAC address, so the route needs the new device after a change of the
+network interfaces of the node. Without the route, the probe connects over the WAN and does not fail
+with the tunnel. The test below verifies a restored route.
+
+A test in a maintenance window shows that the probe fails closed. Before the test,
+`probe_success{job="probe/monitoring/vpn-tcp"}` and `up{job="probe/monitoring/vpn-tcp"}` both return
+`1`. Pause the VPN client and check that `probe_success` drops to `0` while `up` stays `1`,
+confirming that the scrape still succeeds but the TCP probe fails. Leave the client paused until
+`BlackboxVpnDown` fires, then resume it and confirm that `probe_success` returns to `1`. The pause
+interrupts the internet access of every device
+whose traffic goes through the tunnel.
+
 ## UCG Certificate
 
 The [UniFi Easy Encrypt][easy-encrypt] script requests a Let's Encrypt certificate for the UniFi
