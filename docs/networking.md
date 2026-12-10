@@ -99,6 +99,23 @@ kubectl -n kube-system exec ds/cilium -c cilium-agent -- \
   hubble observe --namespace <namespace> --verdict DROPPED
 ```
 
+## VPN Probe
+
+The UCG sends the traffic of some devices through its OpenVPN client, with the kill switch on, so
+these devices lose internet access while the tunnel passes no traffic. The probe `vpn-tcp` in
+`kubernetes/apps/monitoring/blackbox-exporter/probes/` connects to `9.9.9.10:443`, and a second
+traffic route in UniFi Network sends only this address from `k8s-1` through the tunnel, also with
+the kill switch on. The alert `BlackboxVpnDown` fires when the probe fails for 5 minutes. Pausing
+and resuming the VPN client under **Settings > VPN > VPN Client** restarts the tunnel. In UniFi
+Network, the events of the traffic route show the node sending traffic through the tunnel.
+
+A test in a maintenance window shows that the probe fails closed. Before the test,
+`probe_success{job="probe/monitoring/vpn-tcp"}` and `up{job="probe/monitoring/vpn-tcp"}` both return
+`1`. While the VPN client is paused, `probe_success` drops to `0` and `up` stays `1`, so the tunnel
+and not the exporter failed, and `BlackboxVpnDown` fires after 5 minutes. After the VPN client
+resumes, `probe_success` returns to `1`. The pause interrupts the internet access of every device
+whose traffic goes through the tunnel.
+
 ## UCG Certificate
 
 The [UniFi Easy Encrypt][easy-encrypt] script requests a Let's Encrypt certificate for the UniFi
