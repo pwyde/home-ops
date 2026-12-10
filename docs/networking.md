@@ -14,62 +14,49 @@ VE, look up an address of the pool with ARP instead, so the `CiliumL2Announcemen
 
 | Side    | AS      | Address         | Configuration                                        |
 | ------- | ------- | --------------- | ---------------------------------------------------- |
-| UCG     | `64513` | `192.168.1.1`   | `/etc/frr/frr.conf` on the UCG                       |
+| UCG     | `64513` | `192.168.1.1`   | The BGP configuration in UniFi Network               |
 | `k8s-1` | `64514` | `192.168.20.21` | `kubernetes/apps/kube-system/cilium/config/bgp.yaml` |
 
 Cilium advertises the LoadBalancer address of every Service and no pod or node networks.
 
 ### Configure the UCG
 
-BGP is not officially supported on the UCG, but the device includes FRRouting (FRR) with the BGP
-daemon disabled. These steps run in an SSH session on the UCG. The first command enables the BGP
-daemon:
-
-```bash
-sed -i 's/bgpd=no/bgpd=yes/g' /etc/frr/daemons
-```
-
-`/etc/frr/frr.conf` then defines the cluster as a peer group, so that another node needs only one
-more `neighbor` line:
+The UCG supports [BGP][unifi-bgp] from UniFi OS 4.2.12 on. UniFi Network takes the configuration
+as a file in the format of FRRouting (FRR), which is uploaded under **Settings > Policy Engine >
+Routing Table > BGP**, and keeps it across firmware updates. The file defines the cluster as a peer
+group, so that another node needs only one more `neighbor` line. Its route maps accept only the
+addresses of the pool from the cluster and send no routes to the cluster, which does not use them.
+The prefix lists and route maps follow the `router bgp` section, as the UniFi article requires:
 
 ```text
-log syslog informational
-
-! -*- bgp -*-
-!
-hostname unifi
-frr defaults traditional
-log file stdout
-!
 router bgp 64513
   bgp router-id 192.168.1.1
-  no bgp ebgp-requires-policy
-  !
-  ! Peer group for Cilium
   neighbor k8s peer-group
   neighbor k8s remote-as 64514
-  ! Neighbors for Cilium
   neighbor 192.168.20.21 peer-group k8s
-  !
   address-family ipv4 unicast
-    redistribute connected
-    neighbor k8s next-hop-self
     neighbor k8s soft-reconfiguration inbound
+    neighbor k8s route-map k8s-in in
+    neighbor k8s route-map k8s-out out
   exit-address-family
-  !
-line vty
-```
-
-This command enables and starts FRR:
-
-```bash
-systemctl enable frr.service && systemctl start frr.service
+exit
+!
+ip prefix-list k8s-lb seq 10 permit 192.168.20.20/32
+ip prefix-list k8s-lb seq 20 permit 192.168.20.32/27 ge 32
+!
+route-map k8s-in permit 10
+  match ip address prefix-list k8s-lb
+exit
+!
+route-map k8s-out deny 10
+exit
 ```
 
 ### Verify the Session
 
-On the UCG, `vtysh -c 'show ip bgp'` lists the routes that the cluster announces. In the cluster,
-this command shows the state of the session and the number of routes in each direction:
+In an SSH session on the UCG, `vtysh -c 'show ip bgp'` lists the routes that the cluster
+announces. In the cluster, this command shows the state of the session and the number of routes in
+each direction:
 
 ```bash
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg shell -- bgp/peers
@@ -159,4 +146,5 @@ bash ~/.local/bin/unifi-easy-encrypt.sh --email <email> --fqdn unifi.wyde.networ
 | `--prevent-modify-firewall` | Keeps the script from opening and closing port `80` on the gateway.      |
 | `--skip`                    | Skips every prompt, so that the script runs without input.               |
 
+[unifi-bgp]: https://help.ui.com/hc/en-us/articles/16271338193559-UniFi-Border-Gateway-Protocol-BGP
 [easy-encrypt]: https://community.ui.com/questions/UniFi-Installation-Scripts-or-UniFi-Easy-Update-Script-or-UniFi-Lets-Encrypt-or-UniFi-Easy-Encrypt-/ccbc7530-dd61-40a7-82ec-22b17f027776
