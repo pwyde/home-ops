@@ -23,12 +23,13 @@
       enabled: false,
     },
     {
-      // The pgsty tags append the PostgreSQL major version, which the version pins omit.
+      // The pgsty tags append the PostgreSQL major version, which the version pins omit. The pins
+      // belong to clusters on PostgreSQL 19, so only its tags count.
       description: "Read the vchord pins against the pgsty tags without the major suffix",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/pgsty/cnpg/vchord"],
       matchFileNames: ["**/database.yaml"],
-      extractVersion: "^(?<version>\\d+\\.\\d+\\.\\d+)-\\d+$",
+      extractVersion: "^(?<version>\\d+\\.\\d+\\.\\d+)-19$",
     },
     {
       // postgres-backup dumps the clusters in default, which run PostgreSQL 18, and pg_dump does
