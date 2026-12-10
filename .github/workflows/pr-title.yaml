@@ -32,6 +32,6 @@ jobs:
           pattern='^(feat|fix|docs|style|refactor|perf|chore|revert)(\([a-z0-9._/-]+\))?!?: [^ ]'
           printf 'Title: %s\n' "${TITLE}"
           if [[ ! "${TITLE}" =~ ${pattern} ]]; then
-            echo "::error::The title does not follow type(scope): subject from AGENTS.md."
+            echo "::error::The title does not follow type[(scope)][!]: subject from AGENTS.md."
             exit 1
           fi

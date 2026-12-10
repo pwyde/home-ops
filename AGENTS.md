@@ -58,13 +58,13 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 
 - Commits are GPG-signed through `commit.gpgsign`; never bypass signing.
 - Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) and
-  the 50/72 rule. The first line, `type(scope): subject`, is lowercase except for case-sensitive
-  names such as `README.md`, in the imperative mood and without a final period:
+  the 50/72 rule. The first line, `type[(scope)][!]: subject`, is lowercase except for
+  case-sensitive names such as `README.md`, in the imperative mood and without a final period:
   `fix(cloudflared): make tunnel id secret optional`.
 - Type: `feat` (also a new setting), `fix`, `docs`, `style`, `refactor`, `perf`, `chore`
-  (maintenance such as a package update) or `revert`. A change under `.github/` uses `chore(ci)`,
-  even when it fixes or adds something. A change that breaks existing use, such as a major chart
-  update, adds `!` before the colon.
+  (maintenance such as a package update) or `revert`. The scope is optional, but a change under
+  `.github/` uses `chore(ci)`, even when it fixes or adds something. A change that breaks existing
+  use, such as a major chart update, adds `!` before the colon.
 - Body: what changed and why in at most three lines, one blank line after the first line and wrapped
   at 72 columns. It leaves out what the diff shows, such as the files and sections changed, and is
   omitted when the first line says enough.
@@ -73,7 +73,7 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   because only the human who commits can claim authorship.
 - Hooks: the lefthook pre-commit hook formats and checks staged files and runs `mise lock` when
   `.mise/config.toml` changes. The commit-msg hook rejects a first line that does not follow
-  `type(scope): subject` or has more than 50 characters. Commits never skip them with
+  `type[(scope)][!]: subject` or has more than 50 characters. Commits never skip them with
   `--no-verify`.
 - Agents commit and push only on request. A change that deploys nothing, or that changes only
   alerts, dashboards or a raised memory limit or request, goes directly to `main`: Markdown, the

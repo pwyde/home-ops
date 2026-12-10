@@ -7,7 +7,7 @@
 | CI                 | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand  | Renders the Flux tree, pulls new images onto the node, audits the workflows and reports `Build Success`. |
 | Labeler            | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                 | Labels the pull request by the paths in `.github/labeler.yaml`.                                          |
 | Label Sync         | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand | Makes the labels of the repository match `.github/labels.yaml`.                                          |
-| Pull Request Title | `.github/workflows/pr-title.yaml`   | On a pull request to `main` and when its title changes  | Checks that the title follows `type(scope): subject`.                                                    |
+| Pull Request Title | `.github/workflows/pr-title.yaml`   | On a pull request to `main` and when its title changes  | Checks that the title follows `type[(scope)][!]: subject`.                                               |
 | Renovate           | `.github/workflows/renovate.yaml`   | Hourly at minute 20 and by hand                         | Runs Renovate, which opens the update pull requests.                                                     |
 
 ### CI
@@ -38,12 +38,11 @@ repository stay read-only.
 
 ### Pull Request Title
 
-A squash merge makes the title of a pull request the subject on `main`, as
-[Pull Request Settings](#pull-request-settings) describes. The job **Pull Request Title** therefore
-fails on a title that does not follow `type(scope): subject` with a type from the root `AGENTS.md`,
-in which the scope and the `!` are optional. It checks only this form, not the other rules for the
-first line. The workflow runs again when the title changes, because CI does not, and the ruleset of
-`main` requires the check.
+A squash merge makes the title of a pull request the subject on `main`, as [Pull Request
+Settings](#pull-request-settings) describes. The job **Pull Request Title** therefore fails on a
+title that does not follow `type[(scope)][!]: subject` with a type from the root `AGENTS.md`. It
+checks only this form, not the other rules for the first line. The workflow runs again when the
+title changes, because CI does not, and the ruleset of `main` requires the check.
 
 ## Ruleset
 
