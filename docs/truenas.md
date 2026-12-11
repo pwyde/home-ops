@@ -25,27 +25,47 @@ container of Traefik has its own network namespace and still answers for `192.16
 
 ## Doco-CD
 
-The TrueNAS SCALE UI deploys only
-[`docker/.doco-cd/docker-compose.updater.yaml`](../docker/.doco-cd/docker-compose.updater.yaml),
-the bootstrap updater. The updater deploys the main Doco-CD instance from
-[`docker-compose.app.yaml`](../docker/.doco-cd/docker-compose.app.yaml) through
-`.doco-cd.updater.yaml` in the same directory, so that file is never deployed through the UI. The
-main instance then deploys each stack in `docker/truenas/`.
+The main Doco-CD instance from
+[`docker/.doco-cd/docker-compose.app.yaml`](../docker/.doco-cd/docker-compose.app.yaml) runs as the
+Compose project `doco-cd`. It polls `main` hourly and deploys each stack in `docker/truenas/`, and
+the document `doco-cd` in [`docker/truenas/.doco-cd.yaml`](../docker/truenas/.doco-cd.yaml) makes it
+deploy its own stack as well.
 
 The main instance runs with self-update on. When it deploys a change to its own stack, a copy of its
 container replaces it. The copy keeps the environment variables and mounts of the container but not
 the files that Compose copies into it, so the poll settings are in `POLL_CONFIG` and the 1Password
 token is a file on the NAS that the secret `1pw_token` mounts.
 
-The volume `doco-cd_data` is external, so that it outlasts every update. Docker Compose therefore
-does not create it, and the updater fails while it is missing. On a new or rebuilt host,
-`docker volume create doco-cd_data` creates it before the updater starts. The volume holds only the
-cache of the repository and the journal of the self-update, so it starts empty and needs no restore.
+The volume `doco-cd_data` is external, so that it outlasts every update, and Docker Compose
+therefore does not create it. The volume holds only the cache of the repository and the journal of
+the self-update, so it starts empty and needs no restore.
 
-### Move to Self-Update
+### Install or Rebuild
 
-The updater and the main instance must never both deploy the stack of the main instance. These
-steps hand the stack over from the updater to the main instance:
+A new or rebuilt host starts the main instance once by hand, and the instance then keeps itself up
+to date. No updater app or cron job takes part.
+
+1. Create the token file at the path that the secret `1pw_token` names in `docker-compose.app.yaml`.
+   It holds the token of the 1Password service account in
+   `op://Kubernetes/doco-cd/DOCOCD_OP_SERVICE_ACCOUNT_TOKEN`.
+2. Create the volume, download the compose file and start the project in a shell on the NAS:
+
+   ```bash
+   docker volume create doco-cd_data
+   curl -fsSLo /tmp/docker-compose.app.yaml \
+     https://raw.githubusercontent.com/pwyde/home-ops/main/docker/.doco-cd/docker-compose.app.yaml
+   docker compose -p doco-cd -f /tmp/docker-compose.app.yaml up -d
+   ```
+
+3. Check that `docker inspect doco-cd` shows the state `healthy` and that the job `dococd` in
+   VictoriaMetrics reports the instance. Its first poll deploys the stacks in `docker/truenas/`.
+
+### One-Time Move to Self-Update
+
+Before self-update, the bootstrap updater `doco-cd-updater` from
+[`docker-compose.updater.yaml`](../docker/.doco-cd/docker-compose.updater.yaml) deployed the main
+instance. These steps hand the stack of the main instance over to the instance itself, once, on the
+host that the updater set up. The updater and the main instance must never both deploy that stack.
 
 1. After the merge that turns self-update on, wait until the updater has recreated `doco-cd`.
    `docker inspect doco-cd` then shows a new `State.StartedAt`, the variable
