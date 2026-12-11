@@ -43,8 +43,10 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./config/dynamic:/dynamic
-      - certs:/certs
+      - traefik_certs:/certs
 
 volumes:
-  certs:
+  # A new key instead of a new name for certs changes the service, so Compose recreates
+  # Traefik with this volume.
+  traefik_certs:
     name: traefik_certs
