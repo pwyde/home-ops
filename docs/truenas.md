@@ -43,7 +43,7 @@ the self-update, so it starts empty and needs no restore.
 ### Install or Rebuild
 
 A new or rebuilt host starts the main instance once by hand, and the instance then keeps itself up
-to date. No updater app or cron job takes part.
+to date.
 
 1. Create the token file at the path that the secret `1pw_token` names in `docker-compose.app.yaml`.
    It holds the token of the 1Password service account in
@@ -60,23 +60,6 @@ to date. No updater app or cron job takes part.
 
 3. Check that `docker inspect doco-cd` shows the state `healthy` and that the job `dococd` in
    VictoriaMetrics reports the instance. Its first poll deploys the stacks in `docker/truenas/`.
-
-### One-Time Move to Self-Update
-
-Before self-update, the bootstrap updater `doco-cd-updater` from
-[`docker-compose.updater.yaml`](../docker/.doco-cd/docker-compose.updater.yaml) deployed the main
-instance. These steps hand the stack of the main instance over to the instance itself, once, on the
-host that the updater set up. The updater and the main instance must never both deploy that stack.
-
-1. After the merge that turns self-update on, wait until the updater has recreated `doco-cd`.
-   `docker inspect doco-cd` then shows a new `State.StartedAt`, the variable
-   `SELF_UPDATE_ENABLED=true` and the mount `/run/secrets/1pw_token`.
-2. Stop the app `doco-cd-updater` in the TrueNAS SCALE UI, and check that its cron job under
-   **System > Advanced Settings > Cron Jobs** is disabled. The app and the token file stay.
-3. Merge the change that adds the stack of the main instance to `docker/truenas/.doco-cd.yaml`.
-4. Verify that the main instance applies a change of `docker-compose.app.yaml` to itself, such as
-   the next image update, through a new `State.StartedAt` and the self-update in its logs. Only
-   then delete the app `doco-cd-updater`.
 
 ## Monitoring
 
