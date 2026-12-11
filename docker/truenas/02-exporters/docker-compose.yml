@@ -1,14 +1,5 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/refs/heads/main/schema/compose-spec.json
-networks:
-  internal:
-    name: internal
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.16.2.0/24
-          gateway: 172.16.2.1
-
 services:
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.13.1
@@ -41,8 +32,6 @@ services:
       - no-new-privileges
     ports:
       - 9633:9633
-    networks:
-      - internal
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.55.1

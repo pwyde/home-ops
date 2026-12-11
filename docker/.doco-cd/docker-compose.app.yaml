@@ -3,15 +3,6 @@
 # Doco-CD instance. With self-update enabled, it replaces its own container when it deploys a
 # change to this stack.
 
-networks:
-  internal:
-    name: internal
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.16.2.0/24
-          gateway: 172.16.2.1
-
 services:
   doco-cd:
     image: ghcr.io/kimdre/doco-cd:0.140.1
@@ -49,8 +40,6 @@ services:
     ports:
       - 8120:8120
       - 9120:9120
-    networks:
-      - internal
     security_opt:
       - no-new-privileges
     volumes:
