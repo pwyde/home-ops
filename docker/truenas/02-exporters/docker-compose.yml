@@ -1,7 +1,9 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/refs/heads/main/schema/compose-spec.json
 networks:
-  default:
+  # A new key instead of default changes the service, so Compose recreates the container
+  # on the new network instead of reconnecting it.
+  exporters:
     name: exporters
 
 services:
@@ -36,6 +38,8 @@ services:
       - no-new-privileges
     ports:
       - 9633:9633
+    networks:
+      - exporters
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.55.1
