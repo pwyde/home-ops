@@ -52,9 +52,9 @@ to date.
 
    ```bash
    docker volume create doco-cd_data
+   url=https://raw.githubusercontent.com/pwyde/home-ops/main/docker/.doco-cd/docker-compose.app.yaml
    compose_dir=$(mktemp -d) &&
-     curl -fsSLo "$compose_dir/docker-compose.app.yaml" \
-       https://raw.githubusercontent.com/pwyde/home-ops/main/docker/.doco-cd/docker-compose.app.yaml &&
+     curl -fsSLo "$compose_dir/docker-compose.app.yaml" "$url" &&
      docker compose -p doco-cd -f "$compose_dir/docker-compose.app.yaml" up -d
    ```
 
