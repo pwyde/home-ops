@@ -3,6 +3,12 @@
 # Doco-CD instance. With self-update enabled, it replaces its own container when it deploys a
 # change to this stack.
 
+networks:
+  # A new key instead of default changes the service, so the self-update replaces the
+  # container instead of reconnecting it, which the applier would roll back.
+  doco:
+    name: doco-cd
+
 services:
   doco-cd:
     image: ghcr.io/kimdre/doco-cd:0.140.1
@@ -40,6 +46,8 @@ services:
     ports:
       - 8120:8120
       - 9120:9120
+    networks:
+      - doco
     security_opt:
       - no-new-privileges
     volumes:
