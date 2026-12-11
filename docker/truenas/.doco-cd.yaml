@@ -13,3 +13,9 @@ force_recreate: false
 reconciliation:
   enabled: true
   interval: 3600
+---
+# The main instance deploys its own stack and replaces its container through self-update.
+name: doco-cd
+working_dir: ./docker/.doco-cd
+compose_files:
+  - docker-compose.app.yaml
