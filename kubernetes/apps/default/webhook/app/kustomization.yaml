@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./externalsecret.yaml
+  - ./helmrelease.yaml
+configMapGenerator:
+  - name: webhook-configmap
+    files:
+      - hooks.yaml=./resources/hooks.yaml
+      - doco-cd.sh=./resources/doco-cd.sh
+generatorOptions:
+  disableNameSuffixHash: true

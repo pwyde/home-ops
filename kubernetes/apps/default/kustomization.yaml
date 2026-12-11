@@ -34,3 +34,4 @@ resources:
   - ./seerr/ks.yaml
   - ./sonarr/ks.yaml
   - ./unpackerr/ks.yaml
+  - ./webhook/ks.yaml
