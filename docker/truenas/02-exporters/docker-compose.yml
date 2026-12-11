@@ -1,5 +1,9 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/refs/heads/main/schema/compose-spec.json
+networks:
+  default:
+    name: exporters
+
 services:
   node-exporter:
     image: quay.io/prometheus/node-exporter:v1.13.1

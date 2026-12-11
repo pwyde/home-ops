@@ -47,4 +47,4 @@ services:
 
 volumes:
   certs:
-    name: certs
+    name: traefik_certs

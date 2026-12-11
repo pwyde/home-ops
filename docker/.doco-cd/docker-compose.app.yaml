@@ -3,6 +3,10 @@
 # Doco-CD instance. With self-update enabled, it replaces its own container when it deploys a
 # change to this stack.
 
+networks:
+  default:
+    name: doco-cd
+
 services:
   doco-cd:
     image: ghcr.io/kimdre/doco-cd:0.140.1
