@@ -4,7 +4,9 @@
 # change to this stack.
 
 networks:
-  default:
+  # A new key instead of default changes the service, so the self-update replaces the
+  # container instead of reconnecting it, which the applier would roll back.
+  doco:
     name: doco-cd
 
 services:
@@ -44,6 +46,8 @@ services:
     ports:
       - 8120:8120
       - 9120:9120
+    networks:
+      - doco
     security_opt:
       - no-new-privileges
     volumes:
