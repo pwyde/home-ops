@@ -75,18 +75,20 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   `.mise/config.toml` changes. The commit-msg hook rejects a first line that does not follow
   `type[(scope)][!]: subject` or has more than 50 characters. Commits never skip them with
   `--no-verify`.
-- Agents commit and push only on request. A change that deploys nothing, or that changes only
-  alerts, dashboards or a raised memory limit or request, goes directly to `main`: Markdown, the
-  skills in `.claude/skills/` and `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the
-  editor and lint settings, `.justfile`, `*.just`, `bootstrap/` and any change that `flate diff`
-  renders as empty, and the owner pushes it. Every other change goes on one branch per concern
-  other than `main` in a pull request that the owner opens and merges, because a push to `main`
-  deploys without its checks.
+- An agent hands over each change as a patch outside the repository, which the owner applies,
+  reviews and commits. An agent commits only when the owner asks for that commit, and the request
+  covers only that commit. Only the owner pushes.
+- A change that deploys nothing, or that changes only alerts, dashboards or a raised memory limit
+  or request, goes directly to `main`: Markdown, the skills in `.claude/skills/` and
+  `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the editor and lint settings,
+  `.justfile`, `*.just`, `bootstrap/` and any change that `flate diff` renders as empty, and the
+  owner pushes it. Every other change goes on one branch per concern other than `main` in a pull
+  request that the owner opens and merges, because a push to `main` deploys without its checks.
 - A pull request title follows the rules of the first line of a commit message, and its description
   those of the body, because the squash merge makes them the message on `main`. The 50 characters
   of the title exclude the number that GitHub appends. Its branch is named `type/subject`, such as
-  `feat/unifi-mcp`. A handover of a change to the owner names the branch, the title and the
-  description.
+  `feat/unifi-mcp`. A handover of a change to the owner names the patch, a file with the commit
+  message, the branch and, for a pull request, the title and the description.
 
 ### GitOps and Live Changes
 
