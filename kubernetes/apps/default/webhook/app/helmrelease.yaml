@@ -74,6 +74,12 @@ spec:
           - path: /tmp
     route:
       app:
+      annotations:
+        gatus.home-operations.com/endpoint: |-
+          path: /hooks/doco-cd
+          conditions:
+            - "[STATUS] == 200"
+            - "[BODY] == Hook rules were not satisfied."
         hostnames:
           - "{{ .Release.Name }}.wyde.network"
         parentRefs:
