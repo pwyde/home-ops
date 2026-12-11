@@ -32,6 +32,27 @@ the bootstrap updater. The updater deploys the main Doco-CD instance from
 `.doco-cd.updater.yaml` in the same directory, so that file is never deployed through the UI. The
 main instance then deploys each stack in `docker/truenas/`.
 
+The main instance runs with self-update on. When it deploys a change to its own stack, a copy of its
+container replaces it. The copy keeps the environment variables and mounts of the container but not
+the files that Compose copies into it, so the poll settings are in `POLL_CONFIG` and the 1Password
+token is a file on the NAS that the secret `1pw_token` mounts. The volume `doco-cd_data` is
+external, so that it outlasts every update.
+
+### Move to Self-Update
+
+The updater and the main instance must never both deploy the stack of the main instance. These
+steps hand the stack over from the updater to the main instance:
+
+1. After the merge that turns self-update on, wait until the updater has recreated `doco-cd`.
+   `docker inspect doco-cd` then shows a new `State.StartedAt`, the variable
+   `SELF_UPDATE_ENABLED=true` and the mount `/run/secrets/1pw_token`.
+2. Stop the app `doco-cd-updater` in the TrueNAS SCALE UI, and check that its cron job under
+   **System > Advanced Settings > Cron Jobs** is disabled. The app and the token file stay.
+3. Merge the change that adds the stack of the main instance to `docker/truenas/.doco-cd.yaml`.
+4. Verify that the main instance applies a change of `docker-compose.app.yaml` to itself, such as
+   the next image update, through a new `State.StartedAt` and the self-update in its logs. Only
+   then delete the app `doco-cd-updater`.
+
 ## Monitoring
 
 VictoriaMetrics in the cluster scrapes TrueNAS through the `ScrapeConfig` resources in
