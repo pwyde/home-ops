@@ -52,9 +52,10 @@ to date. No updater app or cron job takes part.
 
    ```bash
    docker volume create doco-cd_data
-   curl -fsSLo /tmp/docker-compose.app.yaml \
-     https://raw.githubusercontent.com/pwyde/home-ops/main/docker/.doco-cd/docker-compose.app.yaml
-   docker compose -p doco-cd -f /tmp/docker-compose.app.yaml up -d
+   compose_dir=$(mktemp -d) &&
+     curl -fsSLo "$compose_dir/docker-compose.app.yaml" \
+       https://raw.githubusercontent.com/pwyde/home-ops/main/docker/.doco-cd/docker-compose.app.yaml &&
+     docker compose -p doco-cd -f "$compose_dir/docker-compose.app.yaml" up -d
    ```
 
 3. Check that `docker inspect doco-cd` shows the state `healthy` and that the job `dococd` in
