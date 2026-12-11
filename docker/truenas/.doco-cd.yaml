@@ -10,6 +10,9 @@ external_secrets:
   RUSTFS_ACCESS_KEY: op://Kubernetes/rustfs/RUSTFS_ACCESS_KEY
   RUSTFS_SECRET_KEY: op://Kubernetes/rustfs/RUSTFS_SECRET_KEY
 force_recreate: false
+# Each stack deploys a webhook only for main. The relay in the cluster, which signs each request,
+# checks the repository and the branch before Doco-CD loads a configuration.
+webhook_filter: ^refs/heads/main$
 reconciliation:
   enabled: true
   interval: 3600
@@ -19,3 +22,4 @@ name: doco-cd
 working_dir: ./docker/.doco-cd
 compose_files:
   - docker-compose.app.yaml
+webhook_filter: ^refs/heads/main$

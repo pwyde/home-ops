@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/traefik-v3-file-provider.json
+# A file instead of labels on Doco-CD, because its self-update applier copies the labels of the
+# container, and Traefik would then send webhooks to the applier as well.
+http:
+  routers:
+    # Only the webhook path, so the other endpoints of Doco-CD stay off the LAN.
+    doco-cd:
+      rule: Host(`doco-cd.wyde.network`) && Path(`/v1/webhook`)
+      service: doco-cd
+      entryPoints:
+        - https
+      tls: true
+  services:
+    doco-cd:
+      loadBalancer:
+        servers:
+          - url: http://doco-cd:8120
