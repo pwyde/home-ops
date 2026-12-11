@@ -28,7 +28,7 @@ directory tree. An agent reads it before it changes a file in that tree.
   deviates from a default. Extended reasoning, such as investigation history or rejected
   alternatives, belongs in `docs/`.
 - Manifests take precedence where `README.md` or `docs/` disagree with them. A documentation update
-  belongs in the same change as the behavior that it describes.
+  follows in a separate change after the code merges, so that reviews cover code only.
 - YAML files start with `---` and carry a `# yaml-language-server: $schema=` comment when a schema
   exists, except core Kubernetes kinds, which `.vscode/settings.json` already validates.
 

@@ -20,3 +20,7 @@ skills:
   scope:
     kritika-pr-review:
       load: true
+# Documentation follows the code in a separate change, so reviews leave it out.
+ignore:
+  - docs/**
+  - README.md

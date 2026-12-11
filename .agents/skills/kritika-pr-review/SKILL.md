@@ -111,6 +111,9 @@ worse than none. A finding anchors on the changed line and names the dependent f
 - A breaking change that nothing in this repository uses. It gets one checked line with the search
   that returned nothing.
 - Missing evidence. The summary names it as not verified, never as safe.
+- Documentation: a Markdown file, such as in `docs/` or `README.md`, that is missing, outdated or
+  incomplete, or a missing step for the operator. Documentation follows in a separate change after
+  the code merges.
 
 ## For the Confidence Scorer
 
