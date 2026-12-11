@@ -1,14 +1,7 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/refs/heads/main/schema/compose-spec.json
-# Main Doco-CD instance. It is deployed by doco-cd-updater through
-# .doco-cd.updater.yaml; the TrueNAS SCALE UI runs the updater instance.
-
-configs:
-  poll-config.yml:
-    content: |
-      - url: https://github.com/pwyde/home-ops.git
-        reference: main
-        interval: 3600
+# Doco-CD instance. With self-update enabled, it replaces its own container when it deploys a
+# change to this stack.
 
 networks:
   internal:
@@ -23,19 +16,25 @@ services:
   doco-cd:
     image: ghcr.io/kimdre/doco-cd:0.138.0
     container_name: doco-cd
-    configs:
-      - source: poll-config.yml
-        target: /poll-config.yml
     restart: unless-stopped
     environment:
       HTTP_PORT: 8120
       LOG_LEVEL: info
-      POLL_CONFIG_FILE: /poll-config.yml
+      # The self-update applier is a clone of this container, which keeps environment variables
+      # and mounts but not the files that Compose copies in from inline configs.
+      POLL_CONFIG: |
+        - url: https://github.com/pwyde/home-ops.git
+          reference: main
+          interval: 3600
       SECRET_PROVIDER: 1password
-      SECRET_PROVIDER_ACCESS_TOKEN: ${SECRET_PROVIDER_ACCESS_TOKEN}
+      # A file keeps the token out of the container snapshots of the self-update.
+      SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/secrets/1pw_token
       SECRET_PROVIDER_CACHE_ENABLED: true
       SECRET_PROVIDER_CACHE_TTL: 6h
       DEPLOY_CONFIG_BASE_DIR: ./docker/truenas/
+      SELF_UPDATE_ENABLED: true
+      # container_name and the published ports rule out the scale_out strategy.
+      SELF_UPDATE_STRATEGY: applier
     healthcheck:
       test:
         - CMD
@@ -45,6 +44,8 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+    secrets:
+      - 1pw_token
     ports:
       - 8120:8120
       - 9120:9120
@@ -56,5 +57,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - data:/data
 
+secrets:
+  1pw_token:
+    file: /mnt/hdd-data/Home/patrik/.config/doco-cd/1pw_token
+
 volumes:
-  data: {}
+  data:
+    # The volume keeps the repository cache and the self-update journal across updates.
+    external: true
+    name: doco-cd_data
