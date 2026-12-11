@@ -35,8 +35,12 @@ main instance then deploys each stack in `docker/truenas/`.
 The main instance runs with self-update on. When it deploys a change to its own stack, a copy of its
 container replaces it. The copy keeps the environment variables and mounts of the container but not
 the files that Compose copies into it, so the poll settings are in `POLL_CONFIG` and the 1Password
-token is a file on the NAS that the secret `1pw_token` mounts. The volume `doco-cd_data` is
-external, so that it outlasts every update.
+token is a file on the NAS that the secret `1pw_token` mounts.
+
+The volume `doco-cd_data` is external, so that it outlasts every update. Docker Compose therefore
+does not create it, and the updater fails while it is missing. On a new or rebuilt host,
+`docker volume create doco-cd_data` creates it before the updater starts. The volume holds only the
+cache of the repository and the journal of the self-update, so it starts empty and needs no restore.
 
 ### Move to Self-Update
 
