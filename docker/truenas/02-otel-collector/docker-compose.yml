@@ -9,6 +9,10 @@ services:
     image: docker.io/otel/opentelemetry-collector-contrib:0.166.0
     container_name: otel-collector
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
     networks:
       apps:
     expose:
