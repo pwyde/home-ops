@@ -15,7 +15,9 @@
     and:
       - match:
           type: payload-hmac-sha256
-          secret: { { printf "%q" (getenv "GITHUB_WEBHOOK_SECRET") } }
+          # The relay renders this file as a Go template, and a formatter would split the braces.
+          # oxfmt-ignore
+          secret: {{ printf "%q" (getenv "GITHUB_WEBHOOK_SECRET") }}
           parameter:
             source: header
             name: x-hub-signature-256
