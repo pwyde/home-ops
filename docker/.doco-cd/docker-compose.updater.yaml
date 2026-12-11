@@ -18,7 +18,7 @@ secrets:
 
 services:
   app:
-    image: ghcr.io/kimdre/doco-cd:0.138.0
+    image: ghcr.io/kimdre/doco-cd:0.140.1
     container_name: doco-cd-updater
     configs:
       - source: poll-config.yml
