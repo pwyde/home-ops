@@ -184,6 +184,100 @@ The path depends on the secret, so the `Receiver` reports it:
 kubectl -n flux-system get receiver github-webhook -o jsonpath='{.status.webhookPath}'
 ```
 
+## Personal Access Tokens
+
+GitHub CLI (`gh`) on the workstation uses two fine-grained personal access tokens of the GitHub
+account, which **Settings > Developer settings > Personal access tokens > Fine-grained tokens**
+lists with their expiration dates. Each token has one purpose:
+
+- `workstation-gh-readonly` lets coding agents, scripts and every other non-interactive use of `gh`
+  read pull requests, checks, releases and code on GitHub, for example the findings of kritika on a
+  pull request or the release notes of an update. It cannot change anything on GitHub.
+- `workstation-gh-pr-write` lets the owner create, edit and comment on the pull requests of the
+  selected repositories from an interactive fish shell, for example with `gh pr create`. 1Password
+  asks for approval before it passes the token to `gh`.
+
+| Token                     | Repository access                                      | Permissions                                                                                     | Stored in                                                                                      |
+| ------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `workstation-gh-readonly` | **Public repositories**                                | None, so it reads public repositories only                                                      | The login of `gh` in the system keyring                                                        |
+| `workstation-gh-pr-write` | **Only select repositories**: `<account>/<repository>` | **Pull requests**: Read and write; **Actions**, **Commit statuses** and **Contents**: Read-only | The field `token` of the item `GitHub Personal Access Token` in the 1Password vault `Personal` |
+
+An interactive fish shell runs `gh` with `workstation-gh-pr-write`. The file
+`~/.config/fish/conf.d/30-1password.fish` loads `~/.config/op/plugins.sh` in interactive shells
+only, which `op plugin init gh` wrote and which makes `gh` an alias of `op plugin run -- gh`. The
+1Password shell plugin asks for approval and then passes the token to `gh` for that command. Every
+other shell, such as a script or the bash shell of a coding agent, runs `gh` with its own login,
+`workstation-gh-readonly`. `.claude/settings.json` also denies coding agents the commands that
+print a token or merge a pull request.
+
+`command gh auth status` shows the login of `gh` without the plugin, and `type gh` shows whether
+the alias is active in the current shell.
+
+### Set Up the Tokens
+
+These steps set up both tokens on a new workstation, with `gh`, the 1Password app and the 1Password
+CLI (`op`) installed and the CLI integration of the app turned on:
+
+1. Under **Fine-grained tokens**, select **Generate new token** and create `workstation-gh-readonly`
+   with an **Expiration**, the **Repository access** **Public repositories** and no permissions.
+2. Store it as the login of `gh`: run the command below, paste the token, press Enter and then
+   Ctrl+D.
+
+   ```fish
+   command gh auth login --hostname github.com --git-protocol ssh --with-token
+   ```
+
+3. Create `workstation-gh-pr-write` the same way, with the repository access and the permissions in
+   the table above. GitHub adds **Metadata**: Read-only itself.
+4. Run `op plugin init gh`, select **Import into 1Password**, paste the token, choose the vault
+   `Personal` and select **Use as global default on my system**. 1Password creates the item
+   `GitHub Personal Access Token`, and `op` writes `~/.config/op/plugins.sh`. The plugin reads the
+   token only from a field named `token`, and `op` offers to rename a field with another name on
+   its first use.
+5. Create `~/.config/fish/conf.d/30-1password.fish` with this content:
+
+   ```fish
+   # 1Password shell plugins: gh and the other commands that "op plugin init"
+   # registers take their credentials from 1Password, which asks for approval
+   # before it hands them out. For gh, that is the token workstation-gh-pr-write,
+   # which can write the pull requests of the repositories that it selects. Only
+   # interactive shells load the plugins, so scripts and coding agents keep gh's
+   # own read-only login. op writes the aliases to plugins.sh in a syntax that fish
+   # accepts as well. Skipped while op or the file is missing.
+   set -l config_home $HOME/.config
+   set -q XDG_CONFIG_HOME[1] && set config_home $XDG_CONFIG_HOME
+   if status is-interactive && command -q op && test -f $config_home/op/plugins.sh
+       source $config_home/op/plugins.sh
+   end
+   ```
+
+6. Verify both tokens in a new terminal. `type gh` shows the alias `op plugin run -- gh`,
+   `gh pr list --repo <account>/<repository>` asks for the approval of 1Password and lists the open
+   pull requests, and `command gh auth status` shows the account as logged in from the keyring.
+
+### Rotate a Token
+
+GitHub sends an email before a token expires. These steps replace a token and keep its name and
+permissions:
+
+1. Open the token under **Settings > Developer settings > Personal access tokens > Fine-grained
+   tokens**, select **Regenerate token**, choose the new expiration and copy the new token.
+2. Store the new token:
+   - `workstation-gh-pr-write`: in 1Password, edit the item `GitHub Personal Access Token` and
+     replace the value of the field `token`. The plugin requires the field name `token`, so the
+     field keeps it.
+   - `workstation-gh-readonly`: in a fish shell, run the command below, paste the token, press
+     Enter and then Ctrl+D. `command` skips the alias, because `gh auth login` refuses to store a
+     login while the plugin passes a token.
+
+     ```fish
+     command gh auth login --hostname github.com --git-protocol ssh --with-token
+     ```
+
+3. Verify the new token in a new terminal. `gh pr list --repo <account>/<repository>` asks for the
+   approval of 1Password and lists the open pull requests, and `command gh auth status` shows the
+   account as logged in from the keyring.
+
 ## Secrets
 
 The repository secret `OP_SERVICE_ACCOUNT_TOKEN` holds the token of the 1Password service account
