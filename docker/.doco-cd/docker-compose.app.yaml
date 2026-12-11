@@ -32,6 +32,9 @@ services:
       SELF_UPDATE_ENABLED: true
       # container_name and the published ports rule out the scale_out strategy.
       SELF_UPDATE_STRATEGY: applier
+      # The relay in the cluster signs its requests with this secret and forwards only pushes to
+      # main. The port stays on the LAN.
+      WEBHOOK_SECRET_FILE: /run/secrets/webhook_secret
     healthcheck:
       test:
         - CMD
@@ -43,6 +46,7 @@ services:
       retries: 3
     secrets:
       - 1pw_token
+      - webhook_secret
     ports:
       - 8120:8120
       - 9120:9120
@@ -57,6 +61,8 @@ services:
 secrets:
   1pw_token:
     file: /mnt/hdd-data/Home/patrik/.config/doco-cd/1pw_token
+  webhook_secret:
+    file: /mnt/hdd-data/Home/patrik/.config/doco-cd/webhook_secret
 
 volumes:
   data:
