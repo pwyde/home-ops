@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: webhook
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: webhook
+  # Keeps the settings of the policy on the Gateway, which a route policy replaces otherwise.
+  mergeType: StrategicMerge
+  requestBuffer:
+    # Envoy rejects a larger body with 413 before the relay reads it. A push from GitHub is far
+    # smaller, and a push that exceeds the limit still deploys through the hourly poll.
+    limit: 5Mi
