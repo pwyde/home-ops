@@ -17,7 +17,7 @@ services:
     container_name: doco-cd
     restart: unless-stopped
     environment:
-      HTTP_PORT: &httpPort 8120
+      HTTP_PORT: 8120
       LOG_LEVEL: info
       # The self-update applier is a clone of this container, which keeps environment variables
       # and mounts but not the files that Compose copies in from inline configs.
@@ -53,21 +53,13 @@ services:
       - 9120:9120
     networks:
       - doco
+      # Traefik reaches the webhook through apps, with the route in its dynamic configuration.
       - apps
     security_opt:
       - no-new-privileges
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - data:/data
-    labels:
-      traefik.enable: "true"
-      # Traefik routes only the webhook path, so the other endpoints of Doco-CD stay off the LAN.
-      traefik.http.routers.doco-cd.entrypoints: https
-      traefik.http.routers.doco-cd.rule: Host(`doco-cd.wyde.network`) && Path(`/v1/webhook`)
-      traefik.http.routers.doco-cd.service: doco-cd
-      traefik.http.routers.doco-cd.tls: true
-      traefik.http.routers.doco-cd.tls.certresolver: letsencrypt
-      traefik.http.services.doco-cd.loadbalancer.server.port: *httpPort
 
 secrets:
   1pw_token:
