@@ -4,11 +4,11 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 
 ## Deployment Chain
 
-| Component                       | Deployed by                                                                      | Compose file                                  |
-| ------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| `doco-cd-updater`               | The TrueNAS SCALE UI, and `cron.sh` after a change to its compose file on `main` | `docker/.doco-cd/docker-compose.updater.yaml` |
-| `doco-cd`                       | `doco-cd-updater`, which polls `main` hourly through `.doco-cd.updater.yaml`     | `docker/.doco-cd/docker-compose.app.yaml`     |
-| Each stack in `docker/truenas/` | `doco-cd`, which polls `main` hourly through `docker/truenas/.doco-cd.yaml`      | `docker/truenas/<stack>/docker-compose.yml`   |
+| Component                       | Deployed by                                                                                          | Compose file                                  |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `doco-cd-updater`               | The TrueNAS SCALE UI, and `cron.sh` after a change to its compose file on `main`                     | `docker/.doco-cd/docker-compose.updater.yaml` |
+| `doco-cd`                       | `doco-cd` itself, through the document `doco-cd` in `docker/truenas/.doco-cd.yaml`, with self-update | `docker/.doco-cd/docker-compose.app.yaml`     |
+| Each stack in `docker/truenas/` | `doco-cd`, which polls `main` hourly through `docker/truenas/.doco-cd.yaml`                          | `docker/truenas/<stack>/docker-compose.yml`   |
 
 - `cron.sh` runs from a copy on TrueNAS and fetches only `docker-compose.updater.yaml`, so a change
   to `cron.sh` reaches TrueNAS only by hand.
