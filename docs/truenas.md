@@ -61,6 +61,23 @@ to date.
 3. Check that `docker inspect doco-cd` shows the state `healthy` and that the job `dococd` in
    VictoriaMetrics reports the instance. Its first poll deploys the stacks in `docker/truenas/`.
 
+### Networks and Volumes
+
+The stacks create these Docker networks and volumes, and each name states its purpose instead of the
+default name of Compose:
+
+| Resource          | Type             | Stack          | Purpose                                                                       |
+| ----------------- | ---------------- | -------------- | ----------------------------------------------------------------------------- |
+| `apps`            | Network `bridge` | `01-traefik`   | Connects Traefik to the web interfaces of the later stacks.                   |
+| `traefik_macvlan` | Network `ipvlan` | `01-traefik`   | Gives Traefik the address `192.168.20.97` on `br0`.                           |
+| `exporters`       | Network `bridge` | `02-exporters` | Publishes smartctl-exporter. node-exporter and cAdvisor use the host network. |
+| `doco-cd`         | Network `bridge` | `doco-cd`      | Publishes the ports `8120` and `9120` of Doco-CD.                             |
+| `traefik_certs`   | Volume           | `01-traefik`   | Holds the ACME account and the certificates of Traefik in `acme.json`.        |
+| `doco-cd_data`    | Volume           | `doco-cd`      | Holds the repository cache and the self-update journal, as described above.   |
+
+On a new or rebuilt host, Traefik starts with an empty `traefik_certs` and requests the wildcard
+certificate again through the DNS challenge of Cloudflare, which takes about 90 seconds.
+
 ## Monitoring
 
 VictoriaMetrics in the cluster scrapes TrueNAS through the `ScrapeConfig` resources in

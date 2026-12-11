@@ -17,6 +17,11 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 - A web interface gets Traefik labels with a `Host()` rule on `wyde.network`, the `https`
   entrypoint and TLS, as in `docker/truenas/03-rustfs/docker-compose.yml`.
 - Images use the full registry path and a version tag, without a digest.
+- A network or volume has a `name` that states its purpose, such as `exporters`. A rename gives it
+  a new key and changes the references in the services as well, because Compose keeps a container
+  whose service is unchanged on the old resource, and the self-update of `doco-cd` then rolls back.
+- A volume that holds data, such as `traefik_certs`, is copied into the new volume before the
+  rename is merged, because Docker cannot rename a volume.
 
 ## Secrets
 
