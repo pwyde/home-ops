@@ -4,18 +4,18 @@
 - id: doco-cd
   execute-command: /config/doco-cd.sh
   command-working-directory: /tmp
+  # The relay answers after the forward, so a failed forward shows as a failed delivery in GitHub.
+  include-command-output-in-response: true
   pass-arguments-to-command:
     - source: payload
       name: ref
     - source: payload
       name: repository.full_name
-    - source: payload
-      name: pusher.name
   trigger-rule:
     and:
       - match:
           type: payload-hmac-sha256
-          secret: {{ printf "%q" (getenv "GITHUB_WEBHOOK_SECRET") }}
+          secret: { { printf "%q" (getenv "GITHUB_WEBHOOK_SECRET") } }
           parameter:
             source: header
             name: x-hub-signature-256

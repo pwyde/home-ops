@@ -7,13 +7,11 @@ set -euo pipefail
 
 ref="${1:?ref missing}"
 repository="${2:?repository missing}"
-pusher="${3:-unknown}"
 
 payload="$(
   jq --compact-output --null-input \
     --arg ref "${ref}" \
     --arg repository "${repository}" \
-    --arg pusher "${pusher}" \
     '{
       ref: $ref,
       repository: {
@@ -21,8 +19,7 @@ payload="$(
         full_name: $repository,
         clone_url: "https://github.com/\($repository).git",
         html_url: "https://github.com/\($repository)"
-      },
-      pusher: {name: $pusher}
+      }
     }'
 )"
 
@@ -35,7 +32,9 @@ print(hmac.new(key, os.environ["PAYLOAD"].encode(), hashlib.sha256).hexdigest())
 '
 )"
 
-curl --fail-with-body --silent --show-error --max-time 30 \
+# GitHub waits 10 seconds for the answer of the relay, which waits for this request. Doco-CD
+# accepts the job before it deploys, and its answer stays out of the answer to GitHub.
+curl --fail --silent --show-error --connect-timeout 3 --max-time 8 --output /dev/null \
   --header "Content-Type: application/json" \
   --header "X-GitHub-Event: push" \
   --header "X-Hub-Signature-256: sha256=${signature}" \
