@@ -51,20 +51,10 @@ The automated database backups of Immich are disabled in its configuration, beca
 superuser for `pg_dumpall`. `postgres-backup` dumps the database instead, as [cnpg.md](cnpg.md)
 describes.
 
-## Response Time During Smart Search
+## Machine Learning Models
 
-By default, Immich loads the machine learning model into memory upon the first search after startup.
-For larger models, this may result in a delay of a few seconds. After a default idle period of 300
-seconds, the model is unloaded to conserve memory.
-
-To ensure the model remains constantly in memory, set the environment variable
-`MACHINE_LEARNING_MODEL_TTL: 0` in the machine learning container configuration.
-
-To reduce initial loading time, the environment variable
-`MACHINE_LEARNING_PRELOAD__CLIP: <model-name>` can be used to preload the specified model during
-startup. Once preloaded, the model remains in memory for the entire runtime of Immich, without being
-unloaded due to inactivity. This behavior results in continuous RAM usage, as the model remains
-loaded even after periods of idleness.
-
-Preloading models is recommended if sufficient RAM is available, as it improves search performance
-and reduces latency.
+Immich loads a machine learning model at its first use and unloads it after 300 seconds of
+inactivity, the default of `MACHINE_LEARNING_MODEL_TTL`. The HelmRelease preloads the CLIP and
+facial recognition models with the `MACHINE_LEARNING_PRELOAD__*` variables, so a restart loads them
+before the first search. `MACHINE_LEARNING_MODEL_TTL: 0` would keep every model in memory, at the
+cost of the memory that the models hold.

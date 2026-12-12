@@ -6,8 +6,8 @@ describes the restores.
 
 ## Log Database
 
-The Servarr apps write no log database, because `<APP>__LOG__DBENABLED` is `False` in their
-HelmReleases. They write their logs to `/config/logs` and to the container output.
+Sonarr, Radarr, Lidarr and Prowlarr write no log database, because `<APP>__LOG__DBENABLED` is
+`False` in their HelmReleases. They write their logs to `/config/logs` and to the container output.
 
 ## Built-In Backups
 

@@ -20,12 +20,12 @@ digests, chart tags, action SHAs and every value under a `# renovate:` comment.
 
 ### Groups
 
-| Group                       | Content                                                                         |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| `actions-runner-controller` | The runner controller and runner scale set charts.                              |
-| `flux-operator`             | The Flux Operator and Flux instance charts.                                     |
-| `github-actions`            | Every GitHub Action, on Monday mornings, at least three days after its release. |
-| `kubernetes`                | The kubelet and the control plane images.                                       |
+| Group                       | Content                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `actions-runner-controller` | The runner controller and runner scale set charts.                                                                      |
+| `flux-operator`             | The Flux Operator and Flux instance charts.                                                                             |
+| `github-actions`            | The minor, patch and digest updates of the GitHub Actions, on Monday mornings, at least three days after their release. |
+| `kubernetes`                | The kubelet and the control plane images.                                                                               |
 
 ### Merges Without Review
 
@@ -89,7 +89,8 @@ them. The same versions appear in other files, which a pull request changes toge
 
 ### After the Merge
 
-tuppr first checks that every CloudNativePG cluster is healthy and every Dragonfly instance ready.
+tuppr first checks that every CloudNativePG cluster is healthy, every Dragonfly instance is ready
+and no Kopiur snapshot or restore is running.
 
 - **Talos:** tuppr installs the new image and power-cycles the node, which restarts every workload.
   The image follows the schematic in the applied machine configuration, so a change to
