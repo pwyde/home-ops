@@ -94,14 +94,14 @@ to date.
 The stacks create these Docker networks and volumes, and each name states its purpose instead of the
 default name of Compose:
 
-| Resource          | Type             | Stack          | Purpose                                                                       |
-| ----------------- | ---------------- | -------------- | ----------------------------------------------------------------------------- |
-| `apps`            | Network `bridge` | `01-traefik`   | Connects Traefik to the web interfaces of the later stacks and to Doco-CD.    |
-| `traefik_macvlan` | Network `ipvlan` | `01-traefik`   | Gives Traefik the address `192.168.20.97` on `br0`.                           |
-| `exporters`       | Network `bridge` | `02-exporters` | Publishes smartctl-exporter. node-exporter and cAdvisor use the host network. |
-| `doco-cd`         | Network `bridge` | `doco-cd`      | Publishes the metrics port `9120` of Doco-CD.                                 |
-| `traefik_certs`   | Volume           | `01-traefik`   | Holds the ACME account and the certificates of Traefik in `acme.json`.        |
-| `doco-cd_data`    | Volume           | `doco-cd`      | Holds the repository cache and the self-update journal, as described above.   |
+| Resource        | Type             | Stack          | Purpose                                                                       |
+| --------------- | ---------------- | -------------- | ----------------------------------------------------------------------------- |
+| `apps`          | Network `bridge` | `01-traefik`   | Connects Traefik to the web interfaces of the later stacks and to Doco-CD.    |
+| `traefik_lan`   | Network `ipvlan` | `01-traefik`   | Gives Traefik the address `192.168.20.97` on `br0`.                           |
+| `exporters`     | Network `bridge` | `02-exporters` | Publishes smartctl-exporter. node-exporter and cAdvisor use the host network. |
+| `doco-cd`       | Network `bridge` | `doco-cd`      | Publishes the metrics port `9120` of Doco-CD.                                 |
+| `traefik_certs` | Volume           | `01-traefik`   | Holds the ACME account and the certificates of Traefik in `acme.json`.        |
+| `doco-cd_data`  | Volume           | `doco-cd`      | Holds the repository cache and the self-update journal, as described above.   |
 
 On a new or rebuilt host, Traefik starts with an empty `traefik_certs` and requests the wildcard
 certificate again through the DNS challenge of Cloudflare, which takes about 90 seconds.
