@@ -4,10 +4,10 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 
 ## Deployment Chain
 
-| Component                       | Deployed by                                                                                                            | Compose file                                |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `doco-cd`                       | `doco-cd` itself, through the document `doco-cd` in `docker/truenas/.doco-cd.yaml`, with self-update                   | `docker/.doco-cd/docker-compose.app.yaml`   |
-| Each stack in `docker/truenas/` | `doco-cd`, at each push to `main` through the webhook relay and hourly by poll, through `docker/truenas/.doco-cd.yaml` | `docker/truenas/<stack>/docker-compose.yml` |
+| Component                             | Deployed by                                                                                                            | Compose file                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `doco-cd`                             | `doco-cd` itself, as the stack `00-doco-cd` that its nested `.doco-cd.yaml` names `doco-cd`, with self-update          | `docker/truenas/00-doco-cd/docker-compose.yml` |
+| Each other stack in `docker/truenas/` | `doco-cd`, at each push to `main` through the webhook relay and hourly by poll, through `docker/truenas/.doco-cd.yaml` | `docker/truenas/<stack>/docker-compose.yml`    |
 
 ## Stacks
 
@@ -27,14 +27,16 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 
 ## Secrets
 
-A compose file reads a secret as `${VARIABLE}`. The `external_secrets` map in
-`docker/truenas/.doco-cd.yaml` resolves each variable from an `op://` reference, and the owner
-creates the 1Password field.
+A compose file reads a secret as `${VARIABLE}`. The `external_secrets` map in the nested
+`.doco-cd.yaml` of the stack resolves each variable from an `op://` reference, and the owner creates
+the 1Password field. The root `docker/truenas/.doco-cd.yaml` holds none, because Doco-CD resolves
+every inherited reference before it deploys a stack, its own included.
 
 ## Data Risks
 
-- A change under `docker/.doco-cd/` requires confirmation, because a broken Doco-CD instance stops
-  every later deployment and needs a manual repair on TrueNAS.
+- A change under `docker/truenas/00-doco-cd/` requires confirmation, because a broken Doco-CD
+  instance stops every later deployment and needs a manual repair on TrueNAS. The directory is never
+  removed, because Doco-CD would then remove its own stack.
 - `03-rustfs` serves `s3.wyde.network`, which stores the Kopiur and CloudNativePG backups of the
   cluster, and `01-traefik` routes it. A change to either stack requires confirmation, because a
   failure of either stops every backup.

@@ -26,11 +26,15 @@ container of Traefik has its own network namespace and still answers for `192.16
 ## Doco-CD
 
 The main Doco-CD instance from
-[`docker/.doco-cd/docker-compose.app.yaml`](../docker/.doco-cd/docker-compose.app.yaml) runs as the
-Compose project `doco-cd`. It deploys each stack in `docker/truenas/` when a webhook reports a push
-to `main`, as described below, and polls `main` hourly, so that a push whose webhook fails still
-deploys. The document `doco-cd` in [`docker/truenas/.doco-cd.yaml`](../docker/truenas/.doco-cd.yaml)
-makes it deploy its own stack as well.
+[`docker/truenas/00-doco-cd/docker-compose.yml`](../docker/truenas/00-doco-cd/docker-compose.yml)
+runs as the Compose project `doco-cd`. It deploys each stack in `docker/truenas/` when a webhook
+reports a push to `main`, as described below, and polls `main` hourly, so that a push whose webhook
+fails still deploys.
+
+Auto-discovery deploys the stack of Doco-CD like every other stack. Its nested `.doco-cd.yaml` keeps
+the name `doco-cd`, by which the instance finds its own stack, whatever the name of the directory.
+The directory stays in place, because Doco-CD removes the stack of a directory that disappears, its
+own included, and only the installation below brings the instance back.
 
 The main instance runs with self-update on. When it deploys a change to its own stack, a copy of its
 container replaces it. The copy keeps the environment variables and mounts of the container but not
@@ -72,7 +76,7 @@ A new or rebuilt host starts the main instance once by hand, and the instance th
 to date.
 
 1. Create the token file and the webhook secret file at the paths that the secrets `1pw_token` and
-   `webhook_secret` name in `docker-compose.app.yaml`. The token file holds the token of the
+   `webhook_secret` name in `docker-compose.yml`. The token file holds the token of the
    1Password service account in `op://Kubernetes/doco-cd/DOCOCD_OP_SERVICE_ACCOUNT_TOKEN`, and the
    webhook secret file holds the Doco-CD secret of the 1Password item `webhook` that the relay
    uses.
@@ -82,10 +86,10 @@ to date.
    ```bash
    docker volume create doco-cd_data
    docker network create apps
-   url=https://raw.githubusercontent.com/pwyde/home-ops/main/docker/.doco-cd/docker-compose.app.yaml
+   url=https://raw.githubusercontent.com/pwyde/home-ops/main/docker/truenas/00-doco-cd/docker-compose.yml
    compose_dir=$(mktemp -d) &&
-     curl -fsSLo "$compose_dir/docker-compose.app.yaml" "$url" &&
-     docker compose -p doco-cd -f "$compose_dir/docker-compose.app.yaml" up -d
+     curl -fsSLo "$compose_dir/docker-compose.yml" "$url" &&
+     docker compose -p doco-cd -f "$compose_dir/docker-compose.yml" up -d
    ```
 
 3. Check that `docker inspect doco-cd` shows the state `healthy` and that the job `dococd` in
