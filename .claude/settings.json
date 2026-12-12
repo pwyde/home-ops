@@ -68,7 +68,7 @@
       "Edit(./.renovaterc.json5)",
       "Edit(./CLAUDE.local.md)",
       "Edit(./CLAUDE.md)",
-      "Edit(./docker/.doco-cd/**)",
+      "Edit(./docker/truenas/00-doco-cd/**)",
       "Edit(./docker/truenas/01-traefik/**)",
       "Edit(./docker/truenas/03-rustfs/**)",
       "Edit(./kubernetes/apps/actions-runner-system/actions-runner-controller/runners/**)",
