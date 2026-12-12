@@ -20,8 +20,49 @@ networks:
         - subnet: 192.168.20.0/24
           ip_range: 192.168.20.96/27
           gateway: 192.168.20.1
+  # Only Traefik and the socket proxy, without a route out of the host.
+  socket_proxy:
+    name: socket-proxy
+    internal: true
 
 services:
+  # Traefik reads the Docker API through the proxy, which allows only the read requests that the
+  # Docker provider sends.
+  socket-proxy:
+    image: docker.io/wollomatic/socket-proxy:1.14.0
+    container_name: socket-proxy
+    restart: always
+    # The group docker, which owns the Docker socket on TrueNAS SCALE.
+    user: "65534:999"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=traefik
+      - -allowGET=/v1\..{1,2}/(version|containers/.*|events.*)
+      - -allowHEAD=/_ping
+      - -allowhealthcheck
+      - -watchdoginterval=3600
+      - -stoponwatchdog
+      - -shutdowngracetime=5
+    healthcheck:
+      test:
+        - CMD
+        - ./healthcheck
+      # Checks every second at start, so that Traefik, which waits for the proxy, starts at once.
+      start_period: 10s
+      start_interval: 1s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - socket_proxy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   traefik:
     image: docker.io/traefik:v3.8.2
     container_name: traefik
@@ -38,12 +79,15 @@ services:
       - ALL
     security_opt:
       - no-new-privileges
+    depends_on:
+      socket-proxy:
+        condition: service_healthy
     networks:
       traefik_lan:
         ipv4_address: 192.168.20.97
       apps:
+      socket_proxy:
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./config/dynamic:/dynamic
       - traefik_certs:/certs
 
