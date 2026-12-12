@@ -83,9 +83,12 @@ again.
 | `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_SECRET`  | The client secret of the GitHub App, for sign-in. |
 | `kritika`      | `KRITIKA_GITHUB_APP_PRIVATE_KEY`    | The private key of the GitHub App, in PEM format. |
 | `kritika`      | `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` | The secret with which GitHub signs each delivery. |
+| `kritika`      | `KRITIKA_CODING_AGENT_MCP_TOKEN`    | The API token of a coding agent, for MCP.         |
 | `openrouter`   | `OPENROUTER_API_KEY`                | The OpenRouter key, which memini also uses.       |
 
-A credit limit on the OpenRouter key caps the spending of both applications.
+A credit limit on the OpenRouter key caps the spending of both applications. The template of the
+ExternalSecret takes only the fields that the service reads, so the token of the coding agent stays
+in 1Password and out of the cluster.
 
 ## Set Up the GitHub App
 
@@ -95,6 +98,59 @@ deployment, the App is installed on the account for the selected repositories. O
 `https://kritika.wyde.network`, the admin signs in with GitHub, and the **Repositories** page of the
 account enables each repository for reviews. The ruleset of `main` requires the check
 `Kritika / Review` that the App reports.
+
+## Connect a Coding Agent
+
+kritika serves a read-only [MCP endpoint][kritika-mcp] at `https://kritika.wyde.network/mcp`. A
+coding agent reads the reviews, findings and rules there instead of the comments on GitHub, so
+findings no longer need to be copied into the agent. The endpoint changes nothing on GitHub.
+
+1. On the dashboard, **Settings > API tokens** creates a token. Its name states the role instead of
+   the agent, such as `coding-agent-workstation`, so that it outlasts a change of agent. The token
+   reads only the account of the repositories, and an expiry of 90 days or one year limits how long
+   a lost token stays valid. The dashboard shows the value once.
+2. The value goes into a field of 1Password, such as the field in [Secrets](#secrets).
+3. This command adds the endpoint to Claude Code in the user scope, so every repository sees it. It
+   reads the token from 1Password, so the token appears neither on the screen nor in the shell
+   history:
+
+   ```bash
+   claude mcp add --transport http -s user kritika https://kritika.wyde.network/mcp \
+     --header "Authorization: Bearer $(op read 'op://<vault>/<item>/<field>')"
+   ```
+
+   Another agent connects with the same token, such as Codex with
+   `codex mcp add kritika --url <url> --bearer-token-env-var <variable>`.
+
+4. The Claude Code extension of VS Code and VSCodium reads the same configuration as the command
+   line. **Developer: Reload Window** in the command palette starts a new session, which loads the
+   endpoint, and `/mcp` in the chat then lists `kritika` as connected. `claude mcp list` in a
+   terminal shows the same.
+
+The token stops working when it expires. A new token replaces it in 1Password, and
+`claude mcp remove -s user kritika` followed by the command above stores the new value, because
+Claude Code keeps the value and not the reference.
+
+## Review Workflow
+
+A coding agent with the endpoint takes part in each review round:
+
+1. The agent drafts the change, and the owner applies it, commits, pushes and opens the pull
+   request. Before a larger change, the agent can read the rules and the findings that keep coming
+   up in the same directory, so that the review raises fewer findings.
+2. After the review, the owner asks the agent to check kritika on the pull request. The agent
+   confirms that the newest completed review covers the head commit, or reports that a review still
+   waits or runs.
+3. For each open finding, the agent drafts either a fix as a follow-up commit or a reply, and it
+   states which one and why.
+4. The owner applies and pushes the fixes. A fixed finding needs no reply, because a later review
+   that sees the fix marks it addressed. A reply in the thread of the finding, or
+   `@<app> dismiss <reason>` with the name of the GitHub App, answers a finding that stays.
+5. The next review starts the round again, until the agent reports no open finding and the check
+   `Kritika / Review` passes.
+
+Replies and dismissals stay with the owner, because the endpoint is read-only and the agent holds no
+token that writes to GitHub.
 
 ## Commands
 
@@ -118,3 +174,4 @@ of every release in between. The chart sets the image of the service and of the 
 [cilium-47913]: https://github.com/cilium/cilium/issues/47913
 [kritika-docs]: https://kritika.home-operations.com/
 [kritika-changelog]: https://github.com/home-operations/kritika/blob/main/CHANGELOG.md
+[kritika-mcp]: https://kritika.home-operations.com/mcp/
