@@ -1,0 +1,5 @@
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+# The running instance finds its own stack by this name, which therefore stays doco-cd when the
+# directory is renamed.
+name: doco-cd

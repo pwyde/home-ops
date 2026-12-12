@@ -1,0 +1,7 @@
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+# The 1Password references stay with the stack that reads them, because Doco-CD resolves each
+# inherited reference before it deploys a stack.
+external_secrets:
+  RUSTFS_ACCESS_KEY: op://Kubernetes/rustfs/RUSTFS_ACCESS_KEY
+  RUSTFS_SECRET_KEY: op://Kubernetes/rustfs/RUSTFS_SECRET_KEY
