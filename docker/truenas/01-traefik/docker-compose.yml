@@ -23,7 +23,7 @@ networks:
 
 services:
   traefik:
-    image: docker.io/traefik:v3.8.1
+    image: docker.io/traefik:v3.8.2
     container_name: traefik
     configs:
       - source: traefik-config
