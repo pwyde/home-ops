@@ -42,7 +42,7 @@ services:
     command:
       - -listenip=0.0.0.0
       - -allowfrom=traefik
-      - -allowGET=/v1\..{1,2}/(version|containers/.*|events.*)
+      - -allowGET=/v1\.[0-9]+/(version|containers/json|containers/[^/]+/json|events)
       - -allowHEAD=/_ping
       - -allowhealthcheck
       - -watchdoginterval=3600
