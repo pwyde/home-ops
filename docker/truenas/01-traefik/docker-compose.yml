@@ -7,8 +7,8 @@ configs:
 networks:
   apps:
     name: apps
-  traefik_macvlan:
-    name: traefik_macvlan
+  traefik_lan:
+    name: traefik_lan
     driver: ipvlan
     driver_opts:
       parent: br0
@@ -37,7 +37,7 @@ services:
     security_opt:
       - no-new-privileges
     networks:
-      traefik_macvlan:
+      traefik_lan:
         ipv4_address: 192.168.20.97
       apps:
     volumes:
