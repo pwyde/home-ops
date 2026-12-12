@@ -109,14 +109,15 @@ findings no longer need to be copied into the agent. The endpoint changes nothin
    the agent, such as `coding-agent-workstation`, so that it outlasts a change of agent. The token
    reads only the account of the repositories, and an expiry of 90 days or one year limits how long
    a lost token stays valid. The dashboard shows the value once.
-2. The value goes into a field of 1Password, such as the field in [Secrets](#secrets).
+2. The value goes into the field `KRITIKA_CODING_AGENT_MCP_TOKEN` of the 1Password item `kritika`,
+   as [Secrets](#secrets) lists.
 3. This command adds the endpoint to Claude Code in the user scope, so every repository sees it. It
    reads the token from 1Password, so the token appears neither on the screen nor in the shell
    history:
 
    ```bash
    claude mcp add --transport http -s user kritika https://kritika.wyde.network/mcp \
-     --header "Authorization: Bearer $(op read 'op://<vault>/<item>/<field>')"
+     -H "Authorization: Bearer $(op read 'op://Kubernetes/kritika/KRITIKA_CODING_AGENT_MCP_TOKEN')"
    ```
 
    Another agent connects with the same token, such as Codex with
