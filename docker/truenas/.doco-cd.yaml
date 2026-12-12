@@ -4,11 +4,6 @@ auto_discovery:
   enabled: true
   depth: 1
   delete: true
-external_secrets:
-  TRAEFIK_CF_API_EMAIL: op://Kubernetes/cloudflare/ADMIN_EMAIL
-  TRAEFIK_CF_DNS_API_TOKEN: op://Kubernetes/cloudflare/CLOUDFLARE_API_TOKEN
-  RUSTFS_ACCESS_KEY: op://Kubernetes/rustfs/RUSTFS_ACCESS_KEY
-  RUSTFS_SECRET_KEY: op://Kubernetes/rustfs/RUSTFS_SECRET_KEY
 force_recreate: false
 # Each stack deploys a webhook only for main. The relay in the cluster, which signs each request,
 # checks the repository and the branch before Doco-CD loads a configuration.

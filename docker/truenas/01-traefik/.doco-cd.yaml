@@ -1,0 +1,7 @@
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+# The 1Password references stay with the stack that reads them, because Doco-CD resolves each
+# inherited reference before it deploys a stack.
+external_secrets:
+  TRAEFIK_CF_API_EMAIL: op://Kubernetes/cloudflare/ADMIN_EMAIL
+  TRAEFIK_CF_DNS_API_TOKEN: op://Kubernetes/cloudflare/CLOUDFLARE_API_TOKEN

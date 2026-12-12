@@ -3,6 +3,10 @@
 # Doco-CD instance. With self-update enabled, it replaces its own container when it deploys a
 # change to this stack.
 
+# Doco-CD and a manual start with docker compose use the same project name, by which the instance
+# finds its own stack.
+name: doco-cd
+
 networks:
   # A new key instead of default changes the service, so the self-update replaces the
   # container instead of reconnecting it, which the applier would roll back.
