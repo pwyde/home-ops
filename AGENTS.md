@@ -177,6 +177,8 @@ Run the checks that match the changed files and report the result of each one.
 - Pull requests require `Kritika / Review` from kritika, `Pull Request Title` from
   `.github/workflows/pr-title.yaml` and `Build Success` from `.github/workflows/ci.yaml`, which
   also runs `flate test`.
+- An agent with the kritika MCP server reads the findings of a pull request there instead of asking
+  for them, and it first checks that the newest review covers the head commit.
 
 ## Data and Availability Risks
 
