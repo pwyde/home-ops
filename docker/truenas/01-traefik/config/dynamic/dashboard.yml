@@ -7,6 +7,8 @@ http:
       service: api@internal
       entryPoints:
         - https
+      middlewares:
+        - allow-admin
       tls:
         certResolver: letsencrypt
         domains:
@@ -18,4 +20,6 @@ http:
       service: prometheus@internal
       entryPoints:
         - https
+      middlewares:
+        - allow-cluster
       tls: true

@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/traefik-v3-file-provider.json
+http:
+  middlewares:
+    # The cluster reaches the NAS from the address of its node, because Cilium masquerades the
+    # traffic of the pods.
+    allow-cluster:
+      ipAllowList:
+        sourceRange:
+          - 192.168.20.21/32
+    # The workstation and the phone of the administrator, which have fixed addresses in UniFi.
+    allow-admin:
+      ipAllowList:
+        sourceRange:
+          - 192.168.30.2/32
+          - 192.168.30.20/32
