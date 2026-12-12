@@ -5,8 +5,10 @@ configs:
     file: ./config/traefik.yml
 
 networks:
+  # Created by hand on a new host, so that Doco-CD, which joins it as well, can start before it
+  # deploys this stack.
   apps:
-    name: apps
+    external: true
   traefik_lan:
     name: traefik_lan
     driver: ipvlan
