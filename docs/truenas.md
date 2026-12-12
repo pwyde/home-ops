@@ -23,6 +23,15 @@ answer to the interface that holds the address:
 The settings exist only in the TrueNAS configuration, so a new installation needs them again. The
 container of Traefik has its own network namespace and still answers for `192.168.20.97`.
 
+## Traefik
+
+Traefik reads the Docker API through the socket proxy of its stack, which passes only the read
+requests of the Docker provider. The middlewares in
+[`allowlists.yml`](../docker/truenas/01-traefik/config/dynamic/allowlists.yml) limit the dashboard
+to the workstation and the phone of the administrator, and the metrics and the webhook of Doco-CD
+to the cluster node. A new device of the administrator needs a fixed address in UniFi and an entry
+in `allow-admin`.
+
 ## Doco-CD
 
 The main Doco-CD instance from
@@ -104,6 +113,7 @@ default name of Compose:
 | --------------- | ---------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `apps`          | Network `bridge` | `01-traefik`   | Connects Traefik to Doco-CD and the web interfaces of the other stacks. Created during the install, as described above. |
 | `traefik_lan`   | Network `ipvlan` | `01-traefik`   | Gives Traefik the address `192.168.20.97` on `br0`.                                                                     |
+| `socket-proxy`  | Network `bridge` | `01-traefik`   | Connects Traefik to its socket proxy, without a route out of the host.                                                  |
 | `exporters`     | Network `bridge` | `02-exporters` | Publishes smartctl-exporter. node-exporter and cAdvisor use the host network.                                           |
 | `doco-cd`       | Network `bridge` | `doco-cd`      | Publishes the metrics port `9120` of Doco-CD.                                                                           |
 | `traefik_certs` | Volume           | `01-traefik`   | Holds the ACME account and the certificates of Traefik in `acme.json`.                                                  |
