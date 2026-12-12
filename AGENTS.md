@@ -92,9 +92,9 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 
 ### GitOps and Live Changes
 
-- A merge to `main` is a deployment. Flux reconciles `kubernetes/apps` from `main` when a GitHub
-  webhook arrives and at least hourly. Doco-CD polls `main` hourly for `docker/`. The tuppr
-  operator applies Talos and Kubernetes version changes to the node.
+- A merge to `main` is a deployment. Flux reconciles `kubernetes/apps` and Doco-CD deploys
+  `docker/` from `main`, each when a GitHub webhook arrives and at least hourly. The tuppr operator
+  applies Talos and Kubernetes version changes to the node.
 - The cluster has a single node, `k8s-1`, so a disruptive change interrupts every workload.
 - Flux prunes resources that are removed from Git and reverts direct changes to the resources that
   it manages. Persistent changes therefore go through Git.

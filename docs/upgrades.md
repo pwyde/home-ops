@@ -2,11 +2,11 @@
 
 Renovate opens a pull request for each update, and a merge to `main` deploys it:
 
-| What                     | Deployed by | When                                                    |
-| ------------------------ | ----------- | ------------------------------------------------------- |
-| Charts and images        | Flux        | At the GitHub webhook after the merge, at least hourly. |
-| Docker stacks on TrueNAS | Doco-CD     | Within an hour, without a check or a render before it.  |
-| Talos and Kubernetes     | tuppr       | After the merge, once the health checks pass.           |
+| What                     | Deployed by | When                                                                                           |
+| ------------------------ | ----------- | ---------------------------------------------------------------------------------------------- |
+| Charts and images        | Flux        | At the GitHub webhook after the merge, at least hourly.                                        |
+| Docker stacks on TrueNAS | Doco-CD     | At the GitHub webhook after the merge, at least hourly, without a check or a render before it. |
+| Talos and Kubernetes     | tuppr       | After the merge, once the health checks pass.                                                  |
 
 The cluster has a single node, `k8s-1`, so an update that restarts a shared component interrupts
 every application that uses it.

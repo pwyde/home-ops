@@ -27,9 +27,10 @@ container of Traefik has its own network namespace and still answers for `192.16
 
 The main Doco-CD instance from
 [`docker/.doco-cd/docker-compose.app.yaml`](../docker/.doco-cd/docker-compose.app.yaml) runs as the
-Compose project `doco-cd`. It polls `main` hourly and deploys each stack in `docker/truenas/`, and
-the document `doco-cd` in [`docker/truenas/.doco-cd.yaml`](../docker/truenas/.doco-cd.yaml) makes it
-deploy its own stack as well.
+Compose project `doco-cd`. It deploys each stack in `docker/truenas/` when a webhook reports a push
+to `main`, as described below, and polls `main` hourly, so that a push whose webhook fails still
+deploys. The document `doco-cd` in [`docker/truenas/.doco-cd.yaml`](../docker/truenas/.doco-cd.yaml)
+makes it deploy its own stack as well.
 
 The main instance runs with self-update on. When it deploys a change to its own stack, a copy of its
 container replaces it. The copy keeps the environment variables and mounts of the container but not
@@ -40,14 +41,41 @@ The volume `doco-cd_data` is external, so that it outlasts every update, and Doc
 therefore does not create it. The volume holds only the cache of the repository and the journal of
 the self-update, so it starts empty and needs no restore.
 
+### Webhook
+
+Doco-CD is not reachable from the internet, so the relay in
+[`kubernetes/apps/default/webhook/`](../kubernetes/apps/default/webhook/) passes each push on:
+
+1. GitHub sends each push to the public route of the relay and signs it with the GitHub secret of
+   the 1Password item `webhook`.
+2. The relay checks the signature, the event, the repository and the branch, and it ignores every
+   other delivery.
+3. The relay signs a new request with the Doco-CD secret of the same item and sends it to Doco-CD
+   through Traefik, which terminates TLS and routes only the webhook path of Doco-CD.
+4. Doco-CD checks the signature, accepts the job and deploys `main` in the background.
+
+The relay is the trust boundary of the webhook: it enforces the repository and the branch, and only
+the relay and Doco-CD hold the secret that signs the requests to Doco-CD. The `webhook_filter` of
+each stack in `docker/truenas/.doco-cd.yaml` is a second check per stack. The request of the relay
+names no commit, so Doco-CD always deploys the head of `main`.
+
+The relay answers GitHub only after Doco-CD has accepted the job, so **Recent Deliveries** in
+GitHub shows a failed forward as a failed delivery, and the log of the relay shows the reason.
+[github.md](github.md#repository-webhooks) lists the settings of the webhook in GitHub.
+
+The name under which Traefik serves Doco-CD is a static record on the gateway, like the other names
+that Traefik serves on the NAS.
+
 ### Install or Rebuild
 
 A new or rebuilt host starts the main instance once by hand, and the instance then keeps itself up
 to date.
 
-1. Create the token file at the path that the secret `1pw_token` names in `docker-compose.app.yaml`.
-   It holds the token of the 1Password service account in
-   `op://Kubernetes/doco-cd/DOCOCD_OP_SERVICE_ACCOUNT_TOKEN`.
+1. Create the token file and the webhook secret file at the paths that the secrets `1pw_token` and
+   `webhook_secret` name in `docker-compose.app.yaml`. The token file holds the token of the
+   1Password service account in `op://Kubernetes/doco-cd/DOCOCD_OP_SERVICE_ACCOUNT_TOKEN`, and the
+   webhook secret file holds the Doco-CD secret of the 1Password item `webhook` that the relay
+   uses.
 2. Create the volume, download the compose file and start the project in a shell on the NAS:
 
    ```bash
@@ -68,10 +96,10 @@ default name of Compose:
 
 | Resource          | Type             | Stack          | Purpose                                                                       |
 | ----------------- | ---------------- | -------------- | ----------------------------------------------------------------------------- |
-| `apps`            | Network `bridge` | `01-traefik`   | Connects Traefik to the web interfaces of the later stacks.                   |
+| `apps`            | Network `bridge` | `01-traefik`   | Connects Traefik to the web interfaces of the later stacks and to Doco-CD.    |
 | `traefik_macvlan` | Network `ipvlan` | `01-traefik`   | Gives Traefik the address `192.168.20.97` on `br0`.                           |
 | `exporters`       | Network `bridge` | `02-exporters` | Publishes smartctl-exporter. node-exporter and cAdvisor use the host network. |
-| `doco-cd`         | Network `bridge` | `doco-cd`      | Publishes the ports `8120` and `9120` of Doco-CD.                             |
+| `doco-cd`         | Network `bridge` | `doco-cd`      | Publishes the metrics port `9120` of Doco-CD.                                 |
 | `traefik_certs`   | Volume           | `01-traefik`   | Holds the ACME account and the certificates of Traefik in `acme.json`.        |
 | `doco-cd_data`    | Volume           | `doco-cd`      | Holds the repository cache and the self-update journal, as described above.   |
 

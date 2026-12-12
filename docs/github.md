@@ -169,20 +169,25 @@ review thread**, **Issue comment**, **Push** and **Repository**.
 
 ## Repository Webhooks
 
-**Settings > Webhooks** holds one webhook, which tells Flux about each push to `main`:
+**Settings > Webhooks** holds two webhooks, which tell Flux and Doco-CD about each push. Both send
+**Just the push event** as `application/json`, and GitHub signs each delivery with the secret of
+the webhook:
 
-| Setting      | Value                                                                      |
-| ------------ | -------------------------------------------------------------------------- |
-| Payload URL  | `https://flux-webhook.wyde.network` and the path of the `Receiver` (below) |
-| Content type | `application/json`                                                         |
-| Secret       | `FLUX_GITHUB_WEBHOOK_TOKEN` of the 1Password item `flux`                   |
-| Events       | **Just the push event**                                                    |
+| Webhook | Payload URL                                                                | Secret                                                   |
+| ------- | -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Flux    | `https://flux-webhook.wyde.network` and the path of the `Receiver` (below) | `FLUX_GITHUB_WEBHOOK_TOKEN` of the 1Password item `flux` |
+| Doco-CD | `https://webhook.wyde.network/hooks/doco-cd`                               | `GITHUB_WEBHOOK_SECRET` of the 1Password item `webhook`  |
 
-The path depends on the secret, so the `Receiver` reports it:
+The path of the Flux webhook depends on the secret, so the `Receiver` reports it:
 
 ```bash
 kubectl -n flux-system get receiver github-webhook -o jsonpath='{.status.webhookPath}'
 ```
+
+The Doco-CD webhook reaches the relay that [truenas.md](truenas.md#webhook) describes. The relay
+answers every delivery that is not a push to `main`, such as the ping of a new webhook, with
+`Hook rules were not satisfied.`, so **Recent Deliveries** shows such a delivery as successful
+although it deploys nothing.
 
 ## Personal Access Tokens
 

@@ -4,10 +4,10 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 
 ## Deployment Chain
 
-| Component                       | Deployed by                                                                                          | Compose file                                |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `doco-cd`                       | `doco-cd` itself, through the document `doco-cd` in `docker/truenas/.doco-cd.yaml`, with self-update | `docker/.doco-cd/docker-compose.app.yaml`   |
-| Each stack in `docker/truenas/` | `doco-cd`, which polls `main` hourly through `docker/truenas/.doco-cd.yaml`                          | `docker/truenas/<stack>/docker-compose.yml` |
+| Component                       | Deployed by                                                                                                            | Compose file                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `doco-cd`                       | `doco-cd` itself, through the document `doco-cd` in `docker/truenas/.doco-cd.yaml`, with self-update                   | `docker/.doco-cd/docker-compose.app.yaml`   |
+| Each stack in `docker/truenas/` | `doco-cd`, at each push to `main` through the webhook relay and hourly by poll, through `docker/truenas/.doco-cd.yaml` | `docker/truenas/<stack>/docker-compose.yml` |
 
 ## Stacks
 
