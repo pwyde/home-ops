@@ -12,8 +12,10 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 ## Stacks
 
 - Auto-discovery treats each directory in `docker/truenas/` as one stack.
-- A directory name starts with a number, so that a stack sorts after the stacks that it needs:
-  `01-traefik` creates the `apps` network, which later stacks join with `external: true`.
+- A directory name starts with a number, so that a stack sorts after the stacks that it needs.
+- A stack that uses the `apps` network joins it with `external: true`. The install in
+  `docs/truenas.md` creates it by hand, so that Doco-CD can start on a new host before it deploys
+  `01-traefik`.
 - A web interface gets Traefik labels with a `Host()` rule on `wyde.network`, the `https`
   entrypoint and TLS, as in `docker/truenas/03-rustfs/docker-compose.yml`.
 - Images use the full registry path and a version tag, without a digest.
