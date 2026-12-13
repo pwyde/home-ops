@@ -50,7 +50,8 @@ only stable RustFS releases.
   or a minor update of a 0.x version.
 - CI renders the Flux tree with `flate test` and pulls the new images onto the node before the
   merge, and the `Build Success` and `Pull Request Title` checks must pass. kritika reviews each
-  pull request and reports `Kritika / Review`, which must pass as well.
+  pull request and reports `Kritika / Review`, which must pass as well. A pull request without that
+  check waits for a review that the [ruleset](github.md#ruleset) describes how to request.
 - The `renovate-review` skill in `.claude/skills/` reviews pull requests with Claude Code and
   orders the merges.
 
