@@ -105,9 +105,10 @@ The UCG sends the traffic of some devices through its OpenVPN client, with the k
 these devices lose internet access while the tunnel passes no traffic. The probe `vpn-tcp` in
 `kubernetes/apps/monitoring/blackbox-exporter/probes/` connects to `9.9.9.10:443`, and a second
 traffic route in UniFi Network sends only this address from `k8s-1` through the tunnel, also with
-the kill switch on. The alert `BlackboxVpnDown` fires when the probe fails for 5 minutes. Pausing
-and resuming the VPN client under **Settings > VPN > VPN Client** restarts the tunnel. In UniFi
-Network, the events of the traffic route show the node sending traffic through the tunnel.
+the kill switch on. The alert `BlackboxVpnDown` fires when the probe fails for 5 minutes, and
+`BlackboxVpnProbeAbsent` when it reports no result for 5 minutes. Pausing and resuming the VPN
+client under **Settings > VPN > VPN Client** restarts the tunnel. In UniFi Network, the events of
+the traffic route show the node sending traffic through the tunnel.
 
 Flux does not manage the traffic route, so a new UCG or a new node needs it again. It is a traffic
 route in UniFi Network with these settings:

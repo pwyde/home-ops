@@ -21,14 +21,14 @@ CRDs come from `kubernetes/apps/monitoring/prometheus-operator-crds/`.
 
 ## Metrics
 
-| Source                    | Where it is defined                                                                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Applications              | `serviceMonitor` in the HelmRelease values, a `ServiceMonitor` or a `PodMonitor`.                                                                         |
-| Kubernetes and the node   | kube-state-metrics, node-exporter and the control plane jobs of the chart.                                                                                |
-| Hosts outside the cluster | The `ScrapeConfig` resources in `kubernetes/apps/monitoring/victoria-metrics/app/scrapeconfig.yaml`, which [truenas.md](truenas.md) lists for TrueNAS.    |
-| Reachability              | The blackbox probes in `kubernetes/apps/monitoring/blackbox-exporter/probes/`: ICMP and HTTP to the devices, TCP to internet services and NFS on the NAS. |
-| UniFi devices             | `unpoller` in `kubernetes/apps/monitoring/unpoller/`.                                                                                                     |
-| Disks of the node         | `smartctl-exporter` in `kubernetes/apps/monitoring/smartctl-exporter/`.                                                                                   |
+| Source                    | Where it is defined                                                                                                                                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Applications              | `serviceMonitor` in the HelmRelease values, a `ServiceMonitor` or a `PodMonitor`.                                                                                                                               |
+| Kubernetes and the node   | kube-state-metrics, node-exporter and the control plane jobs of the chart.                                                                                                                                      |
+| Hosts outside the cluster | The `ScrapeConfig` resources in `kubernetes/apps/monitoring/victoria-metrics/app/scrapeconfig.yaml`, which [truenas.md](truenas.md) lists for TrueNAS.                                                          |
+| Reachability              | The blackbox probes in `kubernetes/apps/monitoring/blackbox-exporter/probes/`: ICMP and HTTP to the devices, TCP to internet services, through the [VPN tunnel](networking.md#vpn-probe) and to NFS on the NAS. |
+| UniFi devices             | `unpoller` in `kubernetes/apps/monitoring/unpoller/`.                                                                                                                                                           |
+| Disks of the node         | `smartctl-exporter` in `kubernetes/apps/monitoring/smartctl-exporter/`.                                                                                                                                         |
 
 In Grafana, the VictoriaMetrics datasource keeps the name `prometheus` with the UID
 `VictoriaMetrics`. The query interface of VMSingle is at
