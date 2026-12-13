@@ -145,11 +145,12 @@ HorizontalPodAutoscaler scales the Deployment of the application to zero replica
 probe `nfs_probe` cannot connect to port 2049 on `nas.wyde.network`, and back to one replica when
 the NFS server answers again. `prometheus-adapter` in
 `kubernetes/apps/monitoring/prometheus-adapter/` serves the highest probe result of the last minute
-as the external metric `probe_success`.
+as the external metric `probe_success`. The HPAs of the component run at their maximum of one
+replica whenever the NAS is up, so the `KubeHpaMaxedOut` alert leaves out every HPA with
+`minReplicas: 0`, as [monitoring.md](monitoring.md#alerts) describes.
 
 The `postgres-backup` CronJobs also write to NFS, but an HPA cannot scale a CronJob, so their runs
-fail while the NAS is down. The `KubeHpaMaxedOut` alert leaves out these HPAs, because they run at
-their maximum of one replica whenever the NAS is up, as [monitoring.md](monitoring.md) describes.
+fail while the NAS is down.
 
 An HPA with `minReplicas: 0` scales a Deployment up again after it is scaled to zero by hand. The
 restores in [cnpg.md](cnpg.md) therefore suspend the Kustomization of such an application and
