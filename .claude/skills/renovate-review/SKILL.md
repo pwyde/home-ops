@@ -64,9 +64,12 @@ gh pr checks <n> 2>/dev/null
   a 0.x minor update, so `!` alone proves no breaking change, and its absence proves no safety.
 - A title with `- abandoned` gets a Hold, because Renovate neither updates nor closes that branch.
 - `Build Success`, `Pull Request Title` and `Kritika / Review` must pass, so a pending check gives
-  `Merge after <check>` and a failed one a Hold. The `Flate` job of `Build Success` shows that the
-  whole Flux tree renders, but not what changes. The review of kritika is a second opinion: the
-  report relies on one of its findings only after this review checked it.
+  `Merge after <check>` and a failed one a Hold. A required check that `gh pr checks` does not list
+  has not started and also gives `Merge after <check>`. The comment `@critical-creature review`
+  starts a missing `Kritika / Review`, as the ruleset in `docs/github.md` describes. The `Flate` job
+  of `Build Success` shows that the whole Flux tree renders, but not what changes. The review of
+  kritika is a second opinion: the report relies on one of its findings only after this review
+  checked it.
 - The rendered diff comes from `flate` in a clone in the scratchpad, against the commit that the
   pull request branched from. `flate` runs from the repository root, because mise does not run
   tools inside the clone. It renders only `kubernetes/` and omits CRDs and Secrets, so their absence
@@ -83,8 +86,11 @@ gh pr checks <n> 2>/dev/null
   ```
 
 - A chart update changes the `helm.sh/chart` label, so the pods of every pod template with that
-  label restart. The release notes omit most changed lines, such as a changed `securityContext`, so
-  every chart update gets the rendered diff.
+  label restart. `flate diff` hides the keys `helm.sh/chart`, `app.kubernetes.io/version`, `chart`
+  and `checksum/` by default, so a diff that shows no pod template change does not prove that no pod
+  restarts. The full render of both revisions shows which pod templates carry the label, while the
+  label on the metadata of the workload itself restarts no pod. The release notes omit most changed
+  lines, such as a changed `securityContext`, so every chart update gets the rendered diff.
 
 In the rendered diff, the review looks for changed resource names, label values, selectors, ports,
 RBAC, storage classes, probes, `suspend` and `prune`, and for fields that Kubernetes cannot change
