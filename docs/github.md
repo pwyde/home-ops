@@ -19,8 +19,9 @@
   self-hosted runner `home-ops-runner`, and only for a pull request from a branch of this
   repository.
 - **Flate** renders every Flux Kustomization and HelmRelease in `kubernetes/apps` with
-  `flate test`, so that a change that breaks a render fails the pull request. It runs on a runner
-  of GitHub and needs no secret.
+  `flate test`, so that a change that breaks a render fails the pull request. It reports a suspended
+  Kustomization or HelmRelease as skipped instead of rendering it. It runs on a runner of GitHub and
+  needs no secret.
 - **Zizmor** audits the workflows.
 - **Build Success** fails when any other job failed or was cancelled. The ruleset of `main`
   requires this check.
