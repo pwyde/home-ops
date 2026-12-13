@@ -4,15 +4,15 @@ The `victoria-metrics-k8s-stack` chart in `kubernetes/apps/monitoring/victoria-m
 metrics, logs and alerts of the cluster in the `monitoring` namespace. grafana-operator in
 `kubernetes/apps/monitoring/grafana-operator/` runs Grafana.
 
-| Component      | Role                                                                                                  | Web interface                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                                     | `prometheus.wyde.network` and `victoria-metrics.wyde.network` |
-| VMAgent        | Scrapes every target every 20 seconds and sends the samples to VMSingle.                              | None                                                          |
-| VMAlert        | Evaluates the alert and recording rules.                                                              | None                                                          |
-| VMAlertmanager | Groups the alerts and sends them to Pushover.                                                         | `alertmanager.wyde.network`                                   |
-| VLSingle       | Stores the logs for 14 days, at most 15 GiB, on a 20 GiB `openebs-zfspv` volume, and receives syslog. | `victoria-logs.wyde.network`                                  |
-| VLAgent        | Collects the container output of every pod and sends it to VLSingle.                                  | None                                                          |
-| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager.                    | `grafana.wyde.network`                                        |
+| Component      | Role                                                                                        | Web interface                                                 |
+| -------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| VMSingle       | Stores the metrics for 7 days on a 20 GiB `openebs-zfspv` volume.                           | `prometheus.wyde.network` and `victoria-metrics.wyde.network` |
+| VMAgent        | Scrapes every target every 20 seconds and sends the samples to VMSingle.                    | None                                                          |
+| VMAlert        | Evaluates the alert and recording rules.                                                    | None                                                          |
+| VMAlertmanager | Groups the alerts and sends them to Pushover.                                               | `alertmanager.wyde.network`                                   |
+| VLSingle       | Stores the logs for at most 14 days on a 20 GiB `openebs-zfspv` volume and receives syslog. | `victoria-logs.wyde.network`                                  |
+| VLAgent        | Collects the container output of every pod and sends it to VLSingle.                        | None                                                          |
+| Grafana        | Shows the dashboards, with the datasources of VMSingle, VLSingle and Alertmanager.          | `grafana.wyde.network`                                        |
 
 Every web interface uses `envoy-internal`. The VictoriaMetrics operator converts the
 Prometheus Operator resources `ServiceMonitor`, `PodMonitor`, `Probe`, `ScrapeConfig` and
@@ -51,6 +51,10 @@ lines that contain `error` in the `app` containers of `default` and the logs of 
 
 The logs of Talos itself are not collected. `talosctl logs <service>` and `talosctl dmesg` read
 them on the node.
+
+VLSingle deletes the oldest days of logs when the logs take more than 15 GiB, so that the volume
+does not fill up. It checks the usage periodically and always keeps the newest two days, so the logs
+can take more than 15 GiB for a while.
 
 ### Syslog
 
