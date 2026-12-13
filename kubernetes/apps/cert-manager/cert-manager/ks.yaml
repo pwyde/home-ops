@@ -11,10 +11,10 @@ spec:
       # A condition of an earlier generation, or none yet, leaves the issuer in progress.
       current: >-
         status.conditions.exists(e, e.type == 'Ready' && e.status == 'True' &&
-        e.observedGeneration == metadata.generation)
+        has(e.observedGeneration) && e.observedGeneration == metadata.generation)
       failed: >-
         status.conditions.exists(e, e.type == 'Ready' && e.status == 'False' &&
-        e.observedGeneration == metadata.generation)
+        has(e.observedGeneration) && e.observedGeneration == metadata.generation)
   interval: 1h
   path: ./kubernetes/apps/cert-manager/cert-manager/app
   prune: true
