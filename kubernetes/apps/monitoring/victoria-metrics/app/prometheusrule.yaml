@@ -50,8 +50,8 @@ spec:
   groups:
     - name: network.rules
       rules:
-        # increase_prometheus uses the first sample in the window as the starting point, so the
-        # counter of a new series, such as a new interface or target, counts as no increase.
+        # increase_prometheus takes the first sample in the window as its starting point, so the
+        # starting value of a new series, such as a new interface or target, counts as no increase.
         - alert: NetworkReceiveErrors
           expr: |-
             increase_prometheus(node_network_receive_errs_total{job="node-exporter",device=~"en[op].+"}[1h]) > 0
