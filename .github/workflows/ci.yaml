@@ -50,7 +50,7 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
           echo 'images<<EOF' >> $GITHUB_OUTPUT
-          mise exec "github:home-operations/flate@${FLATE_VERSION}" -- flate diff images -p ./kubernetes/apps -o json >> $GITHUB_OUTPUT
+          mise --no-hooks exec "github:home-operations/flate@${FLATE_VERSION}" -- flate diff images -p ./kubernetes/apps -o json >> $GITHUB_OUTPUT
           echo 'EOF' >> $GITHUB_OUTPUT
 
   image-pull:
@@ -102,7 +102,7 @@ jobs:
       - name: Run Flate
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-        run: mise exec "github:home-operations/flate@${FLATE_VERSION}" -- flate test all -p ./kubernetes/apps
+        run: mise --no-hooks exec "github:home-operations/flate@${FLATE_VERSION}" -- flate test all -p ./kubernetes/apps
 
   zizmor:
     name: Zizmor
