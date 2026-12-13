@@ -44,9 +44,17 @@ spec:
       - name: sonarr-formats
         configMap:
           name: recyclarr-sonarr-formats
+    grafanaDashboard:
+      enabled: true
+      grafanaOperator:
+        enabled: true
+        matchLabels:
+          grafana.internal/instance: grafana
     persistence:
       state:
         existingClaim: recyclarr
+    prometheusRule:
+      enabled: true
     resources:
       requests:
         cpu: 10m
