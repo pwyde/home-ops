@@ -171,9 +171,9 @@ The support matrix of a Talos minor version is
 the extensions of a Talos release.
 
 The PostgreSQL image ships pgvector, which Immich supports only from 0.7 to below 0.9, as
-`docs/immich.md` lists. An update of the image for the major version of Immich that brings pgvector
-0.9 or later gets a Hold until Immich supports it. This command prints the pgvector package from the
-SBOM of an image, with the tag or the `sha256:` digest of the new image in `ref`:
+`docs/immich.md` lists. An update of the image for the major version of Immich that brings a
+pgvector outside this range gets a Hold until Immich supports it. This command prints the pgvector
+package from the SBOM of an image, with the tag or the `sha256:` digest of the new image in `ref`:
 
 ```bash
 ref=<tag-or-digest>
