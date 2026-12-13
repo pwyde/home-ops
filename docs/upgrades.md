@@ -127,10 +127,13 @@ the application raises `CNPG_MAJOR`:
   is suspended before the merge, so that Flux does not start the upgrade in place. The `Cluster` and
   its `ScheduledBackup` are deleted, and the Kustomization resumes with `cnpg/initdb`. The new
   `ScheduledBackup` takes a base backup at once, because the old one keeps its status and would wait
-  for its next schedule. After that backup, `cnpg/initdb` goes, as [cnpg.md](cnpg.md) describes.
-- The new cluster creates its `<app>-postgres-app` Secret anew, and Reloader restarts an application
-  only when a Secret changes, not when it is created. The application therefore restarts by hand
-  with `kubectl rollout restart`, so that it reads the new password and creates its schema.
+  for its next schedule. After that backup, `cnpg/initdb` goes, as [cnpg.md](cnpg.md) describes. The
+  new cluster creates its `<app>-postgres-app` Secret anew, and Reloader, which runs here without
+  `reloadOnCreate`, restarts an application only when a Secret changes, not when it is created. Once
+  the new `Cluster` is ready and the Secret exists, the application therefore restarts by hand with
+  `kubectl -n <namespace> rollout restart deployment/<app>`, such as
+  `kubectl -n kritika-system rollout restart deployment/kritika`, so that it reads the new password
+  and creates its schema.
 
 A change of the VectorChord image in the catalog restarts the clusters of that major version with a
 switchover as well. When the new image keeps its files in other folders than the old one, the former
