@@ -12,6 +12,23 @@ spec:
       ref:
         tag: 9.1.0
   interval: 1h
+  # The chart sets no route filters, so a patch adds HSTS, which keeps the session cookie on HTTPS.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: recyclarr
+            patch: |-
+              - op: add
+                path: /spec/rules/0/filters
+                value:
+                  - type: ResponseHeaderModifier
+                    responseHeaderModifier:
+                      add:
+                        - name: strict-transport-security
+                          value: max-age=31536000
   values:
     image:
       repository: ghcr.io/recyclarr/recyclarr
@@ -50,6 +67,13 @@ spec:
         enabled: true
         matchLabels:
           grafana.internal/instance: grafana
+    httpRoute:
+      enabled: true
+      hostnames:
+        - recyclarr.wyde.network
+      parentRefs:
+        - name: envoy-internal
+          namespace: networking
     persistence:
       state:
         existingClaim: recyclarr
