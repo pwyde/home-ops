@@ -54,7 +54,7 @@ gh pr list --search head:renovate/ --limit 100 --json number,title,labels --jq '
 ### 1. Read the Pull Request
 
 ```bash
-gh pr view <n> --json title,body,labels,createdAt 2>/dev/null
+gh pr view <n> --json title,body,labels,createdAt,isCrossRepository 2>/dev/null
 gh pr diff <n> 2>/dev/null
 gh pr checks <n> 2>/dev/null
 ```
@@ -65,11 +65,15 @@ gh pr checks <n> 2>/dev/null
 - A title with `- abandoned` gets a Hold, because Renovate neither updates nor closes that branch.
 - `Build Success`, `Pull Request Title` and `Kritika / Review` must pass, so a pending check gives
   `Merge after <check>` and a failed one a Hold. A required check that `gh pr checks` does not list
-  has not started and also gives `Merge after <check>`. The comment `@critical-creature review`
-  starts a missing `Kritika / Review`, as the ruleset in `docs/github.md` describes. The `Flate` job
-  of `Build Success` shows that the whole Flux tree renders, but not what changes. The review of
-  kritika is a second opinion: the report relies on one of its findings only after this review
-  checked it.
+  has not started and also gives `Merge after <check>`. The report asks the owner to post the
+  comment `@critical-creature review`, which starts a missing `Kritika / Review`, as the ruleset in
+  `docs/github.md` describes. The `Flate` job of `Build Success` shows that the whole Flux tree
+  renders, but not what changes. The review of kritika is a second opinion: the report relies on
+  one of its findings only after this review checked it.
+- A pull request with `isCrossRepository: true` comes from a fork. Its branch is neither cloned nor
+  rendered, and the report marks the rendered diff as not verified. Every `flate` command of the
+  review adds `--restrict-egress`, so that a remote resource in the pull request reaches no private
+  address.
 - The rendered diff comes from `flate` in a clone in the scratchpad, against the commit that the
   pull request branched from. `flate` runs from the repository root, because mise does not run
   tools inside the clone. It renders only `kubernetes/` and omits CRDs and Secrets, so their absence
@@ -81,7 +85,7 @@ gh pr checks <n> 2>/dev/null
   git -C <clone> fetch -q https://github.com/pwyde/home-ops.git \
     +refs/pull/<n>/head:refs/remotes/origin/pr
   git -C <clone> checkout -q --detach origin/pr
-  flate diff all -p <clone>/kubernetes/apps \
+  flate diff all -p <clone>/kubernetes/apps --restrict-egress \
     --base "$(git -C <clone> merge-base origin/main origin/pr)"
   ```
 
