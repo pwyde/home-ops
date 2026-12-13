@@ -50,6 +50,13 @@ spec:
         enabled: true
         matchLabels:
           grafana.internal/instance: grafana
+    httpRoute:
+      enabled: true
+      hostnames:
+        - recyclarr.wyde.network
+      parentRefs:
+        - name: envoy-internal
+          namespace: networking
     persistence:
       state:
         existingClaim: recyclarr
