@@ -9,6 +9,10 @@ spec:
     name: kritika-postgres
   name: kritika
   owner: kritika
+  # A new database no longer grants CONNECT to PUBLIC, and kritika connects as kritika_app.
+  permissions:
+    connect:
+      - name: kritika_app
   # Only a superuser can create vector and vchord, and vchord needs the types of vector.
   extensions:
     - name: vector
