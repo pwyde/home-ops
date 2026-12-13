@@ -10,5 +10,6 @@ spec:
   # kritika serves requests as a second role, which owns nothing, so that row-level security applies.
   name: kritika_app
   login: true
-  passwordSecret:
-    name: kritika-postgres-runtime
+  password:
+    mode: secret
+    secret: kritika-postgres-runtime
