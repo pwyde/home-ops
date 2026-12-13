@@ -50,5 +50,15 @@
       },
       minimumGroupSize: 5,
     },
+    {
+      description: "Update the recyclarr chart and image together",
+      groupName: "recyclarr",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/recyclarr/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 2,
+    },
   ],
 }
