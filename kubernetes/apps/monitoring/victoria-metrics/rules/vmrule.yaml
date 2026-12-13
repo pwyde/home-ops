@@ -1,0 +1,60 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/operator.victoriametrics.com/vmrule_v1beta1.json
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: syslog
+spec:
+  groups:
+    - name: syslog.rules
+      # A LogsQL rule, which VMAlert sends through vmauth to VLSingle.
+      type: vlogs
+      interval: 5m
+      # One rule per host that logs every hour, because a count without grouping returns 0 for a
+      # host without logs, while a count by host returns no row for it.
+      rules:
+        - alert: SyslogNotShipping
+          expr: >-
+            _time:2h {hostname="UCG-Fiber"} -cef.version:*
+            | stats count() lines | filter lines:=0
+          annotations:
+            summary: UCG-Fiber sent no syslog to VictoriaLogs for at least 2 hours
+          labels:
+            hostname: UCG-Fiber
+            severity: critical
+        - alert: SyslogNotShipping
+          expr: >-
+            _time:2h {hostname="truenas.wyde.network"} -cef.version:*
+            | stats count() lines | filter lines:=0
+          annotations:
+            summary: truenas.wyde.network sent no syslog to VictoriaLogs for at least 2 hours
+          labels:
+            hostname: truenas.wyde.network
+            severity: critical
+        - alert: SyslogNotShipping
+          expr: >-
+            _time:2h {hostname="pve"} -cef.version:*
+            | stats count() lines | filter lines:=0
+          annotations:
+            summary: pve sent no syslog to VictoriaLogs for at least 2 hours
+          labels:
+            hostname: pve
+            severity: critical
+        - alert: SyslogNotShipping
+          expr: >-
+            _time:2h {hostname="ACProPrimary"} -cef.version:*
+            | stats count() lines | filter lines:=0
+          annotations:
+            summary: ACProPrimary sent no syslog to VictoriaLogs for at least 2 hours
+          labels:
+            hostname: ACProPrimary
+            severity: critical
+        - alert: SyslogNotShipping
+          expr: >-
+            _time:2h {hostname="ACProSecondary"} -cef.version:*
+            | stats count() lines | filter lines:=0
+          annotations:
+            summary: ACProSecondary sent no syslog to VictoriaLogs for at least 2 hours
+          labels:
+            hostname: ACProSecondary
+            severity: critical
