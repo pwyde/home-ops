@@ -33,8 +33,6 @@ spec:
       dashboards:
         k8s-resources-cluster:
           enabled: true
-        k8s-resources-multicluster:
-          enabled: false
         k8s-resources-namespace:
           enabled: true
         k8s-resources-node:
