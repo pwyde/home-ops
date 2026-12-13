@@ -1,0 +1,135 @@
+[tasks.apply-node]
+description = "Apply Talos config to a node"
+extends = "node"
+usage = '''
+arg "<node>" help="Node to apply the config to"
+arg "[args]" var=#true help="Extra arguments for talosctl apply-config"
+'''
+confirm = { message = "Apply Talos config to {{ usage.node }}?", default = "no" }
+run = '''
+eval "args=(${usage_args:-})"
+config="$(mise run //talos:render-config "$usage_node")"
+printf '%s\n' "$config" | talosctl -n "$usage_node" apply-config -f /dev/stdin "${args[@]}"
+'''
+
+[tasks.download-image]
+description = "Download Talos machine image"
+usage = 'arg "<version>" help="Talos version"'
+run = '''
+schematic="$(mise run //talos:schematic-id)"
+curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progress-bar \
+    -o "talos-${usage_version}-${schematic:0:8}.iso" \
+    "https://factory.talos.dev/image/${schematic}/${usage_version}/metal-amd64-secureboot.iso"
+mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
+'''
+
+[tasks.generate-talosconfig]
+description = "Generate talosconfig for the cluster"
+run = '''
+op read op://Kubernetes/talos/MACHINE_CA_CRT | base64 -d > ca.crt
+op read op://Kubernetes/talos/MACHINE_CA_KEY | base64 -d > ca.key
+talosctl gen key --name admin
+talosctl gen csr --key admin.key --ip 127.0.0.1
+talosctl gen crt --ca ca --csr admin.csr --name admin --hours 87600
+op item edit --vault Kubernetes talos "ADMIN_CRT[password]=$(base64 -w 0 admin.crt)" > /dev/null
+op item edit --vault Kubernetes talos "ADMIN_KEY[password]=$(base64 -w 0 admin.key)" > /dev/null
+rm ca.crt ca.key admin.crt admin.csr admin.key
+mise run //:template talosconfig.j2 > "$TALOSCONFIG"
+'''
+
+[tasks.reboot-node]
+description = "Reboot a node"
+extends = "node"
+usage = 'arg "<node>" help="Node to reboot"'
+confirm = { message = "Reboot node {{ usage.node }}?", default = "no" }
+run = 'talosctl -n "$usage_node" reboot -m powercycle'
+
+[tasks.render-config]
+description = "Render Talos config for a node"
+extends = "node"
+usage = 'arg "<node>" help="Node to render the config for"'
+run = '''
+CONTROLPLANE="$(mise run //talos:machine-controller "$usage_node")"
+SCHEMATIC="$(mise run //talos:schematic-id)"
+export CONTROLPLANE SCHEMATIC
+talosctl machineconfig patch <(mise run //:template machineconfig.yaml.j2) \
+    -p @<(mise run //:template networking.yaml.j2) \
+    -p @<(mise run //:template "nodes/${usage_node}.yaml.j2")
+'''
+
+[tasks.reset-node]
+description = "Reset a node"
+extends = "node"
+usage = '''
+arg "<node>" help="Node to reset"
+arg "[args]" var=#true help="Extra arguments for talosctl reset"
+'''
+confirm = { message = "Reset node {{ usage.node }}?", default = "no" }
+run = '''
+eval "args=(${usage_args:-})"
+talosctl -n "$usage_node" reset --system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL --system-labels-to-wipe u-local-hostpath --system-labels-to-wipe r-openebs-zpool --graceful=false "${args[@]}"
+'''
+
+[tasks.shutdown-node]
+description = "Shut down a node"
+extends = "node"
+usage = '''
+arg "<node>" help="Node to shut down"
+arg "[args]" var=#true help="Extra arguments for talosctl shutdown"
+'''
+confirm = { message = "Shut down node {{ usage.node }}?", default = "no" }
+run = '''
+eval "args=(${usage_args:-})"
+talosctl -n "$usage_node" shutdown --force "${args[@]}"
+'''
+
+[tasks.upgrade-k8s]
+description = "Upgrade Kubernetes version on the cluster"
+usage = 'arg "<version>" help="Kubernetes version"'
+confirm = { message = "Upgrade Kubernetes to {{ usage.version }}?", default = "no" }
+run = '''
+controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+talosctl -n "$controller" upgrade-k8s --to "$usage_version"
+'''
+
+[tasks.upgrade-node]
+description = "Upgrade Talos version on a node"
+extends = "node"
+usage = '''
+arg "<node>" help="Node to upgrade"
+arg "[args]" var=#true help="Extra arguments for talosctl upgrade"
+'''
+confirm = { message = "Upgrade node {{ usage.node }}?", default = "no" }
+run = '''
+eval "args=(${usage_args:-})"
+image="$(mise run //talos:machine-image)"
+talosctl -n "$usage_node" upgrade -i "$image" -m powercycle --timeout=10m "${args[@]}"
+'''
+
+[tasks.schematic-id]
+description = "Generate a Talos schematic"
+run = '''
+CONFIG_EARLY="$(mise run //talos:config-early)"
+export CONFIG_EARLY
+schematic="$(mise run //:template schematic.yaml.j2)"
+printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id'
+'''
+
+[tasks.config-early]
+hide = true
+run = "mise run //:template networking.yaml.j2 | zstd --compress --ultra -22 | base64 -w 0"
+
+[tasks.machine-controller]
+hide = true
+usage = 'arg "<node>"'
+run = '''
+mise run //:template "nodes/${usage_node}.yaml.j2" | yq -r -e 'select(.machine) | (.machine.type == "controlplane") // ""'
+'''
+
+[tasks.machine-image]
+hide = true
+run = '''
+SCHEMATIC="$(mise run //talos:schematic-id)"
+export SCHEMATIC
+mise run //:template machineconfig.yaml.j2 | yq -r -e 'select(.machine) | .machine.install.image'
+'''

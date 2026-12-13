@@ -1,0 +1,201 @@
+[tasks.cluster]
+description = "Bootstrap a Talos and Kubernetes cluster end to end"
+confirm = { message = "Bootstrap cluster?", default = "no" }
+run = [
+  { task = ":nodes" },
+  { task = ":k8s" },
+  { task = ":kubeconfig", args = [
+    "--direct",
+  ] },
+  { task = ":base" },
+  { task = ":apps" },
+  { task = ":kubeconfig" },
+  { task = ":field-managers" },
+]
+
+# The field manager "helm" of the helmfile keeps its fields after Flux adopts the releases, so a
+# Flux upgrade cannot remove a field that the chart drops.
+[tasks.field-managers]
+description = "Remove the field manager of the helmfile from objects that Flux also manages"
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+releases=$(helmfile -f helmfile/apps.yaml list --output json \
+    | jq -r '.[] | "\(.namespace)/\(.name)"')
+for release in ${releases}; do
+    if ! kubectl -n "${release%/*}" wait "helmrelease/${release#*/}" \
+        --for=condition=Ready --timeout=30m &>/dev/null; then
+        mise run //:log warn "HelmRelease not ready" stage "$stage" release "${release}"
+    fi
+done
+kinds=$(kubectl api-resources --verbs=list,patch -o name \
+    | grep -v -x -E 'secrets|events|events\.events\.k8s\.io')
+for kind in ${kinds}; do
+    if ! objects=$(kubectl get "${kind}" -A --show-managed-fields -o json 2>/dev/null); then
+        continue
+    fi
+    jq -c '["helm-controller", "kustomize-controller", "flux-operator"] as $flux
+        | .items[] | (.metadata.managedFields // []) as $m
+        | [$m | to_entries[] | select(.value.manager == "helm") | .key] as $i
+        | select($i | length > 0)
+        | {
+            namespace: (.metadata.namespace // ""),
+            name: .metadata.name,
+            flux: any($m[]; .manager | IN($flux[])),
+            patch: [($i | reverse)[]
+              | {op: "test", path: "/metadata/managedFields/\(.)/manager", value: "helm"},
+                {op: "remove", path: "/metadata/managedFields/\(.)"}]
+          }' <<<"${objects}" \
+        | while read -r object; do
+            namespace=$(jq -r '.namespace' <<<"${object}")
+            name=$(jq -r '.name' <<<"${object}")
+            args=("${kind}" "${name}")
+            [[ -n "${namespace}" ]] && args+=(-n "${namespace}")
+            if [[ "$(jq -r '.flux' <<<"${object}")" != "true" ]]; then
+                mise run //:log warn "Skipped, not managed by Flux yet" stage "$stage" \
+                    object "${kind}/${namespace}/${name}"
+                continue
+            fi
+            patch=$(jq -c '.patch' <<<"${object}")
+            if ! kubectl patch "${args[@]}" --type=json -p "${patch}" >/dev/null; then
+                mise run //:log error "Failed to remove the manager" stage "$stage" \
+                    object "${kind}/${namespace}/${name}"
+            fi
+        done
+done
+'''
+
+[tasks.workstation]
+description = "Bootstrap Arch Linux workstation"
+confirm = { message = "Bootstrap workstation?", default = "no" }
+interactive = true
+run = '''
+packages=(
+    cloudflared fluxcd github-cli go-yq gum helmfile jq krew kubectl kustomize markdownlint-cli2
+    mise shellcheck stern talosctl usage zizmor
+)
+aur_packages=(1password-cli lefthook-bin minijinja-cli-bin)
+mise_tools=(node@lts github:home-operations/flate@latest oxfmt@latest)
+plugins=(browse-pvc cert-manager cnpg node-shell view-secret)
+sudo pacman -Syu --needed --noconfirm --noprogressbar "${packages[@]}"
+mise run //:log info "Installing AUR packages"
+paru -S --aur --needed --noconfirm --noprogressbar "${aur_packages[@]}"
+mise run //:log info "Installing mise tools in the home directory"
+mise --cd "$HOME" use --global "${mise_tools[@]}"
+mise run //:log info "Installing kubectl plugins"
+kubectl krew update
+kubectl krew install "${plugins[@]}"
+'''
+
+[tasks.zfs]
+description = "Bootstrap ZFS storage"
+extends = "node"
+confirm = { message = "Bootstrap ZFS on {{ usage.node }}?", default = "no" }
+interactive = true
+usage = 'arg "<node>" help="Node to create the ZFS pool on"'
+run = '''
+mise run //:log info "Creating ZFS storage on node" "$usage_node"
+kubectl debug "node/$usage_node" \
+    -n kube-system \
+    --image=busybox:1.36 \
+    --profile=sysadmin \
+    -it \
+    -- \
+    chroot /host \
+    zpool create \
+    -m legacy \
+    -o ashift=12 \
+    -O encryption=aes-256-gcm \
+    -O keyformat=hex \
+    -O keylocation=file:///var/etc/zfs/zfs.key \
+    -O compression=zstd \
+    -O atime=off \
+    -O xattr=sa \
+    -O acltype=posixacl \
+    zfspv-pool \
+    /dev/disk/by-partlabel/r-openebs-zpool
+'''
+
+[tasks.nodes]
+hide = true
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+nodes="$(talosctl config info -o yaml | yq -r -e '.nodes | join (" ")')"
+for n in $nodes; do
+    if ! op=$(mise --yes run //talos:apply-node "$n" --insecure 2>&1); then
+        if [[ "$op" == *"certificate required"* ]]; then
+            mise run //:log info "Talos already configured, skipping apply of config" stage "$stage" node "$n"
+            continue
+        fi
+        mise run //:log fatal "Failed to apply Talos configuration" stage "$stage" node "$n" output "$op"
+    fi
+done
+'''
+
+[tasks.k8s]
+hide = true
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+until op=$(talosctl -n "$controller" bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do
+    mise run //:log info "Kubernetes bootstrap in progress. Retrying in 5 seconds..." stage "$stage"
+    sleep 5
+done
+'''
+
+[tasks.kubeconfig]
+hide = true
+usage = 'flag "--direct" help="Point the kubeconfig at the controller instead of the Cilium address"'
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+controller="$(talosctl config info -o yaml | yq -r -e '.endpoints[0]')"
+if ! talosctl kubeconfig -n "$controller" -f --force-context-name home-k8s "$MISE_MONOREPO_ROOT/kubernetes"; then
+    mise run //:log fatal "Failed to fetch kubeconfig" stage "$stage"
+fi
+if [[ "${usage_direct:-}" == "true" ]]; then
+    if ! kubectl config set-cluster home-k8s --server "https://${controller}:6443"; then
+        mise run //:log fatal "Failed to set kubectl cluster server address" stage "$stage"
+    fi
+fi
+'''
+
+[tasks.base]
+hide = true
+depends = [":ready"]
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+if ! kustomize build kustomize/apps | mise run //:template - | kubectl apply --server-side --force-conflicts -f -; then
+    mise run //:log fatal "Failed to apply base manifests" stage "$stage"
+fi
+if ! helmfile -f helmfile/crds.yaml template -q | yq ea -r -e 'select(.kind == "CustomResourceDefinition")' | kubectl apply --server-side --force-conflicts -f -; then
+    mise run //:log fatal "Failed to apply base CRDs" stage "$stage"
+fi
+'''
+
+[tasks.apps]
+hide = true
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+if ! helmfile -f helmfile/apps.yaml sync --hide-notes; then
+    mise run //:log fatal "Failed to sync helmfile" stage "$stage"
+fi
+'''
+
+# Wait until nodes register as Ready=False. They only become Ready=True once the CNI is healthy.
+[tasks.ready]
+hide = true
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+if ! kubectl wait nodes --for=condition=Ready=True --all --timeout=10s &>/dev/null; then
+    until kubectl wait nodes --for=condition=Ready=False --all --timeout=10s &>/dev/null; do
+        mise run //:log info "Nodes not available, waiting for nodes to be available. Retrying in 5 seconds..." stage "$stage"
+        sleep 5
+    done
+fi
+'''
