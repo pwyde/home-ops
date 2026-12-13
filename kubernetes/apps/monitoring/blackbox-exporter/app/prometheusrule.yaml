@@ -44,6 +44,17 @@ spec:
           labels:
             severity: critical
 
+        # Without the probe, BlackboxVpnDown has no series and TargetDown no failed scrape.
+        - alert: BlackboxVpnProbeAbsent
+          expr: |-
+            absent(probe_success{job="probe/monitoring/vpn-tcp"})
+          for: 5m
+          annotations:
+            summary: >-
+              The VPN probe has reported no result for 5 minutes
+          labels:
+            severity: critical
+
         - alert: BlackboxSslCertificateWillExpireSoon
           expr: |-
             probe_ssl_earliest_cert_expiry - time() < 86400 * 3
