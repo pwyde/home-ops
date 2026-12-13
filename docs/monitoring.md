@@ -66,11 +66,11 @@ there:
 | TrueNAS    | **System > Advanced Settings > Syslog**: server `syslog.wyde.network:5140`, transport UDP.              |
 | Proxmox VE | rsyslog with `*.* @@syslog.wyde.network:5140` in `/etc/rsyslog.d/90-remote.conf`, which sends over TCP. |
 
-The alert `SyslogNotShipping` watches the hosts that sent syslog in at least 12 hours of the last 7
-days and in at least 90 percent of the hours between their first and their last message, so a host
-that logs only now and then, such as a switch, raises no alert. It fires when such a host sent none
-in the current and the two previous clock hours, which is 2 to 3 hours of silence, and stays active
-until the host logs again. Messages in the CEF format do not count.
+The alert `SyslogNotShipping` has one rule for each host that logs every hour: `UCG-Fiber`,
+`truenas.wyde.network`, `pve`, `ACProPrimary` and `ACProSecondary`. A rule fires when its host sent
+no syslog in the last 2 hours and stays active until the host logs again. A host that logs only now
+and then, such as a switch, has no rule, and a new host that logs every hour needs a rule of its
+own. Messages in the CEF format do not count.
 
 ## Dashboards
 
@@ -84,14 +84,16 @@ VMAlert evaluates the default rules of the chart, the `PrometheusRule` resources
 and the rules in `kubernetes/apps/monitoring/victoria-metrics/app/prometheusrule.yaml`. The
 applications carry their own alerts, such as the SMART alerts of the disks in `smartctl-exporter`,
 and the central file holds the rules that belong to no application, such as `OomKilled`, the state
-of the ZFS pools and the receive errors and link changes of the network interfaces. The LogsQL rule
-`SyslogNotShipping` in `vmrule.yaml` reaches VLSingle through vmauth, which sends LogsQL queries
-there. `NetworkReceiveErrors` warns about any receive error of an interface and stays active for 6
-hours after the last one. It turns critical when more than 0.01 percent of the received packets and
-more than 100 packets in 15 minutes are errors. The HelmRelease changes two default rules:
-`RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no samples,
-and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler` component
-hold their maximum whenever the NAS is up.
+of the ZFS pools and the receive errors and link changes of the network interfaces. The LogsQL rules
+of `SyslogNotShipping` in `kubernetes/apps/monitoring/victoria-metrics/rules/vmrule.yaml` reach
+VLSingle through vmauth, which sends LogsQL queries there. The Kustomization
+`victoria-metrics-rules` applies them after the HelmRelease has installed the CRDs of
+VictoriaMetrics. `NetworkReceiveErrors` warns about any receive error of an interface and stays
+active for 6 hours after the last one. It turns critical when more than 0.01 percent of the received
+packets and more than 100 packets in 15 minutes are errors. The HelmRelease changes two default
+rules: `RecordingRulesNoData` leaves out the kube-scheduler quantile rules, which often have no
+samples, and `KubeHpaMaxedOut` leaves out HPAs with a minimum of zero. The HPAs of the `zeroscaler`
+component hold their maximum whenever the NAS is up.
 
 VMAlertmanager sends every alert except `Watchdog` and `InfoInhibitor` to Pushover. It groups the
 alerts by `alertname` and `job` and repeats a firing group every 12 hours. A firing alert has
