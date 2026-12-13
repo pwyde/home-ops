@@ -8,8 +8,13 @@ spec:
   healthCheckExprs:
     - apiVersion: cert-manager.io/v1
       kind: ClusterIssuer
-      current: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
-      failed: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'False')
+      # A condition of an earlier generation, or none yet, leaves the issuer in progress.
+      current: >-
+        status.conditions.exists(e, e.type == 'Ready' && e.status == 'True' &&
+        e.observedGeneration == metadata.generation)
+      failed: >-
+        status.conditions.exists(e, e.type == 'Ready' && e.status == 'False' &&
+        e.observedGeneration == metadata.generation)
   interval: 1h
   path: ./kubernetes/apps/cert-manager/cert-manager/app
   prune: true
