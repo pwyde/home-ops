@@ -56,18 +56,19 @@ snapshot deletes its data. The file browser stays off.
 
 ## Snapshots and Restores
 
-`just kube snapshot` takes a manual snapshot of every application, `just kube snapshot <ns>` of each
-application in a namespace and `just kube snapshot <ns> <app>` of one application. Because
-`keepDaily` keeps one snapshot per day, a manual snapshot replaces the scheduled snapshot of the
-same day. Deleting a `Snapshot` deletes its data, so a manual snapshot stays until the retention
-removes it.
+`mise run //kubernetes:snapshot` takes a manual snapshot of every application,
+`mise run //kubernetes:snapshot <ns>` of each application in a namespace and
+`mise run //kubernetes:snapshot <ns> <app>` of one application. Because `keepDaily` keeps one
+snapshot per day, a manual snapshot replaces the scheduled snapshot of the same day. Deleting a
+`Snapshot` deletes its data, so a manual snapshot stays until the retention removes it.
 
-`just kube restore <ns> <app>` replaces the PVC of an application with its latest snapshot, and
-`just kube restore <ns> <app> <previous>` with the snapshot that `previous` counts back from the
-latest. The recipe stops Flux and the application, sets `offset` in the `Restore` to `previous` and
-creates the new PVC itself while Flux is suspended, so that the claim reads the offset before Flux
-applies the `Restore` again. It then removes the offset, starts Flux and the application and prints
-the command that deletes the old volume, which keeps the replaced data until then.
+`mise run //kubernetes:restore <ns> <app>` replaces the PVC of an application with its latest
+snapshot, and `mise run //kubernetes:restore <ns> <app> <previous>` with the snapshot that
+`previous` counts back from the latest. The task stops Flux and the application, sets `offset` in
+the `Restore` to `previous` and creates the new PVC itself while Flux is suspended, so that the
+claim reads the offset before Flux applies the `Restore` again. It then removes the offset, starts
+Flux and the application and prints the command that deletes the old volume, which keeps the
+replaced data until then.
 
 ### Test Restore
 

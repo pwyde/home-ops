@@ -95,7 +95,7 @@ and no Kopiur snapshot or restore is running.
 
 - **Talos:** tuppr installs the new image and power-cycles the node, which restarts every workload.
   The image follows the schematic in the applied machine configuration, so a change to
-  `talos/schematic.yaml.j2` that `just talos apply-node` applied takes effect at this point.
+  `talos/schematic.yaml.j2` that `mise run //talos:apply-node` applied takes effect at this point.
 - **Kubernetes:** tuppr replaces the control plane components and the kubelet, and the API server is
   briefly unavailable.
 
@@ -110,8 +110,8 @@ flux get hr -A --status-selector ready=false
 kubectl get clusters.postgresql.cnpg.io -A
 ```
 
-`just talos upgrade-node <node>` and `just talos upgrade-k8s <version>` upgrade by hand, but they
-skip the health checks of tuppr.
+`mise run //talos:upgrade-node <node>` and `mise run //talos:upgrade-k8s <version>` upgrade by
+hand, but they skip the health checks of tuppr.
 
 ## PostgreSQL
 
@@ -150,7 +150,7 @@ newest major version in `default`, because `pg_dump` does not dump a newer serve
 The bootstrap installs Cilium, CoreDNS, cert-manager, External Secrets, 1Password Connect and the
 Flux Operator with helmfile, whose field manager `helm` keeps its fields after Flux adopts the
 releases. A Flux upgrade that removes such a field then fails with an error such as
-`Required value`, and Flux rolls back. The last stage of `just bootstrap cluster`, which also runs
-alone as `just bootstrap field-managers`, removes the field manager `helm` from every object that
-Flux also manages, apart from Secrets, and lists each object that it skips. After that, a failed
-upgrade resumes with `flux reconcile helmrelease <name> -n <namespace> --reset`.
+`Required value`, and Flux rolls back. The last stage of `mise run //bootstrap:cluster`, which also
+runs alone as `mise run //bootstrap:field-managers`, removes the field manager `helm` from every
+object that Flux also manages, apart from Secrets, and lists each object that it skips. After that,
+a failed upgrade resumes with `flux reconcile helmrelease <name> -n <namespace> --reset`.
