@@ -197,8 +197,8 @@ operator, `plugin-barman-cloud`, Kopiur, the snapshot-controller or OpenEBS, the
 whether the backups still run, which the default columns of `kubectl get` do not show. Each
 CloudNativePG cluster prints `True` when WAL archiving runs, and the Kopiur repository prints `True`
 when it reaches its bucket. A snapshot through the snapshot-controller and OpenEBS shows only in the
-next nightly run, or after `just kube snapshot <ns> <app>`. The report gives the owner these
-commands as the check after the merge:
+next nightly run, or after `mise run //kubernetes:snapshot <ns> <app>`. The report gives the owner
+these commands as the check after the merge:
 
 ```bash
 kubectl get clusters.postgresql.cnpg.io -A -o json | jq -r '.items[] | [.metadata.name,

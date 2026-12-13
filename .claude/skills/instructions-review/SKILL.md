@@ -34,13 +34,13 @@ and commits.
 
 ## Scope
 
-| Kind          | Files                                                                                       | Read by                                      |
-| ------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Instructions  | `AGENTS.md` and every nested `AGENTS.md`                                                    | Claude Code, the root in every session       |
-| Skills        | `.claude/skills/*/` with their references                                                   | Claude Code on the workstation               |
-| Kritika skill | `.agents/skills/*/`                                                                         | kritika, whole on every step of every review |
-| Enforcement   | `.claude/settings.json`, `.lefthook.toml` and its remote configuration, `.kritika.yaml`     | Claude Code, lefthook and kritika            |
-| Evidence      | `.justfile`, `*.just`, `.mise/config.toml`, `.github/workflows/`, `.gitignore` and the tree | the review                                   |
+| Kind          | Files                                                                                   | Read by                                      |
+| ------------- | --------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Instructions  | `AGENTS.md` and every nested `AGENTS.md`                                                | Claude Code, the root in every session       |
+| Skills        | `.claude/skills/*/` with their references                                               | Claude Code on the workstation               |
+| Kritika skill | `.agents/skills/*/`                                                                     | kritika, whole on every step of every review |
+| Enforcement   | `.claude/settings.json`, `.lefthook.toml` and its remote configuration, `.kritika.yaml` | Claude Code, lefthook and kritika            |
+| Evidence      | `.mise/config.toml`, `*/mise.toml`, `.github/workflows/`, `.gitignore` and the tree     | the review                                   |
 
 `.lefthook.toml` loads `lefthook.common.toml` from `home-operations/.github`, which lefthook
 downloads to `.git/info/lefthook-remotes/`. The review reads that copy and never edits it.
@@ -87,8 +87,8 @@ done
 
 Then, each from `main`:
 
-- Every `just` recipe that an instruction names appears in `just --list --list-submodules`, or as a
-  `[private]` recipe in `.justfile` or a `*.just` file.
+- Every mise task that an instruction names, such as `//talos:apply-node`, appears in
+  `mise tasks ls --all --hidden --name-only`.
 - Every tool in the Validation table of the root `AGENTS.md` resolves with `command -v <tool>`,
   where mise provides `flate` and `oxfmt` and the system the others.
 - Each version that Managed Files lists appears in exactly those files, with one value:
@@ -105,7 +105,7 @@ Then, each from `main`:
 
 | Check                                 | What it means here                                                                                                                                     |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Commands that no longer exist         | A `just` recipe, script, tool, flag or `kubectl` resource that `main` or the cluster no longer has.                                                    |
+| Commands that no longer exist         | A mise task, script, tool, flag or `kubectl` resource that `main` or the cluster no longer has.                                                        |
 | Outdated architecture                 | Namespaces, applications, components, Flux sources, storage or hosts that moved or went away, checked against the tree and a read-only command.        |
 | Contradictory instructions            | Two files or two sections that require different things, including a skill against an `AGENTS.md` and `docs/` against a manifest.                      |
 | Rules already enforced by tooling     | A rule that lefthook, `.claude/settings.json` or CI enforces. It shrinks to one line when the agent needs it to plan, so that it does not hit a block. |

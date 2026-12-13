@@ -81,9 +81,10 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 - A change that deploys nothing, or that changes only alerts, dashboards or a raised memory limit
   or request, goes directly to `main`: Markdown, the skills in `.claude/skills/` and
   `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the editor and lint settings,
-  `.justfile`, `*.just`, `bootstrap/` and any change that `flate diff` renders as empty, and the
-  owner pushes it. Every other change goes on one branch per concern other than `main` in a pull
-  request that the owner opens and merges, because a push to `main` deploys without its checks.
+  `.mise/config.toml`, `*/mise.toml`, `bootstrap/` and any change that `flate diff` renders as
+  empty, and the owner pushes it. Every other change goes on one branch per concern other than
+  `main` in a pull request that the owner opens and merges, because a push to `main` deploys
+  without its checks.
 - A pull request title follows the rules of the first line of a commit message, and its description
   those of the body, because the squash merge makes them the message on `main`. The 50 characters
   of the title exclude the number that GitHub appends. Its branch is named `type/subject`, such as
@@ -99,8 +100,8 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 - Flux prunes resources that are removed from Git and reverts direct changes to the resources that
   it manages. Persistent changes therefore go through Git.
 - Repository edits do not authorize live changes. Without an explicit request, only read-only
-  commands such as `kubectl get`, `flux get` and `just kube list-resources` run against the cluster,
-  and they never read or list Secrets.
+  commands such as `kubectl get`, `flux get` and `mise run //kubernetes:list-resources` run against
+  the cluster, and they never read or list Secrets.
 
 ### Secrets
 
@@ -112,10 +113,10 @@ Where a rule requires confirmation, the owner approves the stated effect before 
   `onepassword-connect` ClusterSecretStore.
 - The `op://` references in `talos/`, `bootstrap/kustomize/`, `docker/` and `.github/workflows/`
   resolve at render time and stay unresolved in Git.
-- `just template`, `just talos render-config`, `just kube view-secret`, `op read` and
-  `gh auth token` print plaintext secrets. Only the owner runs them, and their output never reaches
-  tracked files, logs or responses.
-- `just talos generate-talosconfig` replaces the Talos admin certificate in 1Password and in
+- `mise run //:template`, `mise run //talos:render-config`, `mise run //kubernetes:view-secret`,
+  `op read` and `gh auth token` print plaintext secrets. Only the owner runs them, and their output
+  never reaches tracked files, logs or responses.
+- `mise run //talos:generate-talosconfig` replaces the Talos admin certificate in 1Password and in
   `talos/talosconfig`, and only the owner runs it.
 - `kubernetes/kubeconfig` and `talos/talosconfig` grant administrator access. They are never
   committed, printed or copied. `.mise/config.toml` sets `KUBECONFIG` and `TALOSCONFIG` to them,
@@ -157,15 +158,16 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 
 Run the checks that match the changed files and report the result of each one.
 
-| Changed files           | Check                                                    |
-| ----------------------- | -------------------------------------------------------- |
-| `kubernetes/`           | `flate test all -p ./kubernetes/apps`                    |
-| `kubernetes/`           | `flate diff all -p ./kubernetes/apps --base origin/main` |
-| `.github/`              | `zizmor --offline .github`                               |
-| `*.sh`                  | `shellcheck <files>`                                     |
-| `.justfile`, `*.just`   | `just --justfile <file> --fmt --check`                   |
-| `*.md`                  | `markdownlint-cli2 <files>`                              |
-| JSON, YAML and Markdown | `oxfmt --check -c .oxfmtrc.json <files>`                 |
+| Changed files                      | Check                                                    |
+| ---------------------------------- | -------------------------------------------------------- |
+| `kubernetes/`                      | `flate test all -p ./kubernetes/apps`                    |
+| `kubernetes/`                      | `flate diff all -p ./kubernetes/apps --base origin/main` |
+| `.github/`                         | `zizmor --offline .github`                               |
+| `*.sh`                             | `shellcheck <files>`                                     |
+| `.mise/config.toml`, `*/mise.toml` | `mise --cd <dir> fmt --check`                            |
+| `.mise/config.toml`, `*/mise.toml` | `mise --cd <dir> tasks validate`                         |
+| `*.md`                             | `markdownlint-cli2 <files>`                              |
+| JSON, YAML and Markdown            | `oxfmt --check -c .oxfmtrc.json <files>`                 |
 
 - `flate` renders the Flux tree offline but fetches charts and images from their registries. It
   skips `Secret` and `CustomResourceDefinition` output and does not prove runtime behavior.
