@@ -226,7 +226,8 @@ spec:
         extraArgs:
           # Syslog in RFC 3164 carries no timezone in its timestamps.
           syslog.timezone: Europe/Stockholm
-        # Deletes the oldest logs before the volume of 20 GiB fills up, whatever their age.
+        # Deletes the oldest days of logs above 15 GiB, so that the 20 GiB volume does not fill up.
+        # The usage is checked periodically, and the newest two days are always kept.
         retentionMaxDiskSpaceUsageBytes: 15GiB
         retentionPeriod: 14d
         serviceSpec:
