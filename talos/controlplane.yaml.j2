@@ -52,6 +52,18 @@ configuration:
   rules:
     - level: Metadata
 ---
+# Talos always passes this file to kube-apiserver once KubeAPIServerConfig is set.
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+configuration:
+  anonymous:
+    enabled: true
+    conditions:
+      - path: /livez
+      - path: /readyz
+      - path: /healthz
+  jwt: []
+---
 apiVersion: v1alpha1
 kind: KubeAuthorizerConfig
 name: node

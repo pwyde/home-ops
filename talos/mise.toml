@@ -25,6 +25,7 @@ mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$sch
 
 [tasks.gen-talosconfig]
 description = "Write a talosconfig from the Talos secrets bundle"
+confirm = { message = "Replace the talosconfig?", default = "no" }
 run = '''
 secrets="$(mise run //talos:secrets)"
 talosctl gen config home-k8s https://home-k8s.wyde.network:6443 --with-secrets /dev/stdin \
@@ -50,9 +51,13 @@ node_file="$(compgen -G "nodes/*/${usage_node}.yaml.j2")" ||
 role="$(basename "$(dirname "$node_file")")"
 schematic="$(mise run //talos:schematic-id)"
 secrets="$(mise run //talos:secrets)"
-cluster="$(mise run //:template cluster.yaml.j2 - -D "schematic=${schematic}" <<<"$secrets")"
+# minijinja-cli prints the template variables on an error, so its stderr is discarded.
+cluster="$(mise run //:template cluster.yaml.j2 - -D "schematic=${schematic}" \
+    <<<"$secrets" 2>/dev/null)" ||
+    mise run //:log fatal "Template failed" file cluster.yaml.j2
 networking="$(mise run //:template networking.yaml.j2)"
-role_patch="$(mise run //:template "${role}.yaml.j2" - <<<"$secrets")"
+role_patch="$(mise run //:template "${role}.yaml.j2" - <<<"$secrets" 2>/dev/null)" ||
+    mise run //:log fatal "Template failed" file "${role}.yaml.j2"
 node_patch="$(mise run //:template "$node_file")"
 talosctl machineconfig patch <(printf '%s\n' "$cluster") \
     -p @<(printf '%s\n' "$networking") \
