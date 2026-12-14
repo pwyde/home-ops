@@ -128,9 +128,11 @@ jobs:
       - name: Validate Talos Config
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-        run: >-
-          mise --no-hooks run --tool "talosctl@${TALOS_VERSION}" --tool "gum@${GUM_VERSION}"
-          --tool "aqua:mitsuhiko/minijinja@${MINIJINJA_VERSION}" //talos:validate
+        # The tools are set globally, because the nested tasks, such as //:log, ignore --tool.
+        run: |
+          mise --no-hooks use --global "talosctl@${TALOS_VERSION}" "gum@${GUM_VERSION}" \
+            "aqua:mitsuhiko/minijinja@${MINIJINJA_VERSION}"
+          mise --no-hooks run //talos:validate
 
   zizmor:
     name: Zizmor
