@@ -66,25 +66,54 @@ concepts in full.
 | `memini`       | `CLAUDE_CODE_API_KEY` | The named key of Claude Code.                |
 | `openrouter`   | `OPENROUTER_API_KEY`  | The OpenRouter key, which kritika also uses. |
 
-## Connect an Agent
+## Connect Claude Code
 
-This command adds memini to Claude Code as an MCP server in the user scope. It reads the named key
-from 1Password, so the key appears neither on the screen nor in the shell history:
+Claude Code connects through the memini plugin. The plugin registers the MCP server and adds hooks
+that recall memories at the start of a session and before each prompt and that save a summary of
+each session. The command-line client and the extension for VS Code or VSCodium read the same
+configuration directory, `~/.claude` or the one in `CLAUDE_CONFIG_DIR`, so one setup serves both,
+as long as the editor starts with the same `CLAUDE_CONFIG_DIR` as the shell.
 
-```bash
-claude mcp add --transport http -s user memini https://memini.wyde.network/mcp \
-  --header "Authorization: Bearer $(op read 'op://Kubernetes/memini/CLAUDE_CODE_API_KEY')"
-```
+1. Remove every memini MCP entry that was added by hand, with `claude mcp remove memini -s user`
+   and with `-s local` in each repository that has one. Claude Code skips the server of the plugin
+   while another entry points at the same URL and reports `MCP server "memini" skipped`.
+2. Set the server in the user settings of Claude Code, `settings.json` in the configuration
+   directory. Without it, the plugin connects to `http://localhost:8080` and fails:
 
-The memini plugin for Claude Code adds hooks that recall memories at the start of a session and
-before each prompt and that save a summary of each session. It reads the server from
-`MEMINI_BASE_URL` and the key from `MEMINI_API_KEY` in the environment of the agent. These commands
-in Claude Code install it:
+   ```json
+   {
+     "env": {
+       "MEMINI_BASE_URL": "https://memini.wyde.network"
+     }
+   }
+   ```
 
-```text
-/plugin marketplace add eleboucher/memini
-/plugin install memini
-```
+3. Install the plugin with these commands in Claude Code:
+
+   ```text
+   /plugin marketplace add eleboucher/memini
+   /plugin install memini
+   ```
+
+4. Open `/plugin`, select memini, choose **Configure options** and enter the value of
+   `CLAUDE_CODE_API_KEY` in the field **memini API key**. Claude Code keeps it in its secure
+   storage. The admin key does not belong there, because the plugin only reads and writes memories.
+5. Start a new session. Its briefing shows the line `Scope: pwyde/home-ops ← personal/<name>`, and
+   `claude mcp list` shows `plugin:memini:memini` as connected.
+
+### How the Plugin Uses the Key
+
+- The hooks receive the key from the plugin option. `MEMINI_API_KEY` in the environment takes
+  precedence over the option, so the workstation does not set it.
+- Claude Code starts the MCP header helper of a plugin without the environment of the session. The
+  hook at the start of a session therefore copies the key into `~/.config/memini/credentials`, with
+  mode `0600` and one entry per server URL, and the helper reads it there. The MCP tools thus work
+  only after a session has started against that URL, and a new key takes effect in the next
+  session.
+- `/memini:status` and `/memini:namespace` run their scripts through the shell tool, which receives
+  no key. They therefore report `server unreachable`, an unset `api_key` and the local name
+  `home-ops`, while the hooks and the MCP tools work. The briefing and `claude mcp list` show the
+  real state.
 
 Other agents that support MCP, such as Codex, Cursor or opencode, connect to the same endpoint with
 a named key of their own, as the [README][memini-readme] of memini describes.
@@ -102,23 +131,25 @@ the tree:
 | A preference of the owner that applies anywhere | The personal namespace of the key, through `visibility`.        |
 | Knowledge of a sibling repository               | A link from one namespace to the other, with `memini link add`. |
 
-A repository gets its namespace in one of two ways:
+The server derives the namespace of a repository from its Git remote as `owner/repo`, so this
+repository uses `pwyde/home-ops` on every workstation and in every client. A repository therefore
+sets no namespace of its own: no `X-Memini-Namespace` header, no `MEMINI_NAMESPACE` and no pin. A
+pin with `/memini:namespace` suits only a directory without a Git remote. A second name for the
+same repository splits its memories between two namespaces, so that a recall in one misses the
+other. An earlier MCP entry with a fixed header did that, and a namespace move merged the two
+namespaces again.
 
-- **Header:** a second MCP entry in the local scope of the repository sends `X-Memini-Namespace`
-  with a fixed name. This repository uses that entry:
+The key decides the rest:
 
-  ```bash
-  claude mcp add --transport http -s local memini https://memini.wyde.network/mcp \
-    --header "Authorization: Bearer $(op read 'op://Kubernetes/memini/CLAUDE_CODE_API_KEY')" \
-    --header "X-Memini-Namespace: <namespace>"
-  ```
+- The home namespace of the key, `personal/<name>`, is the personal namespace. Every recall reads
+  it, and a memory with `visibility: personal` lands there.
+- The default namespace of the key stays empty. The server uses it only where it derives no name,
+  and the derivation from the Git remote takes precedence.
+- The key of Claude Code is neither an admin key nor read-only, because it writes memories but
+  manages no keys.
 
-- **Derivation:** without a header, the plugin derives `owner/repo` from the Git remote, and
-  `/memini:namespace` pins another name for the repository on the server.
-
-A repository uses one of the two ways only, because two names for the same repository split its
-memories between two namespaces. The `Scope:` line of the briefing, `/memini:status` in the plugin
-and the view **Read set** in the web interface show which namespaces a session reads.
+The `Scope:` line of the briefing and the view **Read set** in the web interface show which
+namespaces a session reads.
 
 ## Standard Operations
 
@@ -153,12 +184,18 @@ view **Keys** of the web interface does the same with the admin key.
 
 A namespace exists as long as a memory carries it, so a namespace with a typing error appears as a
 separate namespace. `memini namespace list` lists the namespaces with their counts, and
-`memini namespace move <from> <to>` moves every memory of one namespace into another:
+`memini namespace move` moves every memory of one namespace into another, after a dry run:
 
 ```bash
 kubectl -n ai exec deploy/memini -c main -- memini namespace list
-kubectl -n ai exec deploy/memini -c main -- memini namespace move <from> <to>
+kubectl -n ai exec deploy/memini -c main -- \
+  memini namespace move --from <from> --to <to> --dry-run
+kubectl -n ai exec deploy/memini -c main -- \
+  memini namespace move --from <from> --to <to>
 ```
+
+The view **Namespaces** of the web interface does the same with the admin key, through the drawer
+of a namespace, with a dry run first.
 
 `memini doctor` diagnoses a mismatch between the namespaces of the hooks and of the MCP tools.
 
