@@ -94,8 +94,10 @@ tuppr first checks that every CloudNativePG cluster is healthy, every Dragonfly 
 and no Kopiur snapshot or restore is running.
 
 - **Talos:** tuppr installs the new image and power-cycles the node, which restarts every workload.
-  The image follows the schematic in the applied machine configuration, so a change to
-  `talos/schematic.yaml.j2` that `mise run //talos:apply-node` applied takes effect at this point.
+  tuppr compares only the Talos version and does not upgrade while the running schematic differs
+  from the one in the applied machine configuration. A change to `talos/schematic.yaml.j2`
+  therefore takes effect through `mise run //talos:upgrade-node` right after
+  `mise run //talos:apply-node`.
 - **Kubernetes:** tuppr replaces the control plane components and the kubelet, and the API server is
   briefly unavailable.
 
@@ -111,7 +113,8 @@ kubectl get clusters.postgresql.cnpg.io -A
 ```
 
 `mise run //talos:upgrade-node <node>` and `mise run //talos:upgrade-k8s <version>` upgrade by
-hand, but they skip the health checks of tuppr.
+hand, but they skip the health checks of tuppr. `upgrade-node` also skips the drain, which the
+PodDisruptionBudgets of the PostgreSQL primaries block on a single node.
 
 ## PostgreSQL
 

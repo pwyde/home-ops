@@ -18,6 +18,9 @@ of the role read it as template data, and only the ZFS key in the node file is a
 reference. `mise run //talos:render-config <node>` patches `cluster.yaml.j2` with
 `networking.yaml.j2`, the node file and the file of the role that the directory of the node names.
 
+The node file writes the ZFS key with the deprecated `machine.files` to `/var/etc/zfs/zfs.key`,
+because the service of the ZFS extension mounts `/var` but not `/etc` and loads the key at boot.
+
 `mise run //bootstrap:gen-secrets` replaces the bundle, after which a running cluster no longer
 accepts the rendered configuration. `talosconfig` and the `*.iso` images in `talos/` are local
 outputs of `mise run //talos:gen-talosconfig` and `mise run //talos:download-image`. Git ignores
@@ -28,8 +31,9 @@ them, and agents never edit or delete them.
 - Flux does not apply `talos/`. A template change reaches the node only through
   `mise run //talos:apply-node <node>`, which reboots the node when the change requires it.
 - A change to `schematic.yaml.j2` or `networking.yaml.j2` changes the schematic ID and with it
-  the installer image in `UnattendedInstallConfig`. The node boots the new image only after the
-  next Talos upgrade.
+  the installer image in `UnattendedInstallConfig`. The node boots the new image only after
+  `mise run //talos:upgrade-node <node>`, because tuppr compares only the Talos version and does not
+  upgrade while the running schematic differs from the configured one.
 - Talos and Kubernetes upgrades go through tuppr, which first checks the health of the
   CloudNativePG and Dragonfly clusters and waits for running Kopiur snapshots and restores.
   `mise run //talos:upgrade-node` and `mise run //talos:upgrade-k8s` skip those checks.
@@ -45,7 +49,7 @@ them, and agents never edit or delete them.
 
 ## Validation
 
-`mise run //talos:validate` renders the configuration of every node with a generated secrets
-bundle and checks it with `talosctl validate --strict`, so it reads no secret and runs after every
-template change. `mise run //talos:render-config <node>` prints the resolved secrets, so only the
-owner runs it.
+`mise run //talos:validate` renders the configuration of every node with a generated secrets bundle
+and checks it with `talosctl validate`, so it reads no secret and runs after every template change.
+Every warning fails the check except the deprecation of `machine.files`.
+`mise run //talos:render-config <node>` prints the resolved secrets, so only the owner runs it.
