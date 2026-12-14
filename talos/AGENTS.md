@@ -51,5 +51,6 @@ them, and agents never edit or delete them.
 
 `mise run //talos:validate` renders the configuration of every node with a generated secrets bundle
 and checks it with `talosctl validate`, so it reads no secret and runs after every template change.
-Every warning fails the check except the deprecation of `machine.files`.
+Every warning fails the check except the deprecation of `machine.files`. The `Talos` job of CI runs
+the same check on every pull request.
 `mise run //talos:render-config <node>` prints the resolved secrets, so only the owner runs it.

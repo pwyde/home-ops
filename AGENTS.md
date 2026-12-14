@@ -179,7 +179,7 @@ Run the checks that match the changed files and report the result of each one.
   no check before Doco-CD deploys them. These gaps belong in the completion report.
 - Pull requests require `Kritika / Review` from kritika, `Pull Request Title` from
   `.github/workflows/pr-title.yaml` and `Build Success` from `.github/workflows/ci.yaml`, which
-  also runs `flate test`.
+  also runs `flate test` and `mise run //talos:validate`.
 - An agent with the kritika MCP server reads the findings of a pull request there instead of asking
   for them, and it first checks that the newest review covers the head commit.
 

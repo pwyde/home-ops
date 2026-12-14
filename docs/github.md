@@ -2,13 +2,13 @@
 
 ## Workflows
 
-| Workflow           | File                                | Runs                                                              | What it does                                                                                             |
-| ------------------ | ----------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| CI                 | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand            | Renders the Flux tree, pulls new images onto the node, audits the workflows and reports `Build Success`. |
-| Labeler            | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                           | Labels the pull request by the paths in `.github/labeler.yaml`.                                          |
-| Label Sync         | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand           | Makes the labels of the repository match `.github/labels.yaml`.                                          |
-| Pull Request Title | `.github/workflows/pr-title.yaml`   | On a pull request to `main` and when its title changes            | Checks that the title follows `type[(scope)][!]: subject`.                                               |
-| Renovate           | `.github/workflows/renovate.yaml`   | Hourly at minute 20, on a change to its configuration and by hand | Runs Renovate, which opens the update pull requests.                                                     |
+| Workflow           | File                                | Runs                                                              | What it does                                                                                                                                |
+| ------------------ | ----------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| CI                 | `.github/workflows/ci.yaml`         | On a push to `main`, on every pull request and by hand            | Renders the Flux tree, validates the Talos configuration, pulls new images onto the node, audits the workflows and reports `Build Success`. |
+| Labeler            | `.github/workflows/labeler.yaml`    | On a pull request to `main` and by hand                           | Labels the pull request by the paths in `.github/labeler.yaml`.                                                                             |
+| Label Sync         | `.github/workflows/label-sync.yaml` | Daily, on a change to `.github/labels.yaml` and by hand           | Makes the labels of the repository match `.github/labels.yaml`.                                                                             |
+| Pull Request Title | `.github/workflows/pr-title.yaml`   | On a pull request to `main` and when its title changes            | Checks that the title follows `type[(scope)][!]: subject`.                                                                                  |
+| Renovate           | `.github/workflows/renovate.yaml`   | Hourly at minute 20, on a change to its configuration and by hand | Runs Renovate, which opens the update pull requests.                                                                                        |
 
 ### CI
 
@@ -22,6 +22,10 @@
   `flate test`, so that a change that breaks a render fails the pull request. It reports a suspended
   Kustomization or HelmRelease as skipped instead of rendering it. It runs on a runner of GitHub and
   needs no secret.
+- **Talos** validates the configuration of every node with `mise run //talos:validate`, which uses a
+  generated secrets bundle, so that a template change that breaks the configuration fails the pull
+  request. It installs `talosctl` at the version of `TALOS_VERSION` in the workflow, runs on a
+  runner of GitHub and needs no secret.
 - **Zizmor** audits the workflows.
 - **Build Success** fails when any other job failed or was cancelled. The ruleset of `main`
   requires this check.
