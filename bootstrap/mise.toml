@@ -7,6 +7,7 @@ run = [
   { task = ":kubeconfig", args = [
     "--direct",
   ] },
+  { task = ":zfs" },
   { task = ":base" },
   { task = ":apps" },
   { task = ":kubeconfig" },
@@ -87,33 +88,81 @@ kubectl krew update
 kubectl krew install "${plugins[@]}"
 '''
 
-[tasks.zfs]
-description = "Bootstrap ZFS storage"
+[tasks.zfs-create]
+description = "Create the ZFS pool on a node"
 extends = "node"
-confirm = { message = "Bootstrap ZFS on {{ usage.node }}?", default = "no" }
-interactive = true
+confirm = { message = "Create the ZFS pool on {{ usage.node }}?", default = "no" }
 usage = 'arg "<node>" help="Node to create the ZFS pool on"'
 run = '''
-mise run //:log info "Creating ZFS storage on node" "$usage_node"
-kubectl debug "node/$usage_node" \
-    -n kube-system \
-    --image=busybox:1.36 \
-    --profile=sysadmin \
-    -it \
-    -- \
-    chroot /host \
-    zpool create \
-    -m legacy \
-    -o ashift=12 \
-    -O encryption=aes-256-gcm \
-    -O keyformat=hex \
-    -O keylocation=file:///var/etc/zfs/zfs.key \
-    -O compression=zstd \
-    -O atime=off \
-    -O xattr=sa \
-    -O acltype=posixacl \
-    zfspv-pool \
-    /dev/disk/by-partlabel/r-openebs-zpool
+mise run //:log info "Creating the ZFS pool" node "$usage_node"
+mise run //bootstrap:node-exec "$usage_node" '
+if chroot /host zpool list zfspv-pool >/dev/null 2>&1; then
+    echo "The ZFS pool zfspv-pool already exists"
+    exit 0
+fi
+exec chroot /host zpool create -m legacy -o ashift=12 \
+    -O encryption=aes-256-gcm -O keyformat=hex -O keylocation=file:///etc/zfs/zfs.key \
+    -O compression=zstd -O atime=off -O xattr=sa -O acltype=posixacl \
+    zfspv-pool /dev/disk/by-partlabel/r-openebs-zpool
+'
+'''
+
+# The pods that mount ZFS volumes keep the pool busy, so the node is drained first. The drain
+# deletes instead of evicting, because the PodDisruptionBudgets would block the last replicas.
+[tasks.zfs-destroy]
+description = "Drain a node and destroy its ZFS pool with every volume on it"
+extends = "node"
+confirm = { message = "Destroy the ZFS pool and its volumes on {{ usage.node }}?", default = "no" }
+usage = 'arg "<node>" help="Node to destroy the ZFS pool on"'
+run = '''
+mise run //:log info "Draining node" node "$usage_node"
+kubectl drain "$usage_node" --ignore-daemonsets --delete-emptydir-data --force \
+    --disable-eviction --timeout=15m
+mise run //:log info "Destroying the ZFS pool" node "$usage_node"
+mise run //bootstrap:node-exec "$usage_node" 'exec chroot /host zpool destroy -f zfspv-pool'
+'''
+
+[tasks.zfs]
+hide = true
+depends = [":ready"]
+run = '''
+stage="$MISE_TASK_NAME"
+mise run //:log info "Running stage..." stage "$stage"
+nodes="$(talosctl config info -o yaml | yq -r -e '.nodes | join (" ")')"
+for n in $nodes; do
+    if ! mise --yes run //bootstrap:zfs-create "$n"; then
+        mise run //:log fatal "Failed to create the ZFS pool" stage "$stage" node "$n"
+    fi
+done
+'''
+
+# kubectl debug returns before the command ends and without its exit code, so the phase of the
+# debug pod decides. The script runs in busybox, because Talos has no shell, and reaches the host
+# through chroot /host.
+[tasks.node-exec]
+hide = true
+usage = '''
+arg "<node>" help="Node to run the script on"
+arg "<script>" help="Shell script for the debug container"
+'''
+run = '''
+out=$(kubectl debug "node/$usage_node" -n kube-system --image=busybox:1.36 \
+    --profile=sysadmin -- sh -c "$usage_script" 2>&1)
+pod=$(sed -n 's/^Creating debugging pod \([^ ]*\) .*/\1/p' <<<"$out")
+if [[ -z "$pod" ]]; then
+    mise run //:log fatal "Failed to create the debug pod" node "$usage_node" output "$out"
+fi
+phase=""
+for _ in $(seq 150); do
+    phase=$(kubectl -n kube-system get pod "$pod" -o jsonpath='{.status.phase}')
+    [[ "$phase" == "Succeeded" || "$phase" == "Failed" ]] && break
+    sleep 2
+done
+kubectl -n kube-system logs "$pod" || true
+kubectl -n kube-system delete pod "$pod" --wait=false >/dev/null
+if [[ "$phase" != "Succeeded" ]]; then
+    mise run //:log fatal "Script failed on node" node "$usage_node" pod "$pod" phase "$phase"
+fi
 '''
 
 [tasks.nodes]
