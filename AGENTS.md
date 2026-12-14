@@ -34,7 +34,9 @@ directory tree. An agent reads it before it changes a file in that tree.
 
 ## Repository-Wide Rules
 
-Where a rule requires confirmation, the owner approves the stated effect before the edit.
+Where a rule requires confirmation, the owner approves the stated effect before the edit. The
+changes that the Data Risks section of a nested `AGENTS.md` lists also require confirmation, and the
+completion report states their effect.
 
 ### Agent Behavior
 
@@ -173,8 +175,7 @@ Run the checks that match the changed files and report the result of each one.
 - `flate` renders the Flux tree offline but fetches charts and images from their registries. It
   skips `Secret` and `CustomResourceDefinition` output and does not prove runtime behavior.
   `git fetch -q https://github.com/pwyde/home-ops.git +main:refs/remotes/origin/main` runs before
-  `flate diff`, so that `origin/main` is the current `main`. The HTTPS address needs no key, while
-  `origin` uses SSH and asks for the key of the owner.
+  `flate diff`, so that `origin/main` is the current `main` without the SSH key that `origin` needs.
 - Changes to `bootstrap/` have no check that runs without a request, and Docker Compose changes have
   no check before Doco-CD deploys them. These gaps belong in the completion report.
 - Pull requests require `Kritika / Review` from kritika, `Pull Request Title` from
@@ -182,11 +183,6 @@ Run the checks that match the changed files and report the result of each one.
   also runs `flate test` and `mise run //talos:validate`.
 - An agent with the kritika MCP server reads the findings of a pull request there instead of asking
   for them, and it first checks that the newest review covers the head commit.
-
-## Data and Availability Risks
-
-The changes that the Data Risks section of a nested `AGENTS.md` lists require confirmation, and
-the completion report states their effect.
 
 ## Completion Report
 
