@@ -111,10 +111,14 @@ confirm = { message = "Upgrade node {{ usage.node }}?", default = "no" }
 run = '''
 eval "args=(${usage_args:-})"
 image="$(mise run //talos:machine-image)"
-talosctl -n "$usage_node" upgrade -i "$image" -m powercycle --timeout=10m "${args[@]}"
+# The upgrade drains by default, and the PodDisruptionBudgets of the PostgreSQL primaries block it
+# on a single node.
+talosctl -n "$usage_node" upgrade -i "$image" -m powercycle --drain=false --timeout=10m \
+    "${args[@]}"
 '''
 
 # A generated secrets bundle stands in for the real one, so the check needs no access to 1Password.
+# Every warning fails the check except the deprecation of machine.files, which the ZFS key needs.
 [tasks.validate]
 description = "Validate the config of every node with a generated secrets bundle"
 run = '''
@@ -124,8 +128,14 @@ networking="$(minijinja-cli networking.yaml.j2)"
 for node in nodes/*/*.yaml.j2; do
     role_patch="$(minijinja-cli "$(basename "$(dirname "$node")").yaml.j2" - <<<"$secrets")"
     node_patch="$(minijinja-cli "$node")"
-    talosctl machineconfig patch /dev/stdin -p "$networking" -p "$node_patch" -p "$role_patch" \
-        <<<"$cluster" | talosctl validate --strict --mode metal --config /dev/stdin
+    output="$(talosctl machineconfig patch /dev/stdin -p "$networking" -p "$node_patch" \
+        -p "$role_patch" <<<"$cluster" |
+        talosctl validate --mode metal --config /dev/stdin 2>&1)" ||
+        { printf '%s\n' "$output"; exit 1; }
+    printf '%s\n' "$output"
+    if grep '^WARNING' <<<"$output" | grep -qv '^WARNING: .machine.files is deprecated'; then
+        mise run //:log fatal "Unexpected Talos warning" node "$(basename -s .yaml.j2 "$node")"
+    fi
     mise run //:log info "Validated Talos config" node "$(basename -s .yaml.j2 "$node")"
 done
 '''

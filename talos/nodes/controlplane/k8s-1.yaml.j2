@@ -1,9 +1,11 @@
 ---
-apiVersion: v1alpha1
-kind: EtcFileConfig
-name: zfs/zfs.key
-mode: 0o400
-contents: op://Kubernetes/zfs/ZPOOL_KEY
+# The zfs-service extension mounts /var but not /etc, so the key of the pool lives under /var.
+machine:
+  files:
+    - op: create
+      path: /var/etc/zfs/zfs.key
+      permissions: 0o400
+      content: op://Kubernetes/zfs/ZPOOL_KEY
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig
