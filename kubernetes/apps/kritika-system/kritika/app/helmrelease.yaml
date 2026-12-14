@@ -69,6 +69,7 @@ spec:
               memory: 512Mi
             limits:
               memory: 2Gi
+          runtimeClassName: gvisor
     httpRoute:
       enabled: true
       annotations:

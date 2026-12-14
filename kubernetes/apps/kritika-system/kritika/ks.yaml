@@ -49,6 +49,8 @@ metadata:
   name: kritika
 spec:
   dependsOn:
+    - name: gvisor
+      namespace: kube-system
     - name: kritika-database
   interval: 1h
   path: ./kubernetes/apps/kritika-system/kritika/app
