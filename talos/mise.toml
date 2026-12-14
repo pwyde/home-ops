@@ -23,18 +23,14 @@ curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progre
 mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
 '''
 
-[tasks.generate-talosconfig]
-description = "Generate talosconfig for the cluster"
+[tasks.gen-talosconfig]
+description = "Write a talosconfig from the Talos secrets bundle"
 run = '''
-op read op://Kubernetes/talos/MACHINE_CA_CRT | base64 -d > ca.crt
-op read op://Kubernetes/talos/MACHINE_CA_KEY | base64 -d > ca.key
-talosctl gen key --name admin
-talosctl gen csr --key admin.key --ip 127.0.0.1
-talosctl gen crt --ca ca --csr admin.csr --name admin --hours 87600
-op item edit --vault Kubernetes talos "ADMIN_CRT[password]=$(base64 -w 0 admin.crt)" > /dev/null
-op item edit --vault Kubernetes talos "ADMIN_KEY[password]=$(base64 -w 0 admin.key)" > /dev/null
-rm ca.crt ca.key admin.crt admin.csr admin.key
-mise run //:template talosconfig.j2 > "$TALOSCONFIG"
+secrets="$(mise run //talos:secrets)"
+talosctl gen config home-k8s https://home-k8s.wyde.network:6443 --with-secrets /dev/stdin \
+    --output-types talosconfig --output "$TALOSCONFIG" --force <<<"$secrets"
+talosctl config endpoint 192.168.20.21
+basename -s .yaml.j2 nodes/*/*.yaml.j2 | xargs talosctl config node
 '''
 
 [tasks.reboot-node]
@@ -49,12 +45,19 @@ description = "Render Talos config for a node"
 extends = "node"
 usage = 'arg "<node>" help="Node to render the config for"'
 run = '''
-CONTROLPLANE="$(mise run //talos:machine-controller "$usage_node")"
-SCHEMATIC="$(mise run //talos:schematic-id)"
-export CONTROLPLANE SCHEMATIC
-talosctl machineconfig patch <(mise run //:template machineconfig.yaml.j2) \
-    -p @<(mise run //:template networking.yaml.j2) \
-    -p @<(mise run //:template "nodes/${usage_node}.yaml.j2")
+node_file="$(compgen -G "nodes/*/${usage_node}.yaml.j2")" ||
+    mise run //:log fatal "No node file" node "$usage_node"
+role="$(basename "$(dirname "$node_file")")"
+schematic="$(mise run //talos:schematic-id)"
+secrets="$(mise run //talos:secrets)"
+cluster="$(mise run //:template cluster.yaml.j2 - -D "schematic=${schematic}" <<<"$secrets")"
+networking="$(mise run //:template networking.yaml.j2)"
+role_patch="$(mise run //:template "${role}.yaml.j2" - <<<"$secrets")"
+node_patch="$(mise run //:template "$node_file")"
+talosctl machineconfig patch <(printf '%s\n' "$cluster") \
+    -p @<(printf '%s\n' "$networking") \
+    -p @<(printf '%s\n' "$node_patch") \
+    -p @<(printf '%s\n' "$role_patch")
 '''
 
 [tasks.reset-node]
@@ -106,12 +109,27 @@ image="$(mise run //talos:machine-image)"
 talosctl -n "$usage_node" upgrade -i "$image" -m powercycle --timeout=10m "${args[@]}"
 '''
 
+# A generated secrets bundle stands in for the real one, so the check needs no access to 1Password.
+[tasks.validate]
+description = "Validate the config of every node with a generated secrets bundle"
+run = '''
+secrets="$(talosctl gen secrets -o -)"
+cluster="$(minijinja-cli cluster.yaml.j2 - -D schematic=validate <<<"$secrets")"
+networking="$(minijinja-cli networking.yaml.j2)"
+for node in nodes/*/*.yaml.j2; do
+    role_patch="$(minijinja-cli "$(basename "$(dirname "$node")").yaml.j2" - <<<"$secrets")"
+    node_patch="$(minijinja-cli "$node")"
+    talosctl machineconfig patch /dev/stdin -p "$networking" -p "$node_patch" -p "$role_patch" \
+        <<<"$cluster" | talosctl validate --strict --mode metal --config /dev/stdin
+    mise run //:log info "Validated Talos config" node "$(basename -s .yaml.j2 "$node")"
+done
+'''
+
 [tasks.schematic-id]
 description = "Generate a Talos schematic"
 run = '''
-CONFIG_EARLY="$(mise run //talos:config-early)"
-export CONFIG_EARLY
-schematic="$(mise run //:template schematic.yaml.j2)"
+config_early="$(mise run //talos:config-early)"
+schematic="$(mise run //:template schematic.yaml.j2 -D "config_early=${config_early}")"
 printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.talos.dev/schematics" | jq -er '.id'
 '''
 
@@ -119,17 +137,15 @@ printf '%s\n' "$schematic" | curl -fsSX POST --data-binary @- "https://factory.t
 hide = true
 run = "mise run //:template networking.yaml.j2 | zstd --compress --ultra -22 | base64 -w 0"
 
-[tasks.machine-controller]
+[tasks.secrets]
 hide = true
-usage = 'arg "<node>"'
-run = '''
-mise run //:template "nodes/${usage_node}.yaml.j2" | yq -r -e 'select(.machine) | (.machine.type == "controlplane") // ""'
-'''
+run = "op document get talos --vault Kubernetes"
 
+# The installer image needs no real secrets, so a generated bundle fills the template.
 [tasks.machine-image]
 hide = true
 run = '''
-SCHEMATIC="$(mise run //talos:schematic-id)"
-export SCHEMATIC
-mise run //:template machineconfig.yaml.j2 | yq -r -e 'select(.machine) | .machine.install.image'
+schematic="$(mise run //talos:schematic-id)"
+talosctl gen secrets -o - | minijinja-cli cluster.yaml.j2 - -D "schematic=${schematic}" |
+    yq -r -e 'select(.kind == "UnattendedInstallConfig") | .installer.image'
 '''

@@ -6,10 +6,11 @@ customization:
     - iommu=pt                                   # PCI passthrough.
     - module_blacklist=igc                       # Disable onboard NIC
     - pcie_aspm=off                              # Disable PCIe ASPM.
-    - talos.config.early={{ ENV.CONFIG_EARLY }}  # Early config.
+    - talos.config.early={{ config_early }}      # Early config.
   systemExtensions:
     officialExtensions:
       - siderolabs/amd-ucode                     # AMD microcode binaries.
       - siderolabs/amdgpu                        # AMDGPU firmware binaries and kernel modules.
+      - siderolabs/gvisor                        # gVisor runtime for sandboxed containers.
       - siderolabs/util-linux-tools              # Minimal util-linux package.
       - siderolabs/zfs                           # ZFS kernel module and utilities.
