@@ -1,18 +1,25 @@
 ---
-machine:
-  type: controlplane
-  install:
-    diskSelector:
-      serial: S666NT0Y523232
-  files:
-    - content: op://Kubernetes/talos/ZPOOL_KEY
-      permissions: 0o000
-      path: /var/etc/zfs/zfs.key
-      op: create
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: zfs/zfs.key
+mode: 0o400
+contents: op://Kubernetes/zfs/ZPOOL_KEY
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig
 hostname: k8s-1
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.serial == "S666NT0Y523232"
+  wipe: false
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  gpu.home-ops/amd: "true"
 ---
 apiVersion: v1alpha1
 kind: VolumeConfig
@@ -62,9 +69,3 @@ provisioning:
     match: disk.model == "SAMSUNG MZQL23T8HCLS-00A07"
   minSize: 1.0TB
   grow: true
----
-apiVersion: v1alpha1
-kind: TimeSyncConfig
-ntp:
-  servers:
-    - time.cloudflare.com
