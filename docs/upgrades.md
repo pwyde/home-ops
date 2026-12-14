@@ -70,10 +70,10 @@ tuppr in `kubernetes/apps/tuppr-system/tuppr/` upgrades the node. The `TalosUpgr
 the `KubernetesUpgrade` `kubernetes` in `upgrades/` hold the target versions, and Renovate updates
 them. The same versions appear in other files, which a pull request changes together:
 
-| Version    | Files                                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Talos      | `talos/machineconfig.yaml.j2`, `.github/workflows/ci.yaml`, `kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml`, `kubernetes/apps/openebs-system/zfs-scrubber/ks.yaml` |
-| Kubernetes | `talos/machineconfig.yaml.j2`, `kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml`                                                                                |
+| Version    | Files                                                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Talos      | `talos/cluster.yaml.j2`, `.github/workflows/ci.yaml`, `kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml`, `kubernetes/apps/openebs-system/zfs-scrubber/ks.yaml` |
+| Kubernetes | `talos/cluster.yaml.j2`, `talos/controlplane.yaml.j2`, `kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml`                                                  |
 
 ### Before the Merge
 

@@ -116,8 +116,8 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 - `mise run //:template`, `mise run //talos:render-config`, `mise run //kubernetes:view-secret`,
   `op read` and `gh auth token` print plaintext secrets. Only the owner runs them, and their output
   never reaches tracked files, logs or responses.
-- `mise run //talos:generate-talosconfig` replaces the Talos admin certificate in 1Password and in
-  `talos/talosconfig`, and only the owner runs it.
+- `mise run //bootstrap:gen-secrets` replaces the Talos secrets bundle in 1Password, and
+  `mise run //talos:gen-talosconfig` writes `talos/talosconfig` from it. Only the owner runs them.
 - `kubernetes/kubeconfig` and `talos/talosconfig` grant administrator access. They are never
   committed, printed or copied. `.mise/config.toml` sets `KUBECONFIG` and `TALOSCONFIG` to them,
   so no command sets either variable.
@@ -144,10 +144,11 @@ Where a rule requires confirmation, the owner approves the stated effect before 
 
 - Renovate updates image tags and digests, chart tags, action SHAs and every value under a
   `# renovate:` comment. A manual version change updates every file that declares that version.
-- The Talos version appears in `talos/machineconfig.yaml.j2`, `.github/workflows/ci.yaml`,
+- The Talos version appears in `talos/cluster.yaml.j2`, `.github/workflows/ci.yaml`,
   `kubernetes/apps/tuppr-system/tuppr/upgrades/talos.yaml` and
   `kubernetes/apps/openebs-system/zfs-scrubber/ks.yaml`. The Kubernetes version appears in
-  `talos/machineconfig.yaml.j2` and `kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml`.
+  `talos/cluster.yaml.j2`, `talos/controlplane.yaml.j2` and
+  `kubernetes/apps/tuppr-system/tuppr/upgrades/kubernetes.yaml`.
 - `bootstrap/helmfile/` reads chart versions and values from `kubernetes/apps/`, never from copies.
 - `.renovaterc.json5` loads `.renovate/*.json5` from GitHub, so a change to those files takes effect
   only after the merge to `main`.
