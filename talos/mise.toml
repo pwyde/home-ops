@@ -39,7 +39,8 @@ description = "Reboot a node"
 extends = "node"
 usage = 'arg "<node>" help="Node to reboot"'
 confirm = { message = "Reboot node {{ usage.node }}?", default = "no" }
-run = 'talosctl -n "$usage_node" reboot -m powercycle'
+# A single node cannot drain, because the PodDisruptionBudgets of the PostgreSQL primaries block it.
+run = 'talosctl -n "$usage_node" reboot -m powercycle --drain=false'
 
 [tasks.render-config]
 description = "Render Talos config for a node"
@@ -111,10 +112,13 @@ confirm = { message = "Upgrade node {{ usage.node }}?", default = "no" }
 run = '''
 eval "args=(${usage_args:-})"
 image="$(mise run //talos:machine-image)"
-talosctl -n "$usage_node" upgrade -i "$image" -m powercycle --timeout=10m "${args[@]}"
+# The drain would fail on the single node, as in the reboot-node task.
+talosctl -n "$usage_node" upgrade -i "$image" -m powercycle --drain=false --timeout=10m \
+    "${args[@]}"
 '''
 
 # A generated secrets bundle stands in for the real one, so the check needs no access to 1Password.
+# Without --strict, because the ZFS key needs the deprecated machine.files.
 [tasks.validate]
 description = "Validate the config of every node with a generated secrets bundle"
 run = '''
@@ -125,7 +129,7 @@ for node in nodes/*/*.yaml.j2; do
     role_patch="$(minijinja-cli "$(basename "$(dirname "$node")").yaml.j2" - <<<"$secrets")"
     node_patch="$(minijinja-cli "$node")"
     talosctl machineconfig patch /dev/stdin -p "$networking" -p "$node_patch" -p "$role_patch" \
-        <<<"$cluster" | talosctl validate --strict --mode metal --config /dev/stdin
+        <<<"$cluster" | talosctl validate --mode metal --config /dev/stdin
     mise run //:log info "Validated Talos config" node "$(basename -s .yaml.j2 "$node")"
 done
 '''
