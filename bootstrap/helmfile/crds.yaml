@@ -21,17 +21,20 @@ bases:
 defaultInherit: default
 
 releases:
+  - name: cloudflare-dns
+    namespace: networking
+
   - name: envoy-gateway
     namespace: networking
-    inherit:
-      - template: default
 
   - name: grafana-operator
     namespace: monitoring
-    inherit:
-      - template: default
+
+  - name: kopiur
+    namespace: kopiur-system
 
   - name: prometheus-operator-crds
     namespace: monitoring
-    inherit:
-      - template: default
+
+  - name: snapshot-controller
+    namespace: kube-system

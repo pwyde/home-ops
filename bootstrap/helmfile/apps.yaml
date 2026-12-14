@@ -22,8 +22,12 @@ defaultInherit: default
 releases:
   - name: cilium
     namespace: kube-system
-    inherit:
-      - template: default
+    # The relay is not ready until it resolves hubble-peer, and CoreDNS installs after Cilium.
+    set:
+      - name: hubble.relay.enabled
+        value: false
+      - name: hubble.ui.enabled
+        value: false
     hooks:
       - # Wait for CRDs to be available.
         command: kubectl
@@ -52,23 +56,17 @@ releases:
 
   - name: coredns
     namespace: kube-system
-    inherit:
-      - template: default
     needs:
       - kube-system/cilium
 
   # TODO: Re-enable prior to multi-node cluster deployment.
   # - name: spegel
   #   namespace: kube-system
-  #   inherit:
-  #     - template: default
   #   needs:
   #     - kube-system/coredns
 
   - name: cert-manager
     namespace: cert-manager
-    inherit:
-      - template: default
     needs:
       # TODO: Modify prior to multi-node cluster deployment.
       - kube-system/coredns
@@ -76,15 +74,11 @@ releases:
 
   - name: external-secrets
     namespace: external-secrets
-    inherit:
-      - template: default
     needs:
       - cert-manager/cert-manager
 
   - name: onepassword-connect
     namespace: external-secrets
-    inherit:
-      - template: default
     hooks:
       - # Wait for CRDs to be available.
         command: kubectl
@@ -111,8 +105,6 @@ releases:
 
   - name: flux-operator
     namespace: flux-system
-    inherit:
-      - template: default
     needs:
       - external-secrets/onepassword-connect
 
@@ -120,7 +112,5 @@ releases:
     namespace: flux-system
     labels:
       path: flux-operator/instance
-    inherit:
-      - template: default
     needs:
       - flux-system/flux-operator

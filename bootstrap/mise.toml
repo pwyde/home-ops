@@ -14,6 +14,19 @@ run = [
   { task = ":field-managers" },
 ]
 
+[tasks.gen-secrets]
+description = "Store a new Talos secrets bundle in 1Password"
+confirm = { message = "Replace the Talos secrets bundle in 1Password? A running cluster no longer matches it.", default = "no" }
+run = '''
+secrets="$(talosctl gen secrets -o -)"
+if op document get talos --vault Kubernetes > /dev/null 2>&1; then
+    op document edit talos - --vault Kubernetes <<<"$secrets" > /dev/null
+else
+    op document create - --title talos --file-name talos.yaml --vault Kubernetes <<<"$secrets" > /dev/null
+fi
+mise run //:log info "Stored the Talos secrets bundle" vault Kubernetes document talos
+'''
+
 # The field manager "helm" of the helmfile keeps its fields after Flux adopts the releases, so a
 # Flux upgrade cannot remove a field that the chart drops.
 [tasks.field-managers]
