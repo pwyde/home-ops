@@ -129,8 +129,8 @@ jobs:
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: >-
-          mise --no-hooks exec "talosctl@${TALOS_VERSION}" "gum@${GUM_VERSION}"
-          "aqua:mitsuhiko/minijinja@${MINIJINJA_VERSION}" -- mise --no-hooks run //talos:validate
+          mise --no-hooks run --tool "talosctl@${TALOS_VERSION}" --tool "gum@${GUM_VERSION}"
+          --tool "aqua:mitsuhiko/minijinja@${MINIJINJA_VERSION}" //talos:validate
 
   zizmor:
     name: Zizmor
