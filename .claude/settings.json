@@ -86,7 +86,8 @@
       "Edit(./kubernetes/components/cnpg/**)",
       "Edit(./kubernetes/components/kopiur/**)",
       "Edit(./kubernetes/components/namespace/**)",
-      "Edit(./talos/machineconfig.yaml.j2)",
+      "Edit(./talos/cluster.yaml.j2)",
+      "Edit(./talos/controlplane.yaml.j2)",
       "Edit(./talos/nodes/**)"
     ],
     "deny": [
@@ -115,7 +116,9 @@
       "Bash(kubectl *,secret*)",
       "Bash(kubectl *config view*)",
       "Bash(kubectl view-secret *)",
-      "Bash(mise *generate-talosconfig*)",
+      "Bash(mise *//talos:secrets*)",
+      "Bash(mise *gen-secrets*)",
+      "Bash(mise *gen-talosconfig*)",
       "Bash(mise *render-config*)",
       "Bash(mise *template*)",
       "Bash(mise *view-secret*)",
