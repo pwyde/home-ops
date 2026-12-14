@@ -15,11 +15,9 @@ documentation][kritika-docs] describes the configuration in full.
   create to the form of a runner. Its NetworkPolicies, which the chart renders as Cilium policies,
   allow a runner only DNS and the egress gateway of the service, which reaches the public internet
   and no private address.
-- Cilium drops the reply of a Service backend on the same node as a new flow, because the cluster
-  combines netkit, endpoint routes and host-namespace socket load balancing
-  ([cilium/cilium#47913][cilium-47913]). `app/ciliumnetworkpolicy.yaml` therefore lets in the
-  replies of DNS, the database and the API server to the service, and of DNS and the service to the
-  runners. It can go once a Cilium release fixes the issue.
+- The runners run in the gVisor sandbox through the RuntimeClass `gvisor` from
+  `kubernetes/apps/kube-system/gvisor/`, which needs the `siderolabs/gvisor` extension in the
+  Talos schematic.
 - Reviews use the OpenRouter alias of GPT Sol, with Claude Opus as the fallback. Claude Sonnet, with
   GPT Sol as the fallback, scores each review from 0 to 5 and rates the risk of the change, so a
   model of another vendor checks the review. The code search uses the embedding model
@@ -172,7 +170,6 @@ kritika is under active development, and its configuration can change between re
 merge of a Renovate pull request for the chart, its [changelog][kritika-changelog] shows the changes
 of every release in between. The chart sets the image of the service and of the runners.
 
-[cilium-47913]: https://github.com/cilium/cilium/issues/47913
 [kritika-docs]: https://kritika.home-operations.com/
 [kritika-changelog]: https://github.com/home-operations/kritika/blob/main/CHANGELOG.md
 [kritika-mcp]: https://kritika.home-operations.com/mcp/
