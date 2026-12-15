@@ -199,6 +199,9 @@ spec:
           - name: envoy-internal
             namespace: networking
       spec:
+        extraArgs:
+          # cAdvisor machine_* samples are up to 5m old and would otherwise reset the query cache.
+          search.cacheTimestampOffset: 10m
         resources:
           requests:
             cpu: 100m
