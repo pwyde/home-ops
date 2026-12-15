@@ -8,8 +8,14 @@
 # line, such as a long URL or path, may run past 100.
 line-length:
   line_length: 100
+  # The animated emoji images in the README.md headings do not wrap.
+  headings: false
   tables: false
   stern: true
+
+# The title of README.md sits inside the centered logo block.
+first-line-heading:
+  allow_preamble: true
 
 heading-style:
   style: atx
