@@ -69,12 +69,15 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
+    # The row and the clock panel reference this input, which the dashboard does not declare.
+    - datasourceName: prometheus
+      inputName: DS_UNIFI_POLLER
   instanceSelector:
     matchLabels:
       grafana.internal/instance: grafana
   plugins:
     - name: grafana-clock-panel
-      version: 3.2.0
+      version: 3.2.5
   url: https://grafana.com/api/dashboards/11314/revisions/10/download
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
