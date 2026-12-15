@@ -1,0 +1,21 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  customDatasources: {
+    "grafana-plugins": {
+      // Grafana installs plugins from the grafana.com catalog, which can lag behind GitHub releases.
+      defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/{{packageName}}/versions",
+      format: "json",
+      transformTemplates: [
+        '{"releases": [items.{"version": version, "releaseTimestamp": createdAt}], "sourceUrl": [items[url != ""].url][0]}',
+      ],
+    },
+  },
+  packageRules: [
+    {
+      description: "Name Grafana plugin updates",
+      matchDatasources: ["custom.grafana-plugins"],
+      commitMessageTopic: "plugin {{depName}}",
+      semanticCommitScope: "grafana-plugin",
+    },
+  ],
+}
