@@ -44,8 +44,7 @@ spec:
     - targets:
         - nas.wyde.network:8080
   metricsPath: /metrics
-  # cAdvisor stamps machine_* metrics with their 5m refresh time, which resets the query cache.
-  honorTimestamps: false
+  honorTimestamps: true
   relabelings:
     - action: replace
       targetLabel: job
