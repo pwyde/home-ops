@@ -27,6 +27,9 @@ spec:
       # Default plugins for Elasticsearch, Loki, Pyroscope and Tempo, none of which run here.
       disable_plugins: elasticsearch,grafana-exploretraces-app,grafana-lokiexplore-app,grafana-pyroscope-app
       plugin_admin_enabled: "false"
+      # An update of a bundled plugin at startup fails on the read-only root filesystem and leaves
+      # the plugin unloaded.
+      preinstall_auto_update: "false"
     security:
       angular_support_enabled: "true"
     server:
