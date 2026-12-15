@@ -117,6 +117,9 @@ kubectl get clusters.postgresql.cnpg.io -A
 hand, but they skip the health checks of tuppr. `upgrade-node` also skips the drain, which the
 PodDisruptionBudgets of the PostgreSQL primaries block on a single node.
 
+A rebuild of the node, after a reset or a complete wipe of its disks, follows
+[Cluster Rebuild](rebuild.md).
+
 ## PostgreSQL
 
 A minor or digest update of `ghcr.io/cloudnative-pg/postgresql` changes the image in the
