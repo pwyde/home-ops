@@ -6,7 +6,7 @@
       defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/{{packageName}}/versions",
       format: "json",
       transformTemplates: [
-        '{"releases": [items.{"version": version, "releaseTimestamp": createdAt}]}',
+        '{"releases": [items.{"version": version, "releaseTimestamp": createdAt}], "sourceUrl": [items[url != ""].url][0]}',
       ],
     },
   },
