@@ -9,6 +9,7 @@
     // The local presets load from main on GitHub, so their changes apply after the merge.
     "github>pwyde/home-ops//.renovate/autoMerge.json5",
     "github>pwyde/home-ops//.renovate/changelogs.json5",
+    "github>pwyde/home-ops//.renovate/grafanaPlugins.json5",
     "github>pwyde/home-ops//.renovate/groups.json5",
     "github>pwyde/home-ops//.renovate/labels.json5",
     "github>pwyde/home-ops//.renovate/overrides.json5",
