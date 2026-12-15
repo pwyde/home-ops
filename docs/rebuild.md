@@ -112,7 +112,7 @@ In both cases the node starts in maintenance mode with its address from the earl
 in the schematic. This command must list both disks:
 
 ```bash
-talosctl -n k8s-1 --insecure get disks
+talosctl -n k8s-1 get disks --insecure
 ```
 
 ## Bootstrap
@@ -172,22 +172,39 @@ fails. A reset keeps the schematic of the last install, so it differs when `sche
    kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
    ```
 
-2. The ZFS service loaded the key at boot, and every ZFS volume is `Ready`:
+2. Every ZFS volume is `Ready`:
 
    ```bash
-   talosctl -n k8s-1 logs ext-zfs-service | grep keys
    kubectl get zfsvolumes.zfs.openebs.io -A \
        -o custom-columns='NAME:.metadata.name,STATE:.status.state'
    ```
 
-   If the volumes stay locked after a reboot, this loads the key by hand until the cause is fixed:
+3. The pool and every dataset in it are encrypted, and the key is loaded. The first command shows
+   `aes-256-gcm`, `hex`, `file:///var/etc/zfs/zfs.key` and `available`, the second shows
+   `zfspv-pool` as the encryption root of every volume, and the third lists each dataset without
+   encryption:
 
    ```bash
-   mise run //bootstrap:node-exec k8s-1 'exec chroot /host zfs load-key -a'
+   mise run //bootstrap:node-exec k8s-1 \
+       'exec chroot /host zfs get encryption,keyformat,keylocation,keystatus zfspv-pool'
+   mise run //bootstrap:node-exec k8s-1 \
+       'exec chroot /host zfs list -r -o name,encryption,encryptionroot,keystatus zfspv-pool'
+   mise run //bootstrap:node-exec k8s-1 \
+       'chroot /host zfs list -H -r -o encryption,name zfspv-pool | grep "^off" ||
+       echo "Every dataset is encrypted"'
    ```
 
-3. A reboot test proves that the pool unlocks without help:
+4. A reboot test proves that the pool unlocks without help. The ZFS service loads the key only when
+   it imports the pool at boot, and the pool of a rebuild did not exist yet at the first boot, so
+   the log shows `1 / 1 keys successfully loaded` only after this reboot:
 
    ```bash
    mise run //talos:reboot-node k8s-1
+   talosctl -n k8s-1 logs ext-zfs-service | grep keys
+   ```
+
+   If the volumes stay locked after the reboot, this loads the key by hand until the cause is fixed:
+
+   ```bash
+   mise run //bootstrap:node-exec k8s-1 'exec chroot /host zfs load-key -a'
    ```
