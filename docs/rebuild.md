@@ -21,7 +21,17 @@ The cluster still runs during these steps.
 
 1. Merge no pull request until the rebuild ends. kritika runs in the cluster, so `Kritika / Review`
    stays pending while the cluster is down.
-2. Check the configuration. Both commands must finish without an error, and the second prints
+2. Update the local copy to the current `main`. The bootstrap renders the Talos configuration and
+   installs the first applications from the working tree, while Flux then deploys `main` from
+   GitHub. The last command prints nothing when the working tree has no uncommitted changes:
+
+   ```bash
+   git switch main
+   git pull
+   git status --short
+   ```
+
+3. Check the configuration. Both commands must finish without an error, and the second prints
    secrets, so its output is discarded:
 
    ```bash
@@ -29,14 +39,14 @@ The cluster still runs during these steps.
    mise run //talos:render-config k8s-1 >/dev/null && echo "render OK"
    ```
 
-3. Download the ISO for a complete wipe, with the Talos version from `talos/cluster.yaml.j2`. It
+4. Download the ISO for a complete wipe, with the Talos version from `talos/cluster.yaml.j2`. It
    lands in `talos/`:
 
    ```bash
    mise run //talos:download-image <version>
    ```
 
-4. Take fresh backups. Every new Kopiur snapshot must show `Succeeded`, and every PostgreSQL
+5. Take fresh backups. Every new Kopiur snapshot must show `Succeeded`, and every PostgreSQL
    cluster `condition met`:
 
    ```bash
