@@ -67,8 +67,8 @@ every version in between and names the effect in the summary:
 - `app-template`: one update changes every application that uses it.
 - `siderolabs/talos` or the `kubernetes` group: tuppr upgrades the node. The pull request changes
   every file that Managed Files in the root `AGENTS.md` lists for the version.
-- An image under `docker/`: `.doco-cd` deploys every stack, and `01-traefik` and `03-rustfs` serve
-  the S3 endpoint of every backup.
+- An image under `docker/`: Doco-CD in `00-doco-cd` deploys every stack, and `01-traefik` and
+  `03-rustfs` serve the S3 endpoint of every backup.
 - A GitHub Action: a job on `home-ops-runner` has privileged access to the cluster, so each pinned
   SHA matches its version comment.
 - A relaxed `securityContext`, a privileged container, a host namespace, a `hostPath`, a
