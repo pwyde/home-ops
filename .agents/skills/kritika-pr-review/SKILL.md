@@ -65,6 +65,10 @@ every version in between and names the effect in the summary:
 - A chart pinned by `chart.spec.ref.tag`: Flux applies the CRDs of the chart, and the chart defaults
   change where the values do not.
 - `app-template`: one update changes every application that uses it.
+- A Grafana plugin (`custom.grafana-plugins`): Grafana does not start when a pinned plugin fails to
+  install, so the `grafanaDependency` of the new version in
+  `https://grafana.com/api/plugins/<id>/versions` includes `GrafanaVersion` in
+  `controllers/config/operator_constants.go` of `grafana/grafana-operator` at its pinned tag.
 - `siderolabs/talos` or the `kubernetes` group: tuppr upgrades the node. The pull request changes
   every file that Managed Files in the root `AGENTS.md` lists for the version.
 - An image under `docker/`: Doco-CD in `00-doco-cd` deploys every stack, and `01-traefik` and
