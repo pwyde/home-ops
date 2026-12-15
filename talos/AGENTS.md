@@ -46,6 +46,8 @@ them, and agents never edit or delete them.
   volume in it.
 - A change to a disk selector or to a `VolumeConfig`, `UserVolumeConfig` or `RawVolumeConfig`
   requires confirmation, because these volumes hold the node data and the ZFS pool.
+- A change to `cluster.yaml.j2` requires confirmation, because it sets the Talos version, the
+  installer image and the kubelet of every node.
 
 ## Validation
 
@@ -53,4 +55,3 @@ them, and agents never edit or delete them.
 and checks it with `talosctl validate`, so it reads no secret and runs after every template change.
 Every warning fails the check except the deprecation of `machine.files`. The `Talos` job of CI runs
 the same check on every pull request.
-`mise run //talos:render-config <node>` prints the resolved secrets, so only the owner runs it.
