@@ -69,7 +69,7 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-    # The row and the clock panel reference this input, which the dashboard does not declare.
+    # The text panel and the clock panel reference this input, which the dashboard does not declare.
     - datasourceName: prometheus
       inputName: DS_UNIFI_POLLER
   instanceSelector:
