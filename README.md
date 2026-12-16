@@ -74,9 +74,9 @@ reproducible.
 
 The cluster runs [Talos Linux](https://www.talos.dev/), an immutable Linux distribution built for
 [Kubernetes](https://kubernetes.io/), on a bare-metal
-[Minisforum MS-A2](https://minisforumpc.eu/products/ms-a2-mini-pc) mini PC.
-[OpenEBS](https://openebs.io/) provides persistent storage, and bulk media lives on
-[TrueNAS SCALE](https://www.truenas.com/truenas-scale) over NFS.
+[Minisforum MS-A2](https://minisforumpc.eu/products/ms-a2-mini-pc) mini PC. It hosts the
+applications and services of my home. [OpenEBS](https://openebs.io/) provides persistent storage,
+and bulk media lives on [TrueNAS SCALE](https://www.truenas.com/truenas-scale) over NFS.
 
 ### Core Components
 
