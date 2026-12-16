@@ -121,59 +121,45 @@ the change to the cluster.
 
 ### Deployment Workflow
 
-The diagram below shows how Flux deploys an application and orders it after its dependencies.
+When a new application is merged to `main`, Flux deploys it in these steps:
 
-Most dependencies are declared between Flux `Kustomization` resources, with `dependsOn` in
-`ks.yaml`. A `HelmRelease` can also depend on another `HelmRelease`, but that case is rare here.
+1. Flux fetches the repository and creates an `ExternalArtifact` from the directory of the
+   application, `kubernetes/apps/<namespace>/<app>`, which holds its manifests.
+2. The root Kustomization `flux-system` finds the `ks.yaml` of the application and creates its
+   Flux `Kustomization`.
+3. The `Kustomization` waits until each dependency in its `dependsOn` is ready. A dependency is
+   ready once Flux has applied it or, with `wait: true` or `healthChecks`, once its resources
+   report a healthy state.
+4. The `Kustomization` then applies the manifests from the `ExternalArtifact`, usually a
+   `HelmRelease` that installs the chart of the application.
 
-Flux reconciles a resource only after all of its dependencies are deployed and report a healthy
-state.
-
-In the example below, `atuin` depends on `openebs`, which provides its storage class, and on
-`kopiur`, which restores and backs up its data. Both set `wait: true`, so they report a healthy
-state only after their workloads are ready. Flux then applies the `atuin` Kustomization from its
-`ExternalArtifact`: the `HelmRelease` and, through the `kopiur/backup` component, a
-`PersistentVolumeClaim` with its `Restore`, `SnapshotPolicy` and `SnapshotSchedule`. The claim
-stays pending until the `Restore` fills it from the latest snapshot, or leaves it empty when none
-exists, and the pod of `atuin` starts once the claim is bound.
+In the example below, Flux deploys `memini` in two parts. `memini-database` creates the PostgreSQL
+`Cluster` once the CloudNativePG operator, its image catalog and its backup plugin are ready, and
+`memini` creates its `HelmRelease` once that `Cluster` is ready.
 
 ```mermaid
 flowchart TD
-    classDef source fill:#6D4C41,stroke:#3E2723,stroke-width:3px,color:#fff,font-weight:bold
     classDef kustom fill:#43A047,stroke:#2E7D32,stroke-width:3px,color:#fff,font-weight:bold
     classDef helm fill:#1976D2,stroke:#0D47A1,stroke-width:3px,color:#fff,font-weight:bold
-    classDef kopiur fill:#F57C00,stroke:#E65100,stroke-width:3px,color:#fff,font-weight:bold
+    classDef db fill:#7B1FA2,stroke:#4A148C,stroke-width:3px,color:#fff,font-weight:bold
 
-    git["📂 GitRepository<br/>flux-system"]:::source
-    gen["⚙️ ArtifactGenerator<br/>apps"]:::source
-    art["📄 ExternalArtifact<br/>atuin"]:::source
-    root["📦 Kustomization<br/>flux-system"]:::kustom
-    openebs["📦 Kustomization<br/>openebs"]:::kustom
-    kopiur["📦 Kustomization<br/>kopiur"]:::kustom
-    ks["📦 Kustomization<br/>atuin"]:::kustom
-    hr["🎯 HelmRelease<br/>atuin"]:::helm
-    app["🚀 Deployment, Service<br/>and HTTPRoute atuin"]:::helm
-    restore["♻️ Restore<br/>atuin"]:::kopiur
-    pvc["💾 PersistentVolumeClaim<br/>atuin"]:::kopiur
-    backup["🗓️ SnapshotPolicy and<br/>SnapshotSchedule atuin"]:::kopiur
+    cnpg["📦 Kustomization<br/>cloudnative-pg"]:::kustom
+    cnpghr["🎯 HelmRelease<br/>cloudnative-pg"]:::helm
+    catalog["📦 Kustomization<br/>cloudnative-pg-catalog"]:::kustom
+    plugin["📦 Kustomization<br/>cloudnative-pg-plugin"]:::kustom
+    db["📦 Kustomization<br/>memini-database"]:::kustom
+    cluster["🐘 Cluster<br/>memini-postgres"]:::db
+    app["📦 Kustomization<br/>memini"]:::kustom
+    apphr["🎯 HelmRelease<br/>memini"]:::helm
 
-    git -->|kubernetes/apps| root
-    git -->|kubernetes/apps/default/atuin| gen
-    gen -->|Generates| art
-    root -->|Creates| openebs
-    root -->|Creates| kopiur
-    root -->|Creates| ks
-    ks -.->|Depends on| openebs
-    ks -.->|Depends on| kopiur
-    art -->|Source of| ks
-    ks -->|Creates| hr
-    ks -->|Creates| restore
-    ks -->|Creates| pvc
-    ks -->|Creates| backup
-    hr -->|Installs| app
-    restore -->|Fills from the latest snapshot| pvc
-    app -->|Mounts| pvc
-    backup -->|Backs up daily| pvc
+    cnpg -->|Creates| cnpghr
+    catalog -.->|Depends on| cnpg
+    plugin -.->|Depends on| cnpg
+    db -.->|Depends on| catalog
+    db -.->|Depends on| plugin
+    db -->|Creates| cluster
+    app -.->|Depends on| db
+    app -->|Creates| apphr
 ```
 
 ---
