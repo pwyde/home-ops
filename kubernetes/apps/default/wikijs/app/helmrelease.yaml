@@ -65,8 +65,12 @@ spec:
                 enabled: true
                 custom: true
                 spec:
+                  # /_ready answers before the sites load, while the UI still gets a 404.
                   httpGet:
-                    path: /_ready
+                    httpHeaders:
+                      - name: Host
+                        value: wikijs.wyde.network
+                    path: /_api/bootstrap
                     port: *port
                   timeoutSeconds: 5
                   failureThreshold: 5
