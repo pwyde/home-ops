@@ -15,11 +15,31 @@ spec:
   values:
     controllers:
       silverbullet:
-        containers:
-          app:
-            image:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Creates the administrator on an empty volume, so that the server never starts in
+          # its setup wizard. The setup command refuses a volume that is already configured.
+          setup:
+            image: &image
               repository: ghcr.io/silverbulletmd/silverbullet
               tag: 3.0.1-slim@sha256:111e1501cbe7b9c362b14c9ffb3ea1e8d5c32924dc9d46a127b4d790336c3ad0
+            command:
+              - /bin/sh
+              - -c
+              - |
+                test -f /data/users.json ||
+                  exec /silverbullet setup /data --admin "$SILVERBULLET_ADMIN" --space Wiki
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          app:
+            image: *image
             env:
               SB_FOLDER: /data
               SB_METRICS_PORT: &metricsPort 8081
