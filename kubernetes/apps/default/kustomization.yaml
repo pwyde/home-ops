@@ -32,6 +32,7 @@ resources:
   - ./recyclarr/ks.yaml
   - ./searxng/ks.yaml
   - ./seerr/ks.yaml
+  - ./silverbullet/ks.yaml
   - ./sonarr/ks.yaml
   - ./unpackerr/ks.yaml
   - ./webhook/ks.yaml
