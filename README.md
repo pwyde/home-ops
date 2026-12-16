@@ -38,8 +38,8 @@ height="16">
 
 ## <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/270f_fe0f/512.gif" alt="✏" width="16" height="16"> Overview
 
-This monorepo is the single source of truth for the home infrastructure and its single-node
-Kubernetes cluster, which it manages as Infrastructure as Code (IaC) through GitOps.
+This monorepo is the single source of truth for my home infrastructure and its single-node
+Kubernetes cluster, which I manage as Infrastructure as Code (IaC) through GitOps.
 
 The cluster is automated with the following tools:
 
