@@ -41,12 +41,14 @@ height="16">
 This monorepo is the single source of truth for my home infrastructure and its single-node
 Kubernetes cluster, which I manage as Infrastructure as Code (IaC) through GitOps.
 
-The cluster is automated with the following tools:
+The infrastructure is automated with the following tools:
 
 - [Talos Linux](https://github.com/siderolabs/talos) — Immutable, API-driven operating system that
   runs nothing but Kubernetes.
 - [Flux](https://github.com/fluxcd/flux2) — Continuous reconciliation of the cluster with this
   repository.
+- [Doco-CD](https://github.com/kimdre/doco-cd) — Continuous deployment of the Docker Compose
+  stacks on TrueNAS SCALE.
 - [Renovate](https://github.com/renovatebot/renovate) — Automated dependency updates across the
   repository.
 - [GitHub Actions](https://github.com/features/actions) — Validation of every pull request.
