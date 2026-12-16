@@ -19,7 +19,8 @@ spec:
           reloader.stakater.com/auto: "true"
         initContainers:
           # Creates the administrator on an empty volume, so that the server never starts in
-          # its setup wizard. The setup command refuses a volume that is already configured.
+          # its setup wizard. The setup command refuses a volume with users.json, so a partial
+          # setup without spaces.json stops the pod instead of starting the migration wizard.
           setup:
             image: &image
               repository: ghcr.io/silverbulletmd/silverbullet
@@ -28,8 +29,8 @@ spec:
               - /bin/sh
               - -c
               - |
-                test -f /data/users.json ||
-                  exec /silverbullet setup /data --admin "$SILVERBULLET_ADMIN" --space Wiki
+                test -f /data/users.json && test -f /data/spaces.json ||
+                  exec /silverbullet setup /data --admin="$SILVERBULLET_ADMIN" --space Wiki
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
