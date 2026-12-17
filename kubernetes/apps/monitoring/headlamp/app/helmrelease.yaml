@@ -25,11 +25,28 @@ spec:
         command:
           - /bin/sh
           - "-c"
+          # The kubectl of the image is kuberlr, which fails without access to its home folder.
           - |
-            kubectl config set-cluster main --server=https://kubernetes.default.svc --certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-            kubectl config set-credentials main --token=$(cat /tmp/sa-token/token)
-            kubectl config set-context main --cluster=main --user=main
-            kubectl config use-context main
+            umask 077
+            cat > "$KUBECONFIG" <<EOF
+            apiVersion: v1
+            kind: Config
+            clusters:
+              - name: main
+                cluster:
+                  server: https://kubernetes.default.svc
+                  certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+            users:
+              - name: main
+                user:
+                  token: $(cat /tmp/sa-token/token)
+            contexts:
+              - name: main
+                context:
+                  cluster: main
+                  user: main
+            current-context: main
+            EOF
         env:
           - name: KUBERNETES_SERVICE_HOST
             valueFrom:
