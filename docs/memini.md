@@ -58,8 +58,10 @@ concepts in full.
   repository of that owner.
 - `MEMINI_DISTILL_ON_WRITE` is `false`, so memini keeps the turn captures of the plugin but builds
   no facts from them at write time. Without an LLM, that extraction stored copies of agent replies
-  and prompts as permanent facts. `MEMINI_EXTRACT_STRICT` makes the heuristic extractor that
-  promotion still uses stricter.
+  and prompts as permanent facts. Promotion of often recalled captures still runs:
+  `MEMINI_EXTRACT_STRICT` makes its heuristic extractor stricter, and
+  `MEMINI_PROMOTE_WHOLE_MAX_CHARS` set to `0` stops it from storing a short capture verbatim as a
+  fact.
 - `memini.wyde.network` on `envoy-internal` sends `/mcp` and `/v1` to the API on port 8080 and
   every other path to the web interface on port 8081. Gatus checks only the web interface. The
   metrics on port 9090 stay inside the cluster.
