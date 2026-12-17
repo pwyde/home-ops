@@ -1,0 +1,121 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: wikijs
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      wikijs:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/requarks/wiki
+              tag: 3.10.1@sha256:3ba365742121fe3bd16a711cc2e622ff2789fc0c9b3d565832cd301f8edce638
+            env:
+              DB_HOST:
+                valueFrom:
+                  secretKeyRef:
+                    name: &dbSecret "{{ .Release.Name }}-postgres-app"
+                    key: host
+              DB_NAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: *dbSecret
+                    key: dbname
+              DB_PASS:
+                valueFrom:
+                  secretKeyRef:
+                    name: *dbSecret
+                    key: password
+              DB_PORT:
+                valueFrom:
+                  secretKeyRef:
+                    name: *dbSecret
+                    key: port
+              DB_SSL: "false"
+              DB_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: *dbSecret
+                    key: username
+              TZ: Europe/Stockholm
+              WIKI_PORT: &port 3000
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  # /_ready answers before the sites load, while the UI still gets a 404.
+                  httpGet:
+                    httpHeaders:
+                      - name: Host
+                        value: wikijs.wyde.network
+                    path: /_api/bootstrap
+                    port: *port
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 50m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+    persistence:
+      data:
+        existingClaim: "{{ .Release.Name }}"
+        globalMounts:
+          - path: /wiki/data
+      tmp:
+        type: emptyDir
+    route:
+      app:
+        annotations:
+          gatus.home-operations.com/endpoint: |-
+            path: /_ready
+            conditions:
+              - "[STATUS] == 200"
+        hostnames:
+          - "{{ .Release.Name }}.wyde.network"
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+    service:
+      app:
+        ports:
+          http:
+            port: *port
