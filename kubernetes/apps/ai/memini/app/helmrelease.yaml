@@ -26,15 +26,21 @@ spec:
             env:
               MEMINI_BACKEND: postgres
               MEMINI_CLIENT_DEFAULTS: '{"namespace_scope":"owner_tree"}'
+              # Without an LLM, extraction at write time stores copies of replies as facts.
+              MEMINI_DISTILL_ON_WRITE: "false"
               MEMINI_EMBED_BASE_URL: https://openrouter.ai/api/v1
               # The dimension must match the model, or the store is corrupted instead of refused.
               MEMINI_EMBED_DIMS: "1536"
               MEMINI_EMBED_MODEL: openai/text-embedding-3-small
+              # Promotion still extracts facts, so it uses the stricter heuristic.
+              MEMINI_EXTRACT_STRICT: "true"
               MEMINI_POSTGRES_DSN:
                 valueFrom:
                   secretKeyRef:
                     name: memini-postgres-app
                     key: uri
+              # Short turns without a marker would otherwise be promoted verbatim.
+              MEMINI_PROMOTE_WHOLE_MAX_CHARS: "0"
               TZ: Europe/Stockholm
             envFrom:
               - secretRef:
