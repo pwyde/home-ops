@@ -21,7 +21,7 @@ spec:
     initContainers:
       # Generate a kubeconfig file until this issue is resolved:
       # https://github.com/kubernetes-sigs/headlamp/issues/1826
-      - image: docker.io/rancher/shell:v7.0.0@sha256:6083fb888fec64342d7a5b8df164a092ea9a92cd2513151dd9fa1766c15dc497
+      - image: docker.io/rancher/shell:v0.9.2@sha256:7d0ed947b7ecf8595817517cd8cb4c8aa11ed18d391cbf82186f56d3e081acc8
         command:
           - /bin/sh
           - "-c"
