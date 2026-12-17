@@ -64,7 +64,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
   traefik:
-    image: docker.io/traefik:v3.8.2
+    image: docker.io/traefik:v3.8.3
     container_name: traefik
     configs:
       - source: traefik-config
