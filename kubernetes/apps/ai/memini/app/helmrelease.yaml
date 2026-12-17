@@ -39,6 +39,8 @@ spec:
                   secretKeyRef:
                     name: memini-postgres-app
                     key: uri
+              # Short turns without a marker would otherwise be promoted verbatim.
+              MEMINI_PROMOTE_WHOLE_MAX_CHARS: "0"
               TZ: Europe/Stockholm
             envFrom:
               - secretRef:
