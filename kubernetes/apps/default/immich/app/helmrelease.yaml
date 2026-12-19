@@ -12,6 +12,19 @@ spec:
       ref:
         tag: 5.4.0
   interval: 1h
+  # The chart sets no progress deadline, and the default of 10 minutes would end the wait below
+  # before the startup probe gives up.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              kind: Deployment
+              name: immich
+            patch: |-
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 2100
   # Immich converts and reindexes its vector columns before it listens, which can take longer than
   # the default 5 minutes, and a rollback after its migrations leaves the older version unable to
   # start.
