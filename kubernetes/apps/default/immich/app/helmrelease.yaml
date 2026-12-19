@@ -12,6 +12,23 @@ spec:
       ref:
         tag: 5.4.0
   interval: 1h
+  # The chart sets no progress deadline, and the default of 10 minutes would end the wait below
+  # before the startup probe gives up.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              kind: Deployment
+              name: immich
+            patch: |-
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 2100
+  # Immich converts and reindexes its vector columns before it listens, which can take longer than
+  # the default 5 minutes, and a rollback after its migrations leaves the older version unable to
+  # start.
+  timeout: 30m
   values:
     controllers:
       immich:
@@ -21,7 +38,7 @@ spec:
           app:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
+              tag: v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
             env: &env
               DB_URL:
                 valueFrom:
@@ -29,8 +46,6 @@ spec:
                     name: "{{ .Release.Name }}-postgres-app"
                     key: uri
               IMMICH_CONFIG_FILE: /config/immich.json
-              IMMICH_LOG_LEVEL: verbose
-              IMMICH_MACHINE_LEARNING_URL: http://immich-machine-learning.default.svc.cluster.local:3003
               IMMICH_TELEMETRY_INCLUDE: all
               REDIS_HOSTNAME: "{{ .Release.Name }}-dragonfly"
               REDIS_PASSWORD:
@@ -59,7 +74,8 @@ spec:
               startup:
                 enabled: true
                 spec:
-                  failureThreshold: 30
+                  # 30 minutes, the release timeout, for the vector reindex at startup.
+                  failureThreshold: 180
             resources:
               requests:
                 cpu: 500m
@@ -74,9 +90,10 @@ spec:
           machine-learning:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.4.3@sha256:a8a8c972335745250e80b45d4bbaa5f011c3d66f17729f4ecb0ce9147d07525d
+              tag: v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
             env:
               <<: *env
+              IMMICH_LOG_LEVEL: verbose
               # An initial deployment crash loops with these preloads, so they are added later. The
               # model follows the recommendation and the discussion below:
               # https://v1.131.0.archive.immich.app/docs/features/searching/#clip-models
