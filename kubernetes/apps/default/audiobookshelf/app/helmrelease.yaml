@@ -19,7 +19,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            image:
+            image: &image
               repository: ghcr.io/advplyr/audiobookshelf
               tag: 3.0.0@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef
             env:
@@ -54,10 +54,17 @@ spec:
                 memory: 128Mi
               limits:
                 memory: 256Mi
-            securityContext:
+            securityContext: &securityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
+        initContainers:
+          # The web client rewrites its build under .next at startup, so a copy of that build goes to
+          # a writable volume.
+          client:
+            image: *image
+            command: ["/bin/sh", "-c", "cp -R /app/client-react/.next/. /client/"]
+            securityContext: *securityContext
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -70,6 +77,14 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /.npm
+      client:
+        type: emptyDir
+        advancedMounts:
+          audiobookshelf:
+            app:
+              - path: /app/client-react/.next
+            client:
+              - path: /client
       config:
         existingClaim: "{{ .Release.Name }}"
       media:
