@@ -32,7 +32,7 @@ services:
     image: docker.io/wollomatic/socket-proxy:1.14.0
     container_name: socket-proxy
     restart: always
-    # The group docker, which owns the Docker socket on TrueNAS SCALE.
+    # The group docker, which owns the Docker socket on TrueNAS.
     user: "65534:999"
     read_only: true
     cap_drop:
