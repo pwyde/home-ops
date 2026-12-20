@@ -28,6 +28,11 @@
     "accel": "nvenc",
     "accelDecode": false
   },
+  "integrityChecks": {
+    "checksumFiles": {
+      "timeLimit": 240000
+    }
+  },
   "job": {
     "backgroundTask": {
       "concurrency": 10
