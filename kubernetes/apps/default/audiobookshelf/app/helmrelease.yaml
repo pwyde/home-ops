@@ -59,11 +59,15 @@ spec:
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
         initContainers:
-          # The web client rewrites its build under .next at startup, so a copy of that build goes to
-          # a writable volume.
+          # The web client rewrites its build under .next at startup, so a copy of that build goes
+          # to a writable volume. The copy replaces the whole volume, because a rerun on the same
+          # pod keeps it, and its state file from the earlier start would skip the rewrite.
           client:
             image: *image
-            command: ["/bin/sh", "-c", "cp -R /app/client-react/.next/. /client/"]
+            command:
+              - /bin/sh
+              - -ec
+              - find /client -mindepth 1 -delete && cp -R /app/client-react/.next/. /client/
             securityContext: *securityContext
     defaultPodOptions:
       securityContext:
