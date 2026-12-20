@@ -1,14 +1,14 @@
-# TrueNAS SCALE
+# TrueNAS
 
-TrueNAS SCALE at `nas.wyde.network` serves the NFS shares of the cluster and runs the Docker
-Compose stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them, and
+TrueNAS at `nas.wyde.network` serves the NFS shares of the cluster and runs the Docker Compose
+stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them, and
 [rustfs.md](rustfs.md) describes the S3 storage of the stack `03-rustfs`, which holds the backups.
 
 ## Network
 
-The TrueNAS SCALE VM has two interfaces in the Server network. `enp6s18` holds `192.168.20.15`.
-`enp6s19` is the only member of the bridge `br0`, which holds no address and is the parent of the
-`ipvlan` network of the stack `01-traefik`, in which Traefik answers at `192.168.20.97`.
+The TrueNAS VM has two interfaces in the Server network. `enp6s18` holds `192.168.20.15`. `enp6s19`
+is the only member of the bridge `br0`, which holds no address and is the parent of the `ipvlan`
+network of the stack `01-traefik`, in which Traefik answers at `192.168.20.97`.
 
 Linux answers an ARP request for a local address on every interface by default. Both interfaces
 then answered for `192.168.20.15`, and the gateway logged the address moving between their MAC

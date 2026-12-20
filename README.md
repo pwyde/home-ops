@@ -47,8 +47,8 @@ The infrastructure is automated with the following tools:
   runs nothing but Kubernetes.
 - [Flux](https://github.com/fluxcd/flux2) — Continuous reconciliation of the cluster with this
   repository.
-- [Doco-CD](https://github.com/kimdre/doco-cd) — Continuous deployment of the Docker Compose
-  stacks on TrueNAS SCALE.
+- [Doco-CD](https://github.com/kimdre/doco-cd) — Continuous deployment of the Docker Compose stacks
+  on TrueNAS.
 - [Renovate](https://github.com/renovatebot/renovate) — Automated dependency updates across the
   repository.
 - [GitHub Actions](https://github.com/features/actions) — Validation of every pull request.
@@ -62,7 +62,7 @@ reproducible.
 
 ```text
 📁 bootstrap     # One-time bootstrap of the cluster (helmfile + kustomize)
-📁 docker        # Docker Compose stacks on TrueNAS SCALE, deployed by Doco-CD
+📁 docker        # Docker Compose stacks on TrueNAS, deployed by Doco-CD
 📁 docs          # Operational notes for services and external dependencies
 📁 kubernetes    # Everything Flux reconciles
 ├─📁 apps        # Workloads, grouped by namespace
@@ -78,7 +78,7 @@ The cluster runs [Talos Linux](https://www.talos.dev/), an immutable Linux distr
 [Kubernetes](https://kubernetes.io/), on a bare-metal
 [Minisforum MS-A2](https://minisforumpc.eu/products/ms-a2-mini-pc) mini PC. It hosts the
 applications and services of my home. [OpenEBS](https://openebs.io/) provides persistent storage,
-and bulk media lives on [TrueNAS SCALE](https://www.truenas.com/truenas-scale) over NFS.
+and bulk media lives on [TrueNAS](https://www.truenas.com/truenas-community-edition/) over NFS.
 
 ### Core Components
 
@@ -250,7 +250,7 @@ during a bootstrap.
 | [1Password](https://1password.com/)       | Secret management via [External Secrets](https://external-secrets.io/) | ~€40/yr          |
 | [Cloudflare](https://www.cloudflare.com/) | DNS and public access via Cloudflare Tunnel                            | Free             |
 | [GitHub](https://github.com/)             | Repository hosting and CI/CD                                           | Free             |
-| [Mailgun](https://mailgun.com/)           | Email delivery for applications and TrueNAS SCALE                      | Free (Flex Plan) |
+| [Mailgun](https://mailgun.com/)           | Email delivery for applications and TrueNAS                            | Free (Flex Plan) |
 | [Name.com](https://www.name.com/)         | Domain registration                                                    | ~€55/yr          |
 | [Pushover](https://pushover.net/)         | Infrastructure alerts and notifications                                | $5 (one-time)    |
 | [Tailscale](https://tailscale.com/)       | Private remote access                                                  | Free             |
@@ -260,15 +260,15 @@ during a bootstrap.
 
 ## <img src="https://fonts.gstatic.com/s/e/notoemoji/latest/2699_fe0f/512.gif" alt="⚙" width="16" height="16"> Hardware
 
-| Device                    | Count | OS Disk    | Data Disk                        | RAM   | OS            | Function             |
-| ------------------------- | ----- | ---------- | -------------------------------- | ----- | ------------- | -------------------- |
-| Minisforum MS-A2          | 1     | 1.92TB M.2 | 3.84TB U.2                       | 96GB  | Talos         | Kubernetes           |
-| Inter-Tech 4U-4416        | 1     | 2x1TB M.2  | 2x1TB SSD, 4x12TB HDD, 4x8TB HDD | 256GB | TrueNAS SCALE | NFS & Backup Storage |
-| PiKVM V4 Plus             | 1     | -          | -                                | -     | -             | KVM for Kubernetes   |
-| UniFi Cloud Gateway Fiber | 1     | -          | -                                | -     | UniFi OS      | Firewall & Router    |
-| UniFi USW Aggregation     | 1     | -          | -                                | -     | UniFi         | 10G SFP+ Switch      |
-| UniFi USW Pro 24 PoE      | 1     | -          | -                                | -     | UniFi         | 1GbE PoE+ Switch     |
-| UniFi AC Pro              | 2     | -          | -                                | -     | UniFi         | Wi-Fi 5 Access Point |
+| Device                    | Count | OS Disk    | Data Disk                        | RAM   | OS       | Function             |
+| ------------------------- | ----- | ---------- | -------------------------------- | ----- | -------- | -------------------- |
+| Minisforum MS-A2          | 1     | 1.92TB M.2 | 3.84TB U.2                       | 96GB  | Talos    | Kubernetes           |
+| Inter-Tech 4U-4416        | 1     | 2x1TB M.2  | 2x1TB SSD, 4x12TB HDD, 4x8TB HDD | 256GB | TrueNAS  | NFS & Backup Storage |
+| PiKVM V4 Plus             | 1     | -          | -                                | -     | -        | KVM for Kubernetes   |
+| UniFi Cloud Gateway Fiber | 1     | -          | -                                | -     | UniFi OS | Firewall & Router    |
+| UniFi USW Aggregation     | 1     | -          | -                                | -     | UniFi    | 10G SFP+ Switch      |
+| UniFi USW Pro 24 PoE      | 1     | -          | -                                | -     | UniFi    | 1GbE PoE+ Switch     |
+| UniFi AC Pro              | 2     | -          | -                                | -     | UniFi    | Wi-Fi 5 Access Point |
 
 ### Minisforum MS-A2 Build
 

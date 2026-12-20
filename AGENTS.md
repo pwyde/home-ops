@@ -1,7 +1,7 @@
 # Home Operations Repository
 
 This repository defines a home infrastructure as code: a single-node Kubernetes cluster on Talos
-Linux that Flux reconciles, and Docker Compose services on TrueNAS SCALE that Doco-CD deploys.
+Linux that Flux reconciles, and Docker Compose services on TrueNAS that Doco-CD deploys.
 
 ## Repository Structure
 
@@ -11,7 +11,7 @@ Linux that Flux reconciles, and Docker Compose services on TrueNAS SCALE that Do
 - `kubernetes/components/` contains reusable Kustomize components.
 - `talos/` contains the Talos Linux machine configuration templates.
 - `bootstrap/` contains the one-time bootstrap of the cluster, the ZFS pool and the workstation.
-- `docker/` contains the Docker Compose stacks for TrueNAS SCALE that Doco-CD deploys.
+- `docker/` contains the Docker Compose stacks for TrueNAS that Doco-CD deploys.
 - `docs/` contains operational notes for services and external dependencies.
 - `.github/` contains the GitHub Actions workflows and their configuration.
 - `.agents/skills/` contains the skill of the kritika reviews, which `.kritika.yaml` configures.
