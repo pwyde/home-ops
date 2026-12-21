@@ -6,8 +6,8 @@ review:
     # minor update of a 0.x version, and the branches below update the node, networking, Flux,
     # certificates, secrets, databases or storage, so they keep the default model.
     - name: renovate-routine
-      model: openrouter/~anthropic/claude-haiku-latest
-      fallback: openrouter/~openai/gpt-terra-latest
+      model: anthropic/claude-haiku-5-5
+      fallback: anthropic/claude-sonnet-5-5
       when:
         - name: renovate-routine
           expr: >-
