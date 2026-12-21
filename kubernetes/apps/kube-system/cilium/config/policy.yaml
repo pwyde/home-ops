@@ -1,0 +1,41 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: management-egress
+spec:
+  # The Tailscale connector routes remote access to Management, and blackbox-exporter has its own
+  # policy below.
+  endpointSelector:
+    matchExpressions:
+      - key: tailscale.com/parent-resource
+        operator: NotIn
+        values: ["app-connector"]
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values: ["prometheus-blackbox-exporter"]
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egressDeny:
+    - toCIDR:
+        - 192.168.10.0/24 # Management
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: blackbox-exporter-management-egress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-blackbox-exporter
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  egressDeny:
+    - toCIDRSet:
+        - cidr: 192.168.10.0/24 # Management
+          except:
+            - 192.168.10.10/32 # Proxmox VE IPMI
