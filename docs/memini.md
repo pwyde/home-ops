@@ -66,11 +66,11 @@ concepts in full.
   every other path to the web interface on port 8081. Gatus checks only the web interface. The
   metrics on port 9090 stay inside the cluster.
 
-| 1Password item | Field                 | Purpose                                      |
-| -------------- | --------------------- | -------------------------------------------- |
-| `memini`       | `MEMINI_API_KEY`      | The admin key, a new random value.           |
-| `memini`       | `CLAUDE_CODE_API_KEY` | The named key of Claude Code.                |
-| `openrouter`   | `OPENROUTER_API_KEY`  | The OpenRouter key, which kritika also uses. |
+| 1Password item | Field                 | Purpose                                 |
+| -------------- | --------------------- | --------------------------------------- |
+| `memini`       | `MEMINI_API_KEY`      | The admin key, a new random value.      |
+| `memini`       | `CLAUDE_CODE_API_KEY` | The named key of Claude Code.           |
+| `openrouter`   | `OPENROUTER_API_KEY`  | The OpenRouter key, for the embeddings. |
 
 ## Connect Claude Code
 

@@ -18,15 +18,17 @@ documentation][kritika-docs] describes the configuration in full.
 - The runners run in the gVisor sandbox through the RuntimeClass `gvisor` from
   `kubernetes/apps/kube-system/gvisor/`, which needs the `siderolabs/gvisor` extension in the
   Talos schematic.
-- Reviews use the OpenRouter alias of GPT Sol, with Claude Opus as the fallback. Claude Sonnet, with
-  GPT Sol as the fallback, scores each review from 0 to 5 and rates the risk of the change, so a
-  model of another vendor checks the review. The code search uses the embedding model
-  `voyageai/voyage-code-4`.
+- Reviews use Claude Sonnet through the Anthropic API, with Claude Haiku as the fallback. The same
+  models score each review from 0 to 5 and rate the risk of the change. The Anthropic API serves no
+  embedding model, so the code search uses `voyageai/voyage-code-4` through OpenRouter.
+- The Anthropic API reports no cost, so `pricing` in the provider `anthropic` gives the price of
+  each model, from which kritika computes the cost of each review. A model without a row there runs,
+  but kritika records its calls as unpriced.
 - `.kritika.yaml` in the repository root sends Renovate digest, patch and minor updates to Claude
-  Haiku, with GPT Terra as the fallback, because GPT Sol costs about 20 times as much per token. A
-  title with `!`, which marks a major update or a minor update of a 0.x version, keeps GPT Sol, and
-  so do the updates of Talos, Kubernetes, networking, Flux, certificates, secrets, PostgreSQL and
-  storage.
+  Haiku, with Claude Sonnet as the fallback, because Claude Sonnet costs 20 times as much per token.
+  A title with `!`, which marks a major update or a minor update of a 0.x version, keeps Claude
+  Sonnet, and so do the updates of Talos, Kubernetes, networking, Flux, certificates, secrets,
+  PostgreSQL and storage.
 - Every review loads the skill `kritika-pr-review` from `.agents/skills/` whole. It names the
   changes that need a closer look and says when a review has read enough, because each step of a
   review sends the whole prompt again. The skills in `.claude/skills/` serve Claude Code alone.
@@ -75,18 +77,20 @@ again.
 
 ## Secrets
 
-| 1Password item | Field                               | Purpose                                           |
-| -------------- | ----------------------------------- | ------------------------------------------------- |
-| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_ID`      | The client ID of the GitHub App.                  |
-| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_SECRET`  | The client secret of the GitHub App, for sign-in. |
-| `kritika`      | `KRITIKA_GITHUB_APP_PRIVATE_KEY`    | The private key of the GitHub App, in PEM format. |
-| `kritika`      | `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` | The secret with which GitHub signs each delivery. |
-| `kritika`      | `KRITIKA_CODING_AGENT_MCP_TOKEN`    | The API token of a coding agent, for MCP.         |
-| `openrouter`   | `OPENROUTER_API_KEY`                | The OpenRouter key, which memini also uses.       |
+| 1Password item | Field                               | Purpose                                             |
+| -------------- | ----------------------------------- | --------------------------------------------------- |
+| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_ID`      | The client ID of the GitHub App.                    |
+| `kritika`      | `KRITIKA_GITHUB_APP_CLIENT_SECRET`  | The client secret of the GitHub App, for sign-in.   |
+| `kritika`      | `KRITIKA_GITHUB_APP_PRIVATE_KEY`    | The private key of the GitHub App, in PEM format.   |
+| `kritika`      | `KRITIKA_GITHUB_APP_WEBHOOK_SECRET` | The secret with which GitHub signs each delivery.   |
+| `kritika`      | `KRITIKA_CODING_AGENT_MCP_TOKEN`    | The API token of a coding agent, for MCP.           |
+| `kritika`      | `KRITIKA_ANTHROPIC_API_KEY`         | The key of the Anthropic service account `kritika`. |
+| `openrouter`   | `OPENROUTER_KRITIKA_API_KEY`        | The OpenRouter key of kritika, for the embeddings.  |
 
-A credit limit on the OpenRouter key caps the spending of both applications. The template of the
-ExternalSecret takes only the fields that the service reads, so the token of the coding agent stays
-in 1Password and out of the cluster.
+The credit balance of the Anthropic account caps the spending on reviews, because the Anthropic API
+refuses requests once the credits run out. kritika has an OpenRouter key of its own, so its spending
+there stays apart from that of memini. The template of the ExternalSecret takes only the fields
+that the service reads, so the token of the coding agent stays in 1Password and out of the cluster.
 
 ## Set Up the GitHub App
 
