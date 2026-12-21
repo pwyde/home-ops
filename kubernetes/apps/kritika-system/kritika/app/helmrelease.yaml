@@ -24,12 +24,12 @@ spec:
           # Other GitHub users get no role and no served account, so kritika refuses them.
           roleMappingExpr: 'login == "pwyde" ? "admin" : ""'
       review:
-        model: openrouter/~openai/gpt-sol-latest
-        fallback: openrouter/~anthropic/claude-opus-latest
+        model: anthropic/claude-sonnet-5-5
+        fallback: anthropic/claude-haiku-5-5
         approve: true
       confidence:
-        model: openrouter/~anthropic/claude-sonnet-latest
-        fallback: openrouter/~openai/gpt-sol-latest
+        model: anthropic/claude-sonnet-5-5
+        fallback: anthropic/claude-haiku-5-5
       embedding:
         model: openrouter/voyageai/voyage-code-4
         dims: 1024
@@ -43,6 +43,15 @@ spec:
           privateKey: { env: KRITIKA_GITHUB_PRIVATE_KEY }
           webhookSecret: { env: KRITIKA_GITHUB_WEBHOOK_SECRET }
       providers:
+        anthropic:
+          type: anthropic
+          apiKey: { env: KRITIKA_ANTHROPIC_API_KEY }
+          # The Messages API reports no cost, so kritika prices the calls itself, in USD per million
+          # tokens. Haiku prompts over 100,000 tokens cost five times as much as listed here.
+          pricing:
+            claude-sonnet-5-5: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
+            claude-haiku-5-5: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 }
+        # Anthropic serves no embedding model.
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
       egress:
         allow: ["*"]
