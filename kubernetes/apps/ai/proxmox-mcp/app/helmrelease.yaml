@@ -1,0 +1,116 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: proxmox-mcp
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      proxmox-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/ry-ops/proxmox-mcp-server
+              tag: 3.1.2@sha256:ebddd4f0116be0d2bc4823daae8c5a06a7fd1574761f419e8f38bc9009a318b2
+            command:
+              - proxmox-mcp-server-http
+            env:
+              MCP_HTTP_HOST: 0.0.0.0
+              PROXMOX_AUDIT_LOG: stderr
+              # The cluster features, the power of the node, the stop of its services and the
+              # changes to users and permissions stay off. The role of the Proxmox VE token also
+              # refuses migration, replication, node power and changes to users and permissions.
+              PROXMOX_DENY_TOOLS: >-
+                *_ha_*, arm_ha, disarm_ha, set_node_maintenance, *_replication_job*,
+                migrate_vm, get_vm_migrate_preconditions, migrate_container, bulk_migrate_guests,
+                node_migrateall, wakeonlan, node_shutdown, node_stopall, node_suspendall,
+                stop_node_service, create_user, update_user, create_group, update_group,
+                create_role, update_role, update_acl, update_user_token, create_auth_domain,
+                update_auth_domain, sync_auth_domain
+              PROXMOX_DOTENV: "0"
+              PROXMOX_HOST: pve.wyde.network
+              # An agent acts without a person at the console, so no tool deletes, creates a
+              # credential or runs a command inside a guest.
+              PROXMOX_NO_DELETE: true
+              PROXMOX_NO_GUEST_EXEC: true
+              PROXMOX_NO_SECRETS: true
+              # The protected VM can still be read and backed up, but no tool changes or powers it.
+              PROXMOX_PROTECTED_VMIDS: "105"
+              PROXMOX_TOKEN_NAME: mcp
+              # Ceph and SDN serve clusters, and the appliances deploy downloaded images without a
+              # dry run.
+              PROXMOX_TOOLSETS: >-
+                access, acme, cluster, disks, firewall, lxc, nodes, notifications, pools, qemu,
+                storage
+              PROXMOX_USER: proxmox-mcp@pve
+              PROXMOX_VERIFY_SSL: true
+              TZ: Europe/Stockholm
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8811
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    route:
+      app:
+        annotations:
+          # Without the bearer token the endpoint answers 401, which shows that it is up.
+          gatus.home-operations.com/endpoint: |-
+            conditions: ["[STATUS] == 401"]
+            path: /mcp
+        hostnames:
+          - "{{ .Release.Name }}.wyde.network"
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+    service:
+      app:
+        ports:
+          http:
+            port: *port

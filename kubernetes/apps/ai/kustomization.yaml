@@ -9,5 +9,6 @@ components:
 resources:
   # Flux-Kustomizations
   - ./memini/ks.yaml
+  - ./proxmox-mcp/ks.yaml
   - ./truenas-mcp/ks.yaml
   - ./unifi-mcp/ks.yaml
