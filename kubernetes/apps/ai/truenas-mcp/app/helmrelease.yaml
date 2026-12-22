@@ -1,0 +1,129 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: truenas-mcp
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  values:
+    controllers:
+      truenas-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          # The server speaks MCP only over stdio, so supergateway runs it and serves it over
+          # Streamable HTTP, with one server process per client session.
+          app:
+            image:
+              repository: docker.io/supercorp/supergateway
+              tag: 4.5.0@sha256:ad72be5e9fa6e12ca2b332cd63f4334a78374b95b7efc7229ff243d33b0b707f
+            args:
+              - --stdio
+              - node /opt/truenas-mcp/node_modules/@truenas/mcp/dist/cli.js
+              - --outputTransport
+              - streamableHttp
+              - --stateful
+              - --port
+              - "8000"
+              - --healthEndpoint
+              - /healthz
+            env:
+              TRUENAS_MCP_CONFIG: /config/config.json
+              TZ: Europe/Stockholm
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                spec:
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8000
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              startup:
+                enabled: true
+                spec:
+                  failureThreshold: 30
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        initContainers:
+          # The image of the server provides its installed packages, which the gateway runs with
+          # its own Node.js.
+          server:
+            image:
+              repository: ghcr.io/truenas/mcp
+              tag: 0.2.1@sha256:d3cb878cf3b688d7df47118caa6ac2e12e56023e3145187f08d94c1a5f1835f3
+            command:
+              - /bin/sh
+              - -ec
+              - find /server -mindepth 1 -delete && cp -R /opt/truenas-mcp/. /server/
+            securityContext: *securityContext
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+    persistence:
+      config:
+        type: configMap
+        name: "{{ .Release.Name }}-configmap"
+        advancedMounts:
+          truenas-mcp:
+            app:
+              - path: /config
+                readOnly: true
+      server:
+        type: emptyDir
+        advancedMounts:
+          truenas-mcp:
+            app:
+              - path: /opt/truenas-mcp
+                readOnly: true
+            server:
+              - path: /server
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          truenas-mcp:
+            app:
+              - path: /tmp
+    route:
+      app:
+        annotations:
+          # Without the API key the endpoint answers 401, which shows that it is up.
+          gatus.home-operations.com/endpoint: |-
+            conditions: ["[STATUS] == 401"]
+            path: /mcp
+        hostnames:
+          - "{{ .Release.Name }}.wyde.network"
+        parentRefs:
+          - name: envoy-internal
+            namespace: networking
+    service:
+      app:
+        ports:
+          http:
+            port: *port

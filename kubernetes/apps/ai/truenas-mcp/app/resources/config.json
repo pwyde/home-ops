@@ -1,0 +1,11 @@
+{
+  "readOnly": true,
+  "systems": [
+    {
+      "name": "nas",
+      "host": "nas.wyde.network",
+      "username": "truenas-mcp",
+      "apiKeyEnv": "TRUENAS_API_KEY"
+    }
+  ]
+}
