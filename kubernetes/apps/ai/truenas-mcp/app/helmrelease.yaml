@@ -71,7 +71,8 @@ spec:
               capabilities: { drop: ["ALL"] }
         initContainers:
           # The image of the server provides its installed packages, which the gateway runs with
-          # its own Node.js.
+          # its own Node.js. The server warns about a config file that others may read, so the
+          # config is copied with mode 600 for the user of the server.
           server:
             image:
               repository: ghcr.io/truenas/mcp
@@ -79,7 +80,9 @@ spec:
             command:
               - /bin/sh
               - -ec
-              - find /server -mindepth 1 -delete && cp -R /opt/truenas-mcp/. /server/
+              - >-
+                find /server -mindepth 1 -delete && cp -R /opt/truenas-mcp/. /server/ &&
+                install -m 600 /configmap/config.json /config/config.json
             securityContext: *securityContext
     defaultPodOptions:
       securityContext:
@@ -88,12 +91,20 @@ spec:
         runAsGroup: 1000
     persistence:
       config:
-        type: configMap
-        name: "{{ .Release.Name }}-configmap"
+        type: emptyDir
         advancedMounts:
           truenas-mcp:
             app:
               - path: /config
+            server:
+              - path: /config
+      configmap:
+        type: configMap
+        name: "{{ .Release.Name }}-configmap"
+        advancedMounts:
+          truenas-mcp:
+            server:
+              - path: /configmap
                 readOnly: true
       server:
         type: emptyDir
