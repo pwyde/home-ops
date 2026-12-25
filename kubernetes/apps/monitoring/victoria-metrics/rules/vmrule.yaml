@@ -58,3 +58,18 @@ spec:
           labels:
             hostname: ACProSecondary
             severity: critical
+    - name: proxmox.rules
+      type: vlogs
+      interval: 5m
+      rules:
+        # Proxmox VE does not retry a notification that it could not deliver. The window keeps the
+        # alert firing long enough for Alertmanager to retry Pushover.
+        - alert: ProxmoxNotificationFailed
+          expr: >-
+            _time:1h {hostname="pve"} "could not notify via target"
+            | stats count() failures | filter failures:>0
+          annotations:
+            summary: pve could not deliver a notification in the last hour
+          labels:
+            hostname: pve
+            severity: critical
