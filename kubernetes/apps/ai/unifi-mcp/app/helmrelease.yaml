@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sirkirby/unifi-network-mcp
-              tag: 0.62.2@sha256:d47e89eaa5be95019e9a3528301c4042986a6f1c37c4553d4f825569c034eeca
+              tag: 0.64.0@sha256:295d69498b200615f5516ba97eb81ebe51ac25ed9ba07c9b915d0aab8e3963cf
             env:
               TZ: Europe/Stockholm
               UNIFI_HOST: unifi.wyde.network
