@@ -221,7 +221,6 @@ same network and announces them to the gateway with BGP and to local hosts with 
 | Kids       | 40   | 192.168.40.0/24 |
 | Camera     | 50   | 192.168.50.0/24 |
 | IoT        | 60   | 192.168.60.0/24 |
-| Storage    | 100  | VLAN only       |
 | Guest      | 200  | 172.16.200.0/24 |
 
 ### DNS
