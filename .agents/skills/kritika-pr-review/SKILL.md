@@ -41,6 +41,9 @@ renders the Flux tree, so a render is not a step of this review.
   in `apps/<chart>/metadata.yaml` of `home-operations/charts-mirror`.
 - A release note that only cites an issue leads to the merged pull request that closed it, which
   shows the exact scope.
+- The summary and the findings cite an upstream issue or pull request as `<owner>/<repo>#<number>`
+  or by its full URL, never as a bare `#<number>`, because GitHub links a bare number to the pull
+  request of this repository with that number.
 - `fetch_oci` takes a chart without the `oci://` prefix and shows `version`, `appVersion` and
   `sources`. For an image, it shows the first platform of a multi-platform index, so the labels
   count only when they describe `linux/amd64`. The label `org.opencontainers.image.revision` of a
