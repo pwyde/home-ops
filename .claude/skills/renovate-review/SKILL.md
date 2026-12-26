@@ -75,17 +75,19 @@ gh pr checks <n> 2>/dev/null
   review adds `--restrict-egress`, so that a remote resource in the pull request reaches no private
   address.
 - The rendered diff comes from `flate` in a clone in the scratchpad, against the commit that the
-  pull request branched from. `flate` runs from the repository root, because mise does not run
-  tools inside the clone. It renders only `kubernetes/` and omits CRDs and Secrets, so their absence
-  from the render proves nothing. When `flate diff` reports whole objects as added or removed, the
-  full render in the Validation section of `kubernetes/AGENTS.md` shows the real change.
+  pull request branched from. `flate` runs from the repository root, because mise does not run tools
+  inside the clone. It renders only `kubernetes/`. By default it also omits CRDs, so
+  `--skip-kinds=Secret` keeps the CRDs of the charts in the diff and leaves out only Secrets, whose
+  absence from the render proves nothing. A changed CRD gets the search of step 3. When `flate diff`
+  reports whole objects as added or removed, the full render in the Validation section of
+  `kubernetes/AGENTS.md` shows the real change.
 
   ```bash
   git clone -q --filter=blob:none --no-checkout https://github.com/pwyde/home-ops.git <clone>
   git -C <clone> fetch -q https://github.com/pwyde/home-ops.git \
     +refs/pull/<n>/head:refs/remotes/origin/pr
   git -C <clone> checkout -q --detach origin/pr
-  flate diff all -p <clone>/kubernetes/apps --restrict-egress \
+  flate diff all -p <clone>/kubernetes/apps --restrict-egress --skip-kinds=Secret \
     --base "$(git -C <clone> merge-base origin/main origin/pr)"
   ```
 
