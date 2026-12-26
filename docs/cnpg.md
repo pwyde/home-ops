@@ -16,7 +16,7 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
   Its tags append the major version, such as `1.5.0-19`, which a Renovate rule strips for the
   version pins.
 - `CNPG_MAJOR` selects the major version of each cluster, so each cluster moves to another major
-  version on its own. Immich runs on 18, and kritika and memini run on 19.
+  version on its own. Immich, Joplin and Nextcloud run on 18, and kritika and memini run on 19.
 - The component creates the `Cluster` `<app>-postgres` in the namespace of the application, with
   its `ObjectStore`, `ScheduledBackup` and `PodMonitor`, and the ExternalSecrets
   `<app>-postgres-s3` and `<app>-postgres-superuser` from the `cloudnative-pg` 1Password item.
