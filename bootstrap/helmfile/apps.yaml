@@ -10,7 +10,9 @@
 
 helmDefaults:
   cleanupOnFail: true
-  forceConflicts: true
+  # Client-side apply leaves no field owner "helm" that keeps a field after Flux adopts the release.
+  # Flux keeps the mode of the last release, so these releases never enable server-side apply.
+  serverSide: "false"
   wait: true
   waitForJobs: true
 

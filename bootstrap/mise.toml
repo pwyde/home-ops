@@ -11,7 +11,6 @@ run = [
   { task = ":base" },
   { task = ":apps" },
   { task = ":kubeconfig" },
-  { task = ":field-managers" },
 ]
 
 [tasks.gen-secrets]
@@ -25,58 +24,6 @@ else
     op document create - --title talos --file-name talos.yaml --vault Kubernetes <<<"$secrets" > /dev/null
 fi
 mise run //:log info "Stored the Talos secrets bundle" vault Kubernetes document talos
-'''
-
-# The field manager "helm" of the helmfile keeps its fields after Flux adopts the releases, so a
-# Flux upgrade cannot remove a field that the chart drops.
-[tasks.field-managers]
-description = "Remove the field manager of the helmfile from objects that Flux also manages"
-run = '''
-stage="$MISE_TASK_NAME"
-mise run //:log info "Running stage..." stage "$stage"
-releases=$(helmfile -f helmfile/apps.yaml list --output json \
-    | jq -r '.[] | "\(.namespace)/\(.name)"')
-for release in ${releases}; do
-    if ! kubectl -n "${release%/*}" wait "helmrelease/${release#*/}" \
-        --for=condition=Ready --timeout=30m &>/dev/null; then
-        mise run //:log warn "HelmRelease not ready" stage "$stage" release "${release}"
-    fi
-done
-kinds=$(kubectl api-resources --verbs=list,patch -o name \
-    | grep -v -x -E 'secrets|events|events\.events\.k8s\.io')
-for kind in ${kinds}; do
-    if ! objects=$(kubectl get "${kind}" -A --show-managed-fields -o json 2>/dev/null); then
-        continue
-    fi
-    jq -c '["helm-controller", "kustomize-controller", "flux-operator"] as $flux
-        | .items[] | (.metadata.managedFields // []) as $m
-        | [$m | to_entries[] | select(.value.manager == "helm") | .key] as $i
-        | select($i | length > 0)
-        | {
-            namespace: (.metadata.namespace // ""),
-            name: .metadata.name,
-            flux: any($m[]; .manager | IN($flux[])),
-            patch: [($i | reverse)[]
-              | {op: "test", path: "/metadata/managedFields/\(.)/manager", value: "helm"},
-                {op: "remove", path: "/metadata/managedFields/\(.)"}]
-          }' <<<"${objects}" \
-        | while read -r object; do
-            namespace=$(jq -r '.namespace' <<<"${object}")
-            name=$(jq -r '.name' <<<"${object}")
-            args=("${kind}" "${name}")
-            [[ -n "${namespace}" ]] && args+=(-n "${namespace}")
-            if [[ "$(jq -r '.flux' <<<"${object}")" != "true" ]]; then
-                mise run //:log warn "Skipped, not managed by Flux yet" stage "$stage" \
-                    object "${kind}/${namespace}/${name}"
-                continue
-            fi
-            patch=$(jq -c '.patch' <<<"${object}")
-            if ! kubectl patch "${args[@]}" --type=json -p "${patch}" >/dev/null; then
-                mise run //:log error "Failed to remove the manager" stage "$stage" \
-                    object "${kind}/${namespace}/${name}"
-            fi
-        done
-done
 '''
 
 [tasks.workstation]
