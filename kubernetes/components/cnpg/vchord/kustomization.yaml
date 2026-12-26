@@ -14,6 +14,8 @@ patches:
       spec:
         postgresql:
           extensions:
+            # vchord needs the types of pgvector, which the minimal images do not contain.
+            - name: pgvector
             - name: vchord
           shared_preload_libraries:
             - vchord
