@@ -155,10 +155,7 @@ newest major version in `default`, because `pg_dump` does not dump a newer serve
 ## Field Managers of the Bootstrap
 
 The bootstrap installs Cilium, CoreDNS, cert-manager, External Secrets, 1Password Connect and the
-Flux Operator with helmfile, whose field manager `helm` keeps its fields after Flux adopts the
-releases. A Flux upgrade that removes such a field then fails with an error such as
-`Required value`, and Flux retries it every five minutes. The last stage of
-`mise run //bootstrap:cluster`, which also runs alone as `mise run //bootstrap:field-managers`,
-removes the field manager `helm` from every object that Flux also manages, apart from Secrets, and
-lists each object that it skips. After that, a failed upgrade resumes with
-`flux reconcile helmrelease <name> -n <namespace> --reset`.
+Flux Operator with helmfile and client-side apply. With server-side apply, the field manager `helm`
+of helmfile keeps its fields after Flux adopts the releases, and a Flux upgrade that removes such a
+field fails with an error such as `Required value`. Flux keeps the apply mode of the last release,
+so `upgrade.serverSideApply: enabled` on these releases brings the error back.

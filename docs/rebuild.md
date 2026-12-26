@@ -124,12 +124,11 @@ talosctl -n k8s-1 get disks --insecure
    mise run //bootstrap:cluster
    ```
 
-   If the last stage fails on a DNS lookup of a `wyde.network` name, the workstation still caches a
-   failed answer from the teardown. Flush the cache and run the stage again:
+   If a command of the next step fails on a DNS lookup of a `wyde.network` name, the workstation
+   still caches a failed answer from the teardown. Flush the cache and run the command again:
 
    ```bash
    resolvectl flush-caches
-   mise run //bootstrap:field-managers
    ```
 
 2. Wait until Flux, the Kopiur restores and the PostgreSQL clusters are ready:
