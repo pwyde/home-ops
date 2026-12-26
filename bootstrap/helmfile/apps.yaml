@@ -59,18 +59,10 @@ releases:
     needs:
       - kube-system/cilium
 
-  # TODO: Re-enable prior to multi-node cluster deployment.
-  # - name: spegel
-  #   namespace: kube-system
-  #   needs:
-  #     - kube-system/coredns
-
   - name: cert-manager
     namespace: cert-manager
     needs:
-      # TODO: Modify prior to multi-node cluster deployment.
       - kube-system/coredns
-      # - kube-system/spegel
 
   - name: external-secrets
     namespace: external-secrets
