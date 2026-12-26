@@ -70,7 +70,7 @@ Markdown file, including agent instruction files (`AGENTS.md`, `CLAUDE.md`,
   Short verbs and pronouns are capitalized (`Is`, `That`), and so is each
   part of a hyphenated word (`Repository-Wide`). Names and code keep their
   own spelling, as in `# base-install`.
-- The H1 names the subject of the document as its project spells it, as in `# cert-manager` or
+- The H1 names the subject of the document by its product name, as in `# cert-manager` or
   `# TrueNAS`, never by its file or deployment name. A document about a topic without one product
   takes a Title Case noun phrase, and the link text of its first sentence repeats the H1.
 - No trailing whitespace except two spaces for a hard line break, no consecutive
