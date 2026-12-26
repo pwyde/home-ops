@@ -179,7 +179,7 @@ access points and the other wired devices. The Kubernetes node and the NAS each 
 backbone over two 10G links in an LACP bond.
 
 ```mermaid
-flowchart LR
+flowchart TD
     classDef edge fill:#6D4C41,stroke:#3E2723,stroke-width:3px,color:#fff,font-weight:bold
     classDef unifi fill:#1976D2,stroke:#0D47A1,stroke-width:3px,color:#fff,font-weight:bold
     classDef host fill:#43A047,stroke:#2E7D32,stroke-width:3px,color:#fff,font-weight:bold
