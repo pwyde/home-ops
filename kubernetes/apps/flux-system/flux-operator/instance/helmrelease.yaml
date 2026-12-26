@@ -33,8 +33,10 @@ spec:
         interval: 1h
       kustomize:
         patches:
-          # Give every child Kustomization a retry interval, and its HelmReleases the CRD, rollback
-          # and remediation defaults.
+          # Give every child Kustomization a retry interval, and its HelmReleases the CRD and
+          # cleanup defaults. Without a strategy, DefaultToRetryOnFailure retries a failed upgrade
+          # instead of a rollback, which could start an old version on a database that the new one
+          # migrated.
           - patch: |-
               - op: add
                 path: /spec/patches
@@ -54,16 +56,9 @@ spec:
                               spec:
                                 install:
                                   crds: CreateReplace
-                                rollback:
-                                  cleanupOnFail: true
                                 upgrade:
                                   cleanupOnFail: true
                                   crds: CreateReplace
-                                  strategy:
-                                    name: RemediateOnFailure
-                                  remediation:
-                                    remediateLastFailure: true
-                                    retries: 2
                             target:
                               group: helm.toolkit.fluxcd.io
                               kind: HelmRelease
