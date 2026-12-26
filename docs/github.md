@@ -1,5 +1,9 @@
 # GitHub
 
+[GitHub](https://github.com/) hosts this repository and runs its workflows. Its webhooks tell Flux
+and Doco-CD about each push. This document describes the workflows, the settings of the repository,
+its GitHub Apps, its webhooks and the credentials that they use.
+
 ## Workflows
 
 | Workflow           | File                                | Runs                                                              | What it does                                                                                                                                |

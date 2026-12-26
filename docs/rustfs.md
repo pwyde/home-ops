@@ -1,9 +1,10 @@
 # RustFS
 
-RustFS in the stack `docker/truenas/03-rustfs` on TrueNAS stores the backups of the cluster. Traefik
-serves its S3 API at `https://s3.wyde.network` and its console at `https://rustfs.wyde.network`. Its
-region is `eu-north-1`, and its data lives in `/mnt/ssd-data/RustFS` on the NAS. The admin key in
-the 1Password item `rustfs` serves only the administration.
+[RustFS](https://rustfs.com/) in the stack `docker/truenas/03-rustfs` on TrueNAS stores the backups
+of the cluster. Traefik serves its S3 API at `https://s3.wyde.network` and its console at
+`https://rustfs.wyde.network`. Its region is `eu-north-1`, and its data lives in
+`/mnt/ssd-data/RustFS` on the NAS. The admin key in the 1Password item `rustfs` serves only the
+administration.
 
 ## Buckets and Users
 

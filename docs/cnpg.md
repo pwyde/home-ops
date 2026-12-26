@@ -1,7 +1,8 @@
 # CloudNativePG
 
-The CloudNativePG operator and the Barman Cloud plugin run in `cnpg-system`. Each application that
-needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/components/cnpg/`.
+The [CloudNativePG](https://cloudnative-pg.io/) operator and the [Barman Cloud plugin][barman-cloud]
+run in `cnpg-system`. Each application that needs PostgreSQL gets its own cluster from the `cnpg`
+component in `kubernetes/components/cnpg/`.
 
 ## Design
 
@@ -147,3 +148,5 @@ kubectl -n default exec <primary> -c postgres -- psql -U postgres \
 gunzip -c <dump>.sql.gz \
   | kubectl -n default exec -i <primary> -c postgres -- psql -U postgres -d <app>
 ```
+
+[barman-cloud]: https://cloudnative-pg.io/plugin-barman-cloud/

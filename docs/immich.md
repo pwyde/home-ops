@@ -1,5 +1,9 @@
 # Immich
 
+[Immich](https://immich.app/) is a self-hosted photo and video library. It runs in `default` from
+`kubernetes/apps/default/immich/` with the `app-template` chart. This document describes its
+PostgreSQL cluster and its machine learning models.
+
 ## PostgreSQL
 
 Immich uses its own cluster, `immich-postgres`, from the `cnpg` and `cnpg/vchord` components, which

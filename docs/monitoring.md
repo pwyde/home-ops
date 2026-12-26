@@ -1,8 +1,9 @@
 # Monitoring
 
-The `victoria-metrics-k8s-stack` chart in `kubernetes/apps/monitoring/victoria-metrics/` runs the
-metrics, logs and alerts of the cluster in the `monitoring` namespace. grafana-operator in
-`kubernetes/apps/monitoring/grafana-operator/` runs Grafana.
+The [`victoria-metrics-k8s-stack`][vm-k8s-stack] chart in
+`kubernetes/apps/monitoring/victoria-metrics/` runs the metrics, logs and alerts of the cluster in
+the `monitoring` namespace. [grafana-operator](https://grafana.github.io/grafana-operator/) in
+`kubernetes/apps/monitoring/grafana-operator/` runs [Grafana](https://grafana.com/).
 
 | Component      | Role                                                                                        | Web interface                                                 |
 | -------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -151,3 +152,5 @@ kubectl -n monitoring exec vmalertmanager-victoria-metrics-0 -c alertmanager -- 
   when a check fails for five minutes.
 - kromgo serves the badges in `README.md` from VictoriaMetrics queries at `kromgo.wyde.network`.
   It is the only monitoring interface on `envoy-external`, because GitHub loads the badges.
+
+[vm-k8s-stack]: https://docs.victoriametrics.com/helm/victoria-metrics-k8s-stack/

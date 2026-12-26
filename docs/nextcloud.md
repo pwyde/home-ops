@@ -1,6 +1,7 @@
 # Nextcloud
 
-Nextcloud runs in `default` from `kubernetes/apps/default/nextcloud/` with the official chart:
+[Nextcloud](https://nextcloud.com/) runs in `default` from `kubernetes/apps/default/nextcloud/` with
+the official chart:
 
 - Its database is the cluster `nextcloud-postgres` of the `cnpg` component, which
   [cnpg.md](cnpg.md) describes.

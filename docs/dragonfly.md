@@ -1,7 +1,7 @@
 # Dragonfly
 
-The Dragonfly operator in `kubernetes/apps/dragonfly-system/` runs one Dragonfly instance for each
-application that needs a Redis cache. The `dragonfly` component in
+The [Dragonfly](https://www.dragonflydb.io/) operator in `kubernetes/apps/dragonfly-system/` runs
+one Dragonfly instance for each application that needs a Redis cache. The `dragonfly` component in
 `kubernetes/components/dragonfly/` creates the instance `<app>-dragonfly` in the namespace of the
 application, together with a Secret of the same name. The Secret holds a generated `password` and
 the `uri` `redis://:<password>@<app>-dragonfly:6379`. External Secrets generates the password once,

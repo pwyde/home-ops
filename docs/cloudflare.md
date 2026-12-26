@@ -1,8 +1,9 @@
 # Cloudflare
 
-Cloudflare serves the public DNS zone `wyde.network` and a Cloudflare Tunnel, which carries public
-requests to the cluster without an open port on the router. The values that the cluster and TrueNAS
-need come from the 1Password item `cloudflare` in the `Kubernetes` vault:
+[Cloudflare](https://www.cloudflare.com/) serves the public DNS zone `wyde.network` and a Cloudflare
+Tunnel, which carries public requests to the cluster without an open port on the router. The values
+that the cluster and TrueNAS need come from the 1Password item `cloudflare` in the `Kubernetes`
+vault:
 
 | Field                      | Used by                                | Purpose                                                       |
 | -------------------------- | -------------------------------------- | ------------------------------------------------------------- |

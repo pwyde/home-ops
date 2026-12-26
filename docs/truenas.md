@@ -1,7 +1,7 @@
 # TrueNAS
 
-TrueNAS at `nas.wyde.network` serves the NFS shares of the cluster and runs the Docker Compose
-stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them, and
+[TrueNAS][truenas] at `nas.wyde.network` serves the NFS shares of the cluster and runs the Docker
+Compose stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys them, and
 [rustfs.md](rustfs.md) describes the S3 storage of the stack `03-rustfs`, which holds the backups.
 
 ## Network
@@ -155,3 +155,5 @@ fail while the NAS is down.
 An HPA with `minReplicas: 0` scales a Deployment up again after it is scaled to zero by hand. The
 restores in [cnpg.md](cnpg.md) therefore suspend the Kustomization of such an application and
 delete its HPA first.
+
+[truenas]: https://www.truenas.com/truenas-community-edition/

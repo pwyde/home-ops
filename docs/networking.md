@@ -1,14 +1,15 @@
 # Networking
 
-The cluster gives each LoadBalancer Service an address from the Cilium pool `lb-pool` in
-`kubernetes/apps/kube-system/cilium/config/pool.yaml`, and a Service that needs a fixed address
-requests it with the annotation `lbipam.cilium.io/ips`. The pool holds the range `192.168.20.32/27`,
-which the DHCP range of the LAN and the fixed addresses of other hosts leave out, and the address
-`192.168.20.20` of the Kubernetes API. Cilium announces these addresses over BGP to the UniFi Cloud
-Gateway Fiber (UCG), which routes the LAN. Hosts in `192.168.20.0/24`, such as the NAS and Proxmox
-VE, look up an address of the pool with ARP instead, so the `CiliumL2AnnouncementPolicy` in
-`kubernetes/apps/kube-system/cilium/config/l2.yaml` also answers ARP for these addresses on `bond0`.
-[cloudflare.md](cloudflare.md) describes the public DNS records and the tunnel.
+The cluster gives each LoadBalancer Service an address from the [Cilium](https://cilium.io/) pool
+`lb-pool` in `kubernetes/apps/kube-system/cilium/config/pool.yaml`, and a Service that needs a fixed
+address requests it with the annotation `lbipam.cilium.io/ips`. The pool holds the range
+`192.168.20.32/27`, which the DHCP range of the LAN and the fixed addresses of other hosts leave
+out, and the address `192.168.20.20` of the Kubernetes API. Cilium announces these addresses over
+BGP to the UniFi Cloud Gateway Fiber (UCG), which routes the LAN. Hosts in `192.168.20.0/24`, such
+as the NAS and Proxmox VE, look up an address of the pool with ARP instead, so the
+`CiliumL2AnnouncementPolicy` in `kubernetes/apps/kube-system/cilium/config/l2.yaml` also answers ARP
+for these addresses on `bond0`. [cloudflare.md](cloudflare.md) describes the public DNS records and
+the tunnel.
 
 ## BGP for Cilium
 
