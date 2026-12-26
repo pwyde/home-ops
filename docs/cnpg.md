@@ -5,12 +5,16 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 
 ## Design
 
-- The `ClusterImageCatalog` `postgresql` in `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/`
-  maps each PostgreSQL major version to an image and provides VectorChord as an extension image.
-  Major 18 mounts the image of tensorchord. Major 19 mounts `ghcr.io/pgsty/cnpg/vchord` from PGSTY,
-  because tensorchord builds no VectorChord for PostgreSQL 19. PGSTY maintains a fork of VectorChord
-  1.1.1 with its own versions from 1.2.0 on. Its tags append the major version, such as `1.5.0-19`,
-  which a Renovate rule strips for the version pins.
+- The `ClusterImageCatalog` `postgresql-minimal` in
+  `kubernetes/apps/cnpg-system/cloudnative-pg/catalog/` maps each PostgreSQL major version to a
+  minimal image of CloudNativePG and provides pgvector and VectorChord as extension images. The
+  minimal images contain no pgvector, which comes from `ghcr.io/cloudnative-pg/pgvector` instead,
+  and lack the additional locales of the standard images, which no database needs, because every
+  database uses the locale `C`. For VectorChord, major 18 mounts the image of tensorchord. Major 19
+  mounts `ghcr.io/pgsty/cnpg/vchord` from PGSTY, because tensorchord builds no VectorChord for
+  PostgreSQL 19. PGSTY maintains a fork of VectorChord 1.1.1 with its own versions from 1.2.0 on.
+  Its tags append the major version, such as `1.5.0-19`, which a Renovate rule strips for the
+  version pins.
 - `CNPG_MAJOR` selects the major version of each cluster, so each cluster moves to another major
   version on its own. Immich runs on 18, and kritika and memini run on 19.
 - The component creates the `Cluster` `<app>-postgres` in the namespace of the application, with
@@ -26,8 +30,8 @@ needs PostgreSQL gets its own cluster from the `cnpg` component in `kubernetes/c
 - The superuser is enabled with the password from the `cloudnative-pg` item, because
   `postgres-backup` dumps each cluster in `default` as the superuser with its Secret
   `<app>-postgres-superuser`.
-- The `cnpg/vchord` sub-component loads VectorChord from the extension image that the catalog
-  provides for the major version.
+- The `cnpg/vchord` sub-component loads pgvector and VectorChord from the extension images that the
+  catalog provides for the major version, because VectorChord needs the types of pgvector.
 - An application whose extension only a superuser can create declares it in a `Database` resource
   in `database/database.yaml`, and the operator creates the extension as the superuser, as
   [immich.md](immich.md) describes.

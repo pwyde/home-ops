@@ -125,8 +125,8 @@ A rebuild of the node, after a reset or a complete wipe of its disks, follows
 A minor or digest update of `ghcr.io/cloudnative-pg/postgresql` changes the image in the
 `ClusterImageCatalog` and restarts every cluster of that major version with a switchover, as
 [cnpg.md](cnpg.md) describes. A new major version is a one-way data upgrade that the owner decides
-for each application. The catalog lists the new major version with a VectorChord image for it, and
-the application raises `CNPG_MAJOR`:
+for each application. The catalog lists the new major version with pgvector and VectorChord images
+for it, and the application raises `CNPG_MAJOR`:
 
 - An existing cluster then upgrades in place, which CloudNativePG runs offline with `pg_upgrade`.
   The extensions of both images must support the upgrade.

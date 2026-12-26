@@ -22,11 +22,14 @@ itself.
 documentation lists the versions that Immich supports, and Immich refuses to start with a
 VectorChord version outside its range:
 
-| Component   | Supported versions | Source in this repository                                    |
-| ----------- | ------------------ | ------------------------------------------------------------ |
-| PostgreSQL  | >= 14, < 20        | `CNPG_MAJOR` and the `ClusterImageCatalog`                   |
-| VectorChord | >= 0.3, < 2.0      | The extension image of major 18 in the `ClusterImageCatalog` |
-| pgvector    | >= 0.7, < 0.9      | The PostgreSQL image, so an update of it can change pgvector |
+| Component   | Supported versions | Source in this repository                                             |
+| ----------- | ------------------ | --------------------------------------------------------------------- |
+| PostgreSQL  | >= 14, < 20        | `CNPG_MAJOR` and the `ClusterImageCatalog`                            |
+| VectorChord | >= 0.3, < 2.0      | The extension image of major 18 in the `ClusterImageCatalog`          |
+| pgvector    | >= 0.7, < 0.9      | The pgvector extension image of major 18 in the `ClusterImageCatalog` |
+
+The `immich` database keeps pgvector 0.8.7, which lies in this range, although the extension image
+ships 1.0.0. Nothing updates the installed version, because the `Database` resource pins none.
 
 ### Update VectorChord
 
