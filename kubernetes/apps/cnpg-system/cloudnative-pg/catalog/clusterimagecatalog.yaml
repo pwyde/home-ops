@@ -3,6 +3,40 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: ClusterImageCatalog
 metadata:
+  name: postgresql-minimal
+spec:
+  images:
+    - major: 18
+      image: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+      extensions:
+        # The minimal images do not contain pgvector.
+        - name: pgvector
+          image:
+            reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-18-trixie@sha256:9fe0b9d664c47f220b9de02adb96a4155bb69b8800e27cb02c5bc639d47ea1e4
+        - name: vchord
+          image:
+            reference: ghcr.io/tensorchord/vchord-scratch:pg18-v1.1.1@sha256:bdea43bed2a414e21bbf71767bf6f0739747ac480b267b51772dc214ac28dcb3
+          dynamic_library_path:
+            - /usr/lib/postgresql/18/lib
+          extension_control_path:
+            - /usr/share/postgresql/18/
+    - major: 19
+      image: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
+      extensions:
+        - name: pgvector
+          image:
+            reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-19-trixie@sha256:5fd407c00776c8ec8d0a7773254b69150058688c98f1edfc3da3db204f09a894
+        # tensorchord builds no VectorChord for PostgreSQL 19, so this image comes from PGSTY.
+        - name: vchord
+          image:
+            reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-19@sha256:b153163e0c6d131f946849c9fb18b4e40bd5da375d83585a0bcc45af84c0893f
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/clusterimagecatalog_v1.json
+# CloudNativePG does not fail over a Cluster whose catalog is missing, so this catalog stays until
+# every Cluster uses postgresql-minimal.
+apiVersion: postgresql.cnpg.io/v1
+kind: ClusterImageCatalog
+metadata:
   name: postgresql
 spec:
   images:
