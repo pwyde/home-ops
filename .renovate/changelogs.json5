@@ -3,11 +3,6 @@
   // Renovate links these release notes when an image or chart does not name its source.
   packageRules: [
     {
-      description: "Read Spegel release notes from GitHub",
-      matchPackageNames: ["/spegel/"],
-      sourceUrl: "https://github.com/spegel-org/spegel",
-    },
-    {
       description: "Read Envoy Gateway release notes from GitHub",
       matchPackageNames: ["mirror.gcr.io/envoyproxy/gateway-helm"],
       sourceUrl: "https://github.com/envoyproxy/gateway",
