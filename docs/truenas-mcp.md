@@ -1,4 +1,4 @@
-# truenas-mcp
+# TrueNAS MCP
 
 [TrueNAS MCP][truenas-mcp] is an MCP server through which an AI agent reads the state of TrueNAS,
 such as its pools, datasets, shares, apps and alerts. It runs in `ai` from

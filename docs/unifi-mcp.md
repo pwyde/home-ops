@@ -1,6 +1,6 @@
-# unifi-mcp
+# UniFi MCP
 
-[unifi-network-mcp][unifi-mcp] is an MCP server through which an AI agent reads and changes the
+[UniFi MCP][unifi-mcp] is an MCP server through which an AI agent reads and changes the
 UniFi network. It runs in `ai` from `kubernetes/apps/ai/unifi-mcp/` with the `app-template` chart.
 
 ## Design

@@ -1,4 +1,4 @@
-# proxmox-mcp
+# Proxmox MCP Server
 
 [Proxmox MCP Server][proxmox-mcp] is an MCP server through which an AI agent reads and changes the
 Proxmox VE host, such as its guests, storage, firewall and network. It runs in `ai` from

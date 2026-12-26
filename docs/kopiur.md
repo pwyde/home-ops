@@ -1,6 +1,6 @@
-# Kopiur
+# kopiur
 
-[Kopiur](https://github.com/home-operations/kopiur) backs up the persistent volumes of the
+[kopiur](https://github.com/home-operations/kopiur) backs up the persistent volumes of the
 applications as snapshots in a kopia repository and restores a volume when its PVC is created. This
 document describes the design and the manual snapshots and restores.
 
