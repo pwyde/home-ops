@@ -102,7 +102,6 @@ and bulk media lives on [TrueNAS](https://www.truenas.com/truenas-community-edit
   [hostpath](https://openebs.io/docs/user-guides/local-storage-user-guide/local-pv-hostpath/hostpath-overview)
   and [ZFS](https://openebs.io/docs/user-guides/local-storage-user-guide/local-pv-zfs/zfs-overview)
   volumes.
-- [spegel](https://github.com/spegel-org/spegel) — Stateless cluster-local OCI registry mirror.
 
 ---
 
