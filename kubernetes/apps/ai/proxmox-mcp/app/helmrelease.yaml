@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/ry-ops/proxmox-mcp-server
-              tag: 3.1.2@sha256:ebddd4f0116be0d2bc4823daae8c5a06a7fd1574761f419e8f38bc9009a318b2
+              tag: 3.1.3@sha256:49d429cf09a6cbe94212b496c1d66d90d0cbaacc38ab2587879fe3971197b4db
             command:
               - proxmox-mcp-server-http
             env:
