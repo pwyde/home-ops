@@ -32,8 +32,8 @@ confirm = { message = "Bootstrap workstation?", default = "no" }
 interactive = true
 run = '''
 packages=(
-    cloudflared fluxcd github-cli go-yq gum helmfile jq krew kubectl kustomize markdownlint-cli2
-    mise shellcheck stern talosctl usage zizmor
+    ansible ansible-lint cloudflared fluxcd github-cli go-yq gum helmfile jq krew kubectl kustomize
+    markdownlint-cli2 mise opentofu shellcheck stern talosctl usage zizmor
 )
 aur_packages=(1password-cli lefthook-bin minijinja-cli-bin)
 mise_tools=(node@lts github:home-operations/flate@latest oxfmt@latest)
