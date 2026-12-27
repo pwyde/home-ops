@@ -12,13 +12,14 @@ Linux that Flux reconciles, and Docker Compose services on TrueNAS that Doco-CD 
 - `talos/` contains the Talos Linux machine configuration templates.
 - `bootstrap/` contains the one-time bootstrap of the cluster, the ZFS pool and the workstation.
 - `docker/` contains the Docker Compose stacks for TrueNAS that Doco-CD deploys.
+- `infra/` contains the OpenTofu and Ansible code of each host, which the owner applies by hand.
 - `docs/` contains operational notes for services and external dependencies.
 - `.github/` contains the GitHub Actions workflows and their configuration.
 - `.agents/skills/` contains the skill of the kritika reviews, which `.kritika.yaml` configures.
 - `.claude/` contains the Claude Code settings and skills.
 
-A nested `AGENTS.md` in `kubernetes/`, `talos/`, `docker/` and `.github/` adds rules for its
-directory tree. An agent reads it before it changes a file in that tree.
+A nested `AGENTS.md` in `kubernetes/`, `talos/`, `docker/`, `infra/` and `.github/` adds rules for
+its directory tree. An agent reads it before it changes a file in that tree.
 
 ## Code Standards
 
@@ -83,10 +84,10 @@ completion report states their effect.
 - A change that deploys nothing, or that changes only alerts, dashboards or a raised memory limit
   or request, goes directly to `main`: Markdown, the skills in `.claude/skills/` and
   `.agents/skills/`, `.claude/settings.json`, `.kritika.yaml`, the editor and lint settings,
-  `.mise/config.toml`, `*/mise.toml`, `bootstrap/` and any change that `flate diff` renders as
-  empty, and the owner pushes it. Every other change goes on one branch per concern other than
-  `main` in a pull request that the owner opens and merges, because a push to `main` deploys
-  without its checks.
+  `.mise/config.toml`, `*/mise.toml`, `bootstrap/` and any change outside `infra/` that `flate diff`
+  renders as empty, and the owner pushes it. Every other change goes on one branch per concern
+  other than `main` in a pull request that the owner opens and merges, because a push to `main`
+  deploys without its checks, and a change to `infra/` reaches a host without them.
 - A pull request title follows the rules of the first line of a commit message, and its description
   those of the body, because the squash merge makes them the message on `main`. The 50 characters
   of the title exclude the number that GitHub appends. Its branch is named `type/subject`, such as
@@ -97,7 +98,7 @@ completion report states their effect.
 
 - A merge to `main` is a deployment. Flux reconciles `kubernetes/apps` and Doco-CD deploys
   `docker/` from `main`, each when a GitHub webhook arrives and at least hourly. The tuppr operator
-  applies Talos and Kubernetes version changes to the node.
+  applies Talos and Kubernetes version changes to the node. Code under `infra/` waits for the owner.
 - The cluster has a single node, `k8s-1`, so a disruptive change interrupts every workload.
 - Flux prunes resources that are removed from Git and reverts direct changes to the resources that
   it manages. Persistent changes therefore go through Git.
@@ -113,8 +114,8 @@ completion report states their effect.
   media titles or personal data, because the repository is public.
 - Kubernetes secrets come from 1Password through an `ExternalSecret` that uses the
   `onepassword-connect` ClusterSecretStore.
-- The `op://` references in `talos/`, `bootstrap/kustomize/`, `docker/` and `.github/workflows/`
-  resolve at render time and stay unresolved in Git.
+- The `op://` references in `talos/`, `bootstrap/kustomize/`, `docker/`, `infra/` and
+  `.github/workflows/` resolve at render or run time and stay unresolved in Git.
 - `mise run //:template`, `mise run //talos:render-config`, `mise run //kubernetes:view-secret`,
   `op read` and `gh auth token` print plaintext secrets. Only the owner runs them, and their output
   never reaches tracked files, logs or responses.
