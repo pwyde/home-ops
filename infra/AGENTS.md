@@ -11,7 +11,6 @@ Each host has a directory, such as `infra/proxmox/`, with the parts that it need
 | `ansible/` | Playbooks that configure the operating system and services of the host |
 | `tofu/`    | OpenTofu configuration of the settings that the API of the host offers |
 | `iso/`     | Answer file and build script of the unattended installation ISO        |
-| `scripts/` | Helper scripts that run on the host                                    |
 
 The code describes the host from a fresh installation onward. It holds no step that only repairs
 or cleans up the running host, because each reinstall starts from it. Where a step only works in a
