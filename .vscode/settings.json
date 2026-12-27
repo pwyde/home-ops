@@ -15,7 +15,8 @@
   "explorer.autoReveal": false,
 
   "files.associations": {
-    "**/*.json5": "json5"
+    "**/*.json5": "json5",
+    "**/infra/*/ansible/**/*.yaml": "ansible"
   },
   "files.autoSave": "afterDelay",
   "files.trimTrailingWhitespace": true,

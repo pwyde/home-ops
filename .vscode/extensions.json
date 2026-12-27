@@ -4,7 +4,9 @@
     "Catppuccin.catppuccin-vsc-icons",
     "DavidAnson.vscode-markdownlint",
     "hverlin.mise-vscode",
+    "opentofu.vscode-opentofu",
     "oxc.oxc-vscode",
+    "redhat.ansible",
     "redhat.vscode-yaml",
     "timonwong.shellcheck"
   ]
