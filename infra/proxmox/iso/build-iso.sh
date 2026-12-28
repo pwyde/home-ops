@@ -29,7 +29,9 @@ readonly OUTPUT_DIR
 readonly ISO_BASE_URL="https://enterprise.proxmox.com/iso"
 readonly ISO_NAME="proxmox-ve_${ISO_VERSION}.iso"
 readonly AUTO_ISO_NAME="proxmox-ve_${ISO_VERSION}-auto-pve.iso"
+# The disk filter of the answer file and the check of check_disk_filter.
 readonly DISK_MODEL="Samsung SSD 980 PRO 1TB"
+export DISK_MODEL
 
 # render_answer_file sets ANSWER_FILE, and read_settings sets the values that it renders.
 ANSWER_FILE=""
@@ -188,6 +190,7 @@ read_settings() {
 # Renders answer.toml.in into a temporary file that only the owner can read, and validates it.
 # Globals:
 #   ANSWER_FILE
+#   DISK_MODEL
 #   SCRIPT_DIR
 # Outputs:
 #   Writes the result of the validation to stdout.
@@ -212,6 +215,7 @@ render_answer_file() {
       line = replace(line, "@BOND_MAC_2@", ENVIRON["BOND_MAC_2"])
       line = replace(line, "@ROOT_SSH_KEY@", ENVIRON["ROOT_SSH_KEY"])
       line = replace(line, "@ROOT_PASSWORD_HASH@", ENVIRON["ROOT_PASSWORD_HASH"])
+      line = replace(line, "@DISK_MODEL@", ENVIRON["DISK_MODEL"])
       print line
     }' "${SCRIPT_DIR}/answer.toml.in" > "${ANSWER_FILE}"
   if grep -E -q '@[A-Z0-9_]+@' "${ANSWER_FILE}"; then
@@ -238,6 +242,8 @@ prepare_iso() {
     --fetch-from iso \
     --answer-file "${ANSWER_FILE}" \
     --output "${AUTO_ISO_NAME}"
+  # The ISO holds the password hash of root, as the answer file does.
+  chmod 600 -- "${AUTO_ISO_NAME}"
   proxmox-auto-install-assistant inspect-iso "${AUTO_ISO_NAME}"
   sha256sum "${AUTO_ISO_NAME}"
 }

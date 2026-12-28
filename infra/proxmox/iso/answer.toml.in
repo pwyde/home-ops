@@ -1,5 +1,6 @@
 # Answer file of the automated installer of Proxmox VE. build-iso.sh replaces the @...@ placeholders
-# with values from local.yaml and from its prompts and embeds the result in the installation ISO.
+# with values from local.yaml, from its prompts and from its own settings and embeds the result in
+# the installation ISO.
 
 [global]
 keyboard = "se"
@@ -31,7 +32,7 @@ vid = 20
 [disk-setup]
 filesystem = "zfs"
 # Selects only the two NVMe SSDs, not the disks behind the controllers of the TrueNAS VM.
-filter.ID_MODEL = "Samsung SSD 980 PRO 1TB"
+filter.ID_MODEL = "@DISK_MODEL@"
 zfs.raid = "raid1"
 # The next four values and arc-max are the defaults of the installer, written out so that a later
 # release cannot change them unnoticed. 4 KiB blocks match the sectors of the LUKS containers that
