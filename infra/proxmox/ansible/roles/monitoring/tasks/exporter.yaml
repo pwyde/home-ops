@@ -56,12 +56,12 @@
   ansible.builtin.systemd_service:
     name: "{{ item }}"
     enabled: true
-    state: "{{ 'restarted' if exporter_changed | bool else 'started' }}"
+    state: >-
+      {{ 'restarted'
+         if monitoring_exporter_binary is changed or monitoring_exporter_files is changed
+         else 'started' }}
     daemon_reload: true
   loop: "{{ exporter.units }}"
-  vars:
-    exporter_changed: >-
-      {{ monitoring_exporter_binary is changed or monitoring_exporter_files is changed }}
 
 # Each release unpacks into its own directory under /root, so a version change leaves the files of
 # the previous release behind. The files of the pinned release stay, so that the next run downloads
