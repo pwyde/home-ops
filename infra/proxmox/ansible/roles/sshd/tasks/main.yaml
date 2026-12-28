@@ -1,0 +1,52 @@
+---
+# Runs last, because it ends the SSH logins of root.
+- name: Read the admin account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ admin_user }}"
+
+- name: Read the authorized keys of the admin account
+  ansible.builtin.stat:
+    path: "{{ getent_passwd[admin_user][4] }}/.ssh/authorized_keys"
+  register: sshd_admin_keys
+
+- name: Check that the admin account may still log in
+  ansible.builtin.assert:
+    that:
+      - admin_user in ssh_allow_users
+      - sshd_admin_keys.stat.exists
+      - sshd_admin_keys.stat.size > 0
+    fail_msg: "{{ admin_user }} needs an entry in ssh_allow_users and an authorized key"
+    quiet: true
+
+- name: Harden the SSH server
+  ansible.builtin.template:
+    src: 10-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    # Checks the file on its own before it replaces the old one, so that a broken file never stops
+    # sshd from starting at the next boot.
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Check the SSH server configuration
+
+# sshd -T prints the configuration that the files on disk give, so the check needs no restart.
+- name: Read the effective SSH server configuration
+  ansible.builtin.command: sshd -T
+  register: sshd_effective_config
+  check_mode: false
+  changed_when: false
+
+- name: Require post-quantum key exchange first
+  vars:
+    sshd_kex_algorithms: >-
+      {{ (sshd_effective_config.stdout_lines
+          | select('match', '^kexalgorithms ', ignorecase=true)
+          | first).split(' ')[1].split(',') }}
+  ansible.builtin.assert:
+    that:
+      - sshd_kex_algorithms | first in ssh_pq_kex_algorithms
+    fail_msg: >-
+      sshd does not prefer post-quantum key exchange: {{ sshd_kex_algorithms | join(',') }}
+    quiet: true

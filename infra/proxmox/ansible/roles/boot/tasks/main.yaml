@@ -1,0 +1,18 @@
+---
+- name: Set the kernel command line
+  ansible.builtin.template:
+    src: cmdline.j2
+    dest: /etc/kernel/cmdline
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Refresh the EFI system partitions
+
+- name: Load the VFIO modules at boot
+  ansible.builtin.template:
+    src: vfio.conf.j2
+    dest: /etc/modules-load.d/vfio.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Rebuild the initramfs

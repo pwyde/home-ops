@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# The options of node_exporter keep the defaults of the Debian package: the textfile directory that
+# the collector scripts write to, the systemd collector for the alerts on failed units, and no
+# metrics of targets or of the mounts under /run, /mnt and /media, such as the NFS storages. [.]
+# matches a dot, because systemd drops a backslash in this file.
+OPTIONS="--collector.textfile.directory=/var/lib/prometheus/node-exporter --collector.systemd --collector.systemd.unit-exclude=.+[.](automount|device|mount|scope|slice|target) --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|mnt|media|var/lib/docker/.+|var/lib/containers/storage/.+)($|/)"

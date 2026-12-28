@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+# Ciphers, KexAlgorithms and MACs are absent on purpose. The defaults of OpenSSH lead with the
+# hybrid post-quantum key exchanges mlkem768x25519-sha256 and sntrup761x25519-sha512, and a list
+# written by hand would leave out what later releases add. The role sshd checks the order.
+
+# Root does not log in over the network. The default, prohibit-password, still permits a key.
+PermitRootLogin no
+
+# Keys only.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+# Only these accounts. Group membership and the shell are not relied on to keep others out.
+AllowUsers {{ ssh_allow_users | join(' ') }}
+
+# Logs the fingerprint of the key that each session authenticated with.
+LogLevel VERBOSE
+
+# Three attempts instead of six. PerSourcePenalties, on by default since OpenSSH 9.8, already
+# throttles a source that keeps failing.
+MaxAuthTries 3
+
+# The host is no jump host, and no session receives a forwarded agent. Forwarded Unix sockets,
+# such as those of gpg-agent, are blocked as well, because AllowAgentForwarding does not cover them.
+AllowTcpForwarding no
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+
+# Ends a session whose peer has gone away.
+ClientAliveInterval 300
+ClientAliveCountMax 2

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# The unit of the Debian package prometheus-node-exporter-collectors, with the script that Ansible
+# installs from the upstream repository in /usr/local/share instead of /usr/share.
+[Unit]
+Description=Collect apt metrics for prometheus-node-exporter
+
+[Service]
+Type=oneshot
+Environment=TMPDIR=/var/lib/prometheus/node-exporter
+ExecStart=/bin/sh -o pipefail -c "/usr/local/share/prometheus-node-exporter-collectors/apt_info.py | sponge /var/lib/prometheus/node-exporter/apt.prom"

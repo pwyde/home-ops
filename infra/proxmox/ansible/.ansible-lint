@@ -1,0 +1,10 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ansible/ansible-lint/main/src/ansiblelint/schemas/ansible-lint-config.json
+# The collections that requirements.yaml installs are not part of this code, and local.yaml holds
+# the personal values of the owner.
+exclude_paths:
+  - collections/
+  - local.yaml
+# The checks use the collections that are installed, such as those of the package ansible, and
+# download none from Galaxy.
+offline: true

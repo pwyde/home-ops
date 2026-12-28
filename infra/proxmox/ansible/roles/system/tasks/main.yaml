@@ -1,0 +1,50 @@
+---
+- name: Write /etc/hosts
+  ansible.builtin.template:
+    src: hosts.j2
+    dest: /etc/hosts
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Generate the locales
+  community.general.locale_gen:
+    name: "{{ locales }}"
+    state: present
+
+# /etc/default/locale, which PAM reads for logins, SSH and cron, is a link to this file.
+- name: Write /etc/locale.conf
+  ansible.builtin.template:
+    src: locale.conf.j2
+    dest: /etc/locale.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+# The setting default covers the interfaces that appear later, such as the bridge and the taps of
+# the VMs.
+- name: Turn off IPv6
+  ansible.builtin.template:
+    src: 40-disable-ipv6.conf.j2
+    dest: /etc/sysctl.d/40-disable-ipv6.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply the IPv6 settings
+
+# Postfix listens on the loopback address of every protocol and fails to start when ::1 is gone.
+- name: Limit Postfix to IPv4
+  ansible.builtin.lineinfile:
+    path: /etc/postfix/main.cf
+    regexp: '^#?\s*inet_protocols\s*='
+    line: inet_protocols = ipv4
+  notify: Restart Postfix
+
+- name: Forward the system log to the syslog receiver
+  ansible.builtin.template:
+    src: 90-remote.conf.j2
+    dest: /etc/rsyslog.d/90-remote.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog

@@ -1,0 +1,83 @@
+---
+# Installs the release that the version of one entry of github_exporters pins, checked against the
+# sha256sums.txt of that release. The tag starts with v, and the file names do not.
+- name: "Name the files of the release | {{ exporter.name }}"
+  ansible.builtin.set_fact:
+    monitoring_exporter_archive: >-
+      {{ exporter.name }}-{{ exporter.version | regex_replace('^v', '') }}.linux-amd64
+    monitoring_exporter_release_url: >-
+      https://github.com/{{ exporter.repository }}/releases/download/{{ exporter.version }}
+
+- name: "Download the release | {{ exporter.name }}"
+  ansible.builtin.get_url:
+    url: "{{ monitoring_exporter_release_url }}/{{ monitoring_exporter_archive }}.tar.gz"
+    dest: /root/{{ monitoring_exporter_archive }}.tar.gz
+    checksum: sha256:{{ monitoring_exporter_release_url }}/sha256sums.txt
+    owner: root
+    group: root
+    mode: "0600"
+  register: monitoring_exporter_download
+
+# A dry run downloads nothing, so it skips the steps that need a new release.
+- name: "Unpack the release | {{ exporter.name }}"
+  ansible.builtin.unarchive:
+    src: /root/{{ monitoring_exporter_archive }}.tar.gz
+    dest: /root
+    remote_src: true
+    creates: /root/{{ monitoring_exporter_archive }}/{{ exporter.name }}
+  when: not (ansible_check_mode and monitoring_exporter_download is changed)
+
+- name: "Install the binary | {{ exporter.name }}"
+  ansible.builtin.copy:
+    src: /root/{{ monitoring_exporter_archive }}/{{ exporter.name }}
+    dest: /usr/local/bin/{{ exporter.name }}
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  when: not (ansible_check_mode and monitoring_exporter_download is changed)
+  register: monitoring_exporter_binary
+
+- name: "Write the units and the options | {{ exporter.name }}"
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ exporter.files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: monitoring_exporter_files
+
+# Restarts the units after a change of the binary or of a file. A restart of a socket stops its
+# service too, so a socket comes before its service in the list.
+- name: "Enable and start the units | {{ exporter.name }}"
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: >-
+      {{ 'restarted'
+         if monitoring_exporter_binary is changed or monitoring_exporter_files is changed
+         else 'started' }}
+    daemon_reload: true
+  loop: "{{ exporter.units }}"
+
+# Each release unpacks into its own directory under /root, so a version change leaves the files of
+# the previous release behind. The files of the pinned release stay, so that the next run downloads
+# nothing.
+- name: "Find the files of other releases | {{ exporter.name }}"
+  ansible.builtin.find:
+    paths: /root
+    patterns: "{{ exporter.name }}-*.linux-amd64*"
+    excludes: "{{ monitoring_exporter_archive }}*"
+    file_type: any
+  register: monitoring_exporter_old_files
+
+- name: "Remove the files of other releases | {{ exporter.name }}"
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ monitoring_exporter_old_files.files }}"
+  loop_control:
+    label: "{{ item.path }}"

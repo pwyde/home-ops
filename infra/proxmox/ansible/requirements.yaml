@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ansible/ansible-lint/main/src/ansiblelint/schemas/requirements.json
+# Collections of the playbooks, pinned so that every run uses the same modules. Renovate updates the
+# versions, and ansible-galaxy installs them into collections/, which ansible.cfg searches first.
+collections:
+  - name: ansible.posix
+    version: 2.2.2
+  - name: community.crypto
+    version: 3.7.0
+  - name: community.general
+    version: 14.1.0

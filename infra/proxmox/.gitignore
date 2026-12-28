@@ -1,0 +1,14 @@
+# Files with personal values or secrets, and files that the tools create.
+iso/answer.toml
+*.iso
+SHA256SUMS
+ansible/local.yaml
+ansible/secrets.env
+ansible/collections/
+tofu/terraform.tfvars
+tofu/tofu.env
+tofu/.terraform/
+tofu/*.tfstate
+tofu/*.tfstate.*
+tofu/*.tfplan
+vzdump-*.vma.zst

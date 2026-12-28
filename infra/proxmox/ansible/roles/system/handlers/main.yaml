@@ -1,0 +1,14 @@
+---
+- name: Apply the IPv6 settings
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/40-disable-ipv6.conf
+  changed_when: true
+
+- name: Restart Postfix
+  ansible.builtin.systemd_service:
+    name: postfix
+    state: restarted
+
+- name: Restart rsyslog
+  ansible.builtin.systemd_service:
+    name: rsyslog
+    state: restarted

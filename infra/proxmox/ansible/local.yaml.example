@@ -1,0 +1,19 @@
+---
+# Personal values of the installation. Copy to local.yaml, which stays out of version control,
+# and pass it with -e @local.yaml.
+
+# E-mail address of root@pam, the ACME account and the alerts of ZFS.
+pve_root_email: admin@example.com
+# Public SSH key of the admin account on the workstation.
+admin_public_key_file: ~/.ssh/id_ed25519.pub
+# E-mail address of the SMTP account, which logs in with it and sends the notifications.
+smtp_address: pve@example.com
+# Serial numbers of the two NVMe SSDs, as in /dev/disk/by-id/nvme-Samsung_SSD_980_PRO_1TB_<serial>.
+nvme_serials:
+  - "S000000000000A"
+  - "S000000000000B"
+# MAC addresses of the two ports of the ConnectX-3, which build-iso.sh writes into the answer file.
+# The quotes keep YAML from reading an address of digits as a number.
+bond_mac_addresses:
+  - "02:00:00:00:00:01"
+  - "02:00:00:00:00:02"

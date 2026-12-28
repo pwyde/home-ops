@@ -1,0 +1,9 @@
+---
+- name: Rebuild the initramfs
+  ansible.builtin.command: update-initramfs -u -k all
+  changed_when: true
+  notify: Refresh the EFI system partitions
+
+- name: Refresh the EFI system partitions
+  ansible.builtin.command: proxmox-boot-tool refresh
+  changed_when: true

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# The socket unit of the node_exporter repository, examples/systemd/node_exporter.socket.
+[Unit]
+Description=Node Exporter
+
+[Socket]
+ListenStream=9100
+
+[Install]
+WantedBy=sockets.target

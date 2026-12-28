@@ -1,0 +1,82 @@
+---
+# The account that the unit of node_exporter expects, without a login or a home directory.
+- name: Create the account of node_exporter
+  ansible.builtin.user:
+    name: node_exporter
+    system: true
+    shell: /usr/sbin/nologin
+    home: /nonexistent
+    create_home: false
+
+# The path of the Debian package of node-exporter, where the collector scripts write their files.
+- name: Create the textfile directory of node-exporter
+  ansible.builtin.file:
+    path: /var/lib/prometheus/node-exporter
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the directory of the collector scripts
+  ansible.builtin.file:
+    path: /usr/local/share/prometheus-node-exporter-collectors
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download the collector scripts
+  ansible.builtin.get_url:
+    url: >-
+      https://raw.githubusercontent.com/{{ textfile_collectors_repository }}/{{
+      textfile_collectors_commit }}/{{ item.script }}
+    dest: /usr/local/share/prometheus-node-exporter-collectors/{{ item.script }}
+    checksum: sha256:{{ item.sha256 }}
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ textfile_collectors }}"
+  loop_control:
+    label: "{{ item.script }}"
+
+- name: Write the units of the collectors
+  ansible.builtin.template:
+    src: prometheus-node-exporter-{{ item.0.name }}.{{ item.1 }}.j2
+    dest: /etc/systemd/system/prometheus-node-exporter-{{ item.0.name }}.{{ item.1 }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ textfile_collectors | product(['service', 'timer']) | list }}"
+  loop_control:
+    label: prometheus-node-exporter-{{ item.0.name }}.{{ item.1 }}
+
+# The timers run their collector at once, because OnBootSec=0 has passed.
+- name: Enable the timers of the collectors
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter-{{ item.name }}.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ textfile_collectors }}"
+  loop_control:
+    label: prometheus-node-exporter-{{ item.name }}.timer
+
+# Tasks of a dynamic include do not inherit the tag of the role, so apply passes it on.
+- name: Install the exporters from GitHub
+  ansible.builtin.include_tasks:
+    file: exporter.yaml
+    apply:
+      tags: [monitoring]
+  loop: "{{ github_exporters }}"
+  loop_control:
+    loop_var: exporter
+    label: "{{ exporter.name }}"
+
+- name: Write the configuration of smartd
+  ansible.builtin.template:
+    src: smartd.conf.j2
+    dest: /etc/smartd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart smartd
