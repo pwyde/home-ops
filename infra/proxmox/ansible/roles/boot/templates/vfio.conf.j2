@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Modules of PCIe passthrough, as the Proxmox VE documentation lists them.
+{% for module in vfio_modules %}
+{{ module }}
+{% endfor %}

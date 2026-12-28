@@ -1,0 +1,36 @@
+---
+# Used by luks.yaml and site.yaml, because the enterprise repositories of a fresh installation make
+# apt update fail without a subscription.
+- name: Write the Debian repositories
+  ansible.builtin.template:
+    src: debian.sources.j2
+    dest: /etc/apt/sources.list.d/debian.sources
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the Proxmox VE no-subscription repository
+  ansible.builtin.template:
+    src: proxmox.sources.j2
+    dest: /etc/apt/sources.list.d/proxmox.sources
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Find the enterprise repositories
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list.d/{{ item }}
+  loop:
+    - pve-enterprise.sources
+    - ceph.sources
+  register: apt_enterprise
+
+- name: Disable the enterprise repositories, which need a subscription
+  ansible.builtin.lineinfile:
+    path: "{{ item.stat.path }}"
+    regexp: "^Enabled:"
+    line: "Enabled: false"
+    insertafter: "^Types:"
+  loop: "{{ apt_enterprise.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"

@@ -39,6 +39,21 @@ fixed order, such as the two passes of OpenTofu, the playbook or the variable th
   `tofu show` or `tofu state`.
 - `.terraform.lock.hcl` is committed, because it pins the checksums of the providers.
 
+## Validation
+
+These checks add to the Validation table of the root `AGENTS.md` and run in each host directory
+that a change touches. The `Infra` job of `.github/workflows/ci.yaml` and the pre-commit hooks of
+`.lefthook.toml` run the same checks.
+
+| Changed files      | Check                                                               |
+| ------------------ | ------------------------------------------------------------------- |
+| `infra/*/tofu/`    | `tofu fmt -check -diff`                                             |
+| `infra/*/tofu/`    | `tofu init -backend=false -lockfile=readonly`, then `tofu validate` |
+| `infra/*/ansible/` | `ansible-lint`                                                      |
+
+These checks read no state and contact no host, so they need neither the API token nor the
+passphrase of the state. They do not prove that a change applies to the host.
+
 ## Data Risks
 
 - A change to the firewall, users, groups, roles, API tokens or permissions in `tofu/` requires
@@ -48,5 +63,5 @@ fixed order, such as the two passes of OpenTofu, the playbook or the variable th
 - A change to a backup job, to its retention or to a storage in `tofu/` requires confirmation,
   because retention settings delete backups and a removed storage hides its content.
 - `luks.yaml` reformats the partitions of the root pool and runs only once on a fresh
-  installation. A change to it or to `tasks/luks_disk.yaml` requires confirmation.
+  installation. A change to it or to the role `luks` requires confirmation.
 - An agent never runs `tofu destroy`, `tofu apply -replace` or `tofu state rm`.

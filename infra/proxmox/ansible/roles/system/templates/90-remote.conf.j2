@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Forwards every message over TCP to the syslog receiver. The queue keeps the messages in memory
+# while the receiver cannot be reached, and the action retries without limit instead of dropping
+# them.
+action(type="omfwd" target="{{ syslog_host }}" port="{{ syslog_port }}" protocol="tcp"
+       queue.type="LinkedList" queue.size="10000" action.resumeRetryCount="-1")

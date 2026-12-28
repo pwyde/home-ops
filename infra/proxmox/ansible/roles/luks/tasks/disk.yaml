@@ -1,0 +1,153 @@
+---
+# Moves one SSD of the mirror rpool onto LUKS. Included by tasks/main.yaml with the loop
+# variable luks_disk, which has the keys name and device.
+- name: "Set the partition of the pool | {{ luks_disk.name }}"
+  ansible.builtin.set_fact:
+    luks_partition: "{{ luks_disk.device }}-part3"
+    luks_mapper: /dev/mapper/{{ luks_disk.name }}
+
+- name: "List the devices of the mirror | {{ luks_disk.name }}"
+  ansible.builtin.shell: |
+    set -euo pipefail
+    target="$(readlink -f '{{ luks_partition }}')"
+    zpool list -v -H -P rpool | awk -F '\t' '$2 ~ "^/dev/" {print $2}' |
+      while read -r leg; do
+        if [[ "$(readlink -f "${leg}")" == "${target}" ]]; then
+          echo "detach ${leg}"
+        else
+          echo "keep ${leg}"
+        fi
+      done
+  args:
+    executable: /bin/bash
+  register: luks_legs
+  changed_when: false
+
+- name: "Sort the devices | {{ luks_disk.name }}"
+  ansible.builtin.set_fact:
+    luks_detach: >-
+      {{ luks_legs.stdout_lines | select('match', '^detach ')
+         | map('regex_replace', '^detach ', '') | list }}
+    luks_keep: >-
+      {{ luks_legs.stdout_lines | select('match', '^keep ')
+         | map('regex_replace', '^keep ', '') | list }}
+
+- name: "Convert the SSD | {{ luks_disk.name }}"
+  when: luks_mapper not in luks_keep
+  block:
+    - name: "Check that the mirror has this SSD and one other device | {{ luks_disk.name }}"
+      ansible.builtin.assert:
+        that:
+          - luks_detach | length == 1
+          - luks_keep | length == 1
+        fail_msg: >-
+          Expected {{ luks_partition }} and exactly one other device in rpool, found
+          detach={{ luks_detach }} keep={{ luks_keep }}.
+
+    - name: "Read the first sector of partition 3 | {{ luks_disk.name }}"
+      ansible.builtin.command: sgdisk --info=3 {{ luks_disk.device }}
+      register: luks_partition_info
+      changed_when: false
+
+    - name: "Keep the first sector | {{ luks_disk.name }}"
+      ansible.builtin.set_fact:
+        luks_first_sector: >-
+          {{ luks_partition_info.stdout | regex_search('First sector: ([0-9]+)', '\1') | first }}
+
+    - name: "Detach the partition from the mirror | {{ luks_disk.name }}"
+      ansible.builtin.command: zpool detach rpool {{ luks_detach | first }}
+      changed_when: true
+
+    - name: "Clear the ZFS labels of the partition | {{ luks_disk.name }}"
+      ansible.builtin.command: zpool labelclear -f {{ luks_partition }}
+      changed_when: true
+
+    # --align-end ends the partition on the last 1 MiB boundary of the disk, because LUKS2 with
+    # 4 KiB sectors needs a size that is a multiple of 4 KiB, and the disk is not one.
+    # --set-alignment is needed as well, because sgdisk otherwise takes the alignment from the
+    # existing partitions, and partition 1 of the installer starts at sector 34.
+    - name: "Recreate partition 3 up to the end of the disk as Linux LUKS | {{ luks_disk.name }}"
+      ansible.builtin.command: >-
+        sgdisk --set-alignment=2048 --align-end --delete=3 --new=3:{{ luks_first_sector }}:0
+        --typecode=3:8309 --change-name=3:{{ luks_disk.name }} {{ luks_disk.device }}
+      changed_when: true
+
+    - name: "Make the kernel read the new partition table | {{ luks_disk.name }}"
+      ansible.builtin.shell: partx --update {{ luks_disk.device }} && udevadm settle
+      changed_when: true
+
+    - name: "Wait for the partition | {{ luks_disk.name }}"
+      ansible.builtin.wait_for:
+        path: "{{ luks_partition }}"
+        timeout: 30
+
+    # LUKS does not clear the old data of the partition, which holds the unencrypted fresh
+    # installation with its keys, and on the last part of the disk, which the installer leaves
+    # unused, older data.
+    # Overwriting is unreliable on an SSD, so the SSD is told that every block is free instead.
+    - name: "Discard the old data of partition 3 | {{ luks_disk.name }}"
+      ansible.builtin.command: blkdiscard --force {{ luks_partition }}
+      changed_when: true
+
+    - name: "Format and open the LUKS container | {{ luks_disk.name }}"
+      community.crypto.luks_device:
+        device: "{{ luks_partition }}"
+        state: opened
+        name: "{{ luks_disk.name }}"
+        passphrase: "{{ luks_passphrase }}"
+        type: luks2
+        label: "{{ luks_disk.name }}"
+        # The cipher, key size, hash and key derivation are the defaults of cryptsetup for LUKS2,
+        # written out so that a later release cannot change them unnoticed. XTS splits the 512-bit
+        # key into two AES-256 keys, and Argon2id makes each guess of the passphrase cost memory.
+        cipher: aes-xts-plain64
+        keysize: 512
+        hash: sha256
+        pbkdf:
+          algorithm: argon2id
+        # The SSDs report 512-byte sectors, so cryptsetup would choose 512. 4 KiB sectors need an
+        # eighth of the encryption operations and match the ashift of the pool.
+        sector_size: 4096
+      no_log: true
+
+    - name: "Attach the LUKS device to the mirror and wait for the resilver | {{ luks_disk.name }}"
+      ansible.builtin.command: zpool attach -w rpool {{ luks_keep | first }} {{ luks_mapper }}
+      async: 14400
+      poll: 30
+      changed_when: true
+
+- name: "Read the UUID of the LUKS container | {{ luks_disk.name }}"
+  ansible.builtin.command: cryptsetup luksUUID {{ luks_partition }}
+  register: luks_uuid
+  changed_when: false
+
+- name: "Add the container to /etc/crypttab | {{ luks_disk.name }}"
+  ansible.builtin.lineinfile:
+    path: /etc/crypttab
+    regexp: "^{{ luks_disk.name }}\\s"
+    line: >-
+      {{ luks_disk.name }} UUID={{ luks_uuid.stdout }} {{ luks_key_id }}
+      luks,discard,initramfs,keyscript=decrypt_keyctl
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  register: luks_crypttab
+
+# Runs right after each SSD and not as a handler at the end, so that the host can boot between
+# the two conversions.
+- name: "Rebuild the initramfs | {{ luks_disk.name }}"
+  ansible.builtin.command: update-initramfs -u -k all
+  when: luks_crypttab.changed # noqa: no-handler
+  changed_when: true
+
+- name: "Copy the initramfs to both EFI system partitions | {{ luks_disk.name }}"
+  ansible.builtin.command: proxmox-boot-tool refresh
+  when: luks_crypttab.changed # noqa: no-handler
+  changed_when: true
+
+- name: "Check that the pool is healthy | {{ luks_disk.name }}"
+  ansible.builtin.command: zpool status -x rpool
+  register: luks_disk_health
+  changed_when: false
+  failed_when: "'is healthy' not in luks_disk_health.stdout"

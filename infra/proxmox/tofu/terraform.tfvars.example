@@ -1,0 +1,4 @@
+# Personal values. Copy to terraform.tfvars, which stays out of version control.
+admin_email      = "admin@example.com"
+admin_first_name = "First"
+admin_last_name  = "Last"

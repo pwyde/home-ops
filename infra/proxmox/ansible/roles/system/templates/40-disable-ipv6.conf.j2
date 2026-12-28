@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# The networks use no IPv6. The documentation of Proxmox VE prefers these settings to turning off
+# the IPv6 module on the kernel command line.
+net.ipv6.conf.all.disable_ipv6 = 1
+net.ipv6.conf.default.disable_ipv6 = 1

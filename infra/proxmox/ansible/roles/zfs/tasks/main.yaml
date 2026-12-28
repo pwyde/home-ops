@@ -1,0 +1,30 @@
+---
+- name: Set the properties of the pool root
+  community.general.zfs:
+    name: rpool
+    state: present
+    extra_zfs_properties: "{{ zfs_pool_properties }}"
+
+- name: Create the datasets of the directory storages
+  community.general.zfs:
+    name: "{{ item.name }}"
+    state: present
+    extra_zfs_properties: "{{ item.properties }}"
+  loop: "{{ zfs_datasets }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# The installer adds the storage local-zfs on rpool/data. The VM disks are qcow2 files on the
+# directory storage local-nvme-images instead, which OpenTofu creates. The check runs in check mode
+# too, because a skipped command reports the exit code 0.
+- name: Check for the storage local-zfs
+  ansible.builtin.command: pvesm status --storage local-zfs
+  register: zfs_local_zfs
+  check_mode: false
+  changed_when: false
+  failed_when: false
+
+- name: Remove the storage local-zfs
+  ansible.builtin.command: pvesm remove local-zfs
+  when: zfs_local_zfs.rc == 0
+  changed_when: true

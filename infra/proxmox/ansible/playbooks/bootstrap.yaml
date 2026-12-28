@@ -1,0 +1,48 @@
+---
+# Creates the admin account that site.yaml connects with, and sets its password from 1Password.
+# Runs as root after luks.yaml, while root may still log in over SSH:
+#   op run --env-file=secrets.env -- \
+#     ansible-playbook playbooks/bootstrap.yaml -e ansible_user=root -e @local.yaml
+- name: Create the admin account
+  hosts: pve
+  gather_facts: false
+
+  vars:
+    admin_password: "{{ lookup('ansible.builtin.env', 'ADMIN_PASSWORD') }}"
+
+  pre_tasks:
+    - name: Check that the password is in the environment
+      ansible.builtin.assert:
+        that: admin_password | length > 0
+        fail_msg: ADMIN_PASSWORD is empty. Run the playbook through op run with secrets.env.
+
+  tasks:
+    - name: Install sudo
+      ansible.builtin.apt:
+        name:
+          - sudo
+        update_cache: true
+
+    - name: Create the admin account
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        uid: "{{ admin_uid }}"
+        shell: "{{ admin_shell }}"
+        groups: "{{ admin_groups }}"
+        append: true
+        create_home: true
+
+    - name: Authorize the SSH key of the workstation
+      ansible.posix.authorized_key:
+        user: "{{ admin_user }}"
+        key: "{{ lookup('ansible.builtin.file', admin_public_key_file | expanduser) }}"
+        exclusive: false
+
+    # chpasswd reads the password from stdin, so that it never appears on a command line, and
+    # hashes it with the method of /etc/login.defs. It sets the same password on every run.
+    - name: Set the password of the admin account
+      ansible.builtin.command:
+        cmd: chpasswd
+        stdin: "{{ admin_user }}:{{ admin_password }}"
+      no_log: true
+      changed_when: true

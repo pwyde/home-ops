@@ -1,0 +1,12 @@
+---
+- name: Configure the package repositories
+  ansible.builtin.import_tasks: repositories.yaml
+
+- name: Upgrade all packages
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+
+- name: Install the additional packages
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"

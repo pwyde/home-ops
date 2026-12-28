@@ -1,0 +1,31 @@
+---
+# Moves the ZFS mirror rpool onto LUKS, one NVMe SSD at a time: detach the partition of one SSD,
+# recreate it up to the end of the disk, discard its old data, format and open it as LUKS2, attach
+# the LUKS device to the mirror and wait for the resilver. After each SSD, /etc/crypttab and the
+# initramfs are updated, so that the host can boot at any point between two steps.
+#
+# Runs as root right after the installation, before any data lies on the pool, with the
+# passphrase from 1Password:
+#   op run --env-file=secrets.env -- \
+#     ansible-playbook playbooks/luks.yaml -e ansible_user=root -e @local.yaml
+- name: Encrypt the root pool with LUKS
+  hosts: pve
+  gather_facts: false
+
+  vars:
+    luks_passphrase: "{{ lookup('ansible.builtin.env', 'LUKS_PASSPHRASE') }}"
+
+  pre_tasks:
+    - name: Check that the passphrase is not empty
+      ansible.builtin.assert:
+        that: luks_passphrase | length > 0
+        fail_msg: LUKS_PASSPHRASE is empty. Run the playbook through op run with secrets.env.
+
+    - name: Check that the pool is healthy
+      ansible.builtin.command: zpool status -x rpool
+      register: luks_pool_health
+      changed_when: false
+      failed_when: "'is healthy' not in luks_pool_health.stdout"
+
+  roles:
+    - role: luks

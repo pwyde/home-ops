@@ -1,0 +1,55 @@
+---
+- name: Configure the package repositories
+  ansible.builtin.import_role:
+    name: apt
+    tasks_from: repositories
+
+- name: Install cryptsetup with its initramfs integration
+  ansible.builtin.apt:
+    name:
+      - cryptsetup
+      - cryptsetup-initramfs
+      - keyutils
+    install_recommends: false
+    update_cache: true
+
+- name: Move each SSD of the mirror onto LUKS
+  ansible.builtin.include_tasks: disk.yaml
+  loop: "{{ luks_disks }}"
+  loop_control:
+    loop_var: luks_disk
+    label: "{{ luks_disk.name }}"
+
+- name: Grow the pool to the new size of the LUKS devices
+  ansible.builtin.command: zpool online -e rpool /dev/mapper/{{ item.name }}
+  loop: "{{ luks_disks }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: true
+
+- name: Rebuild the initramfs with the final pool cache
+  ansible.builtin.command: update-initramfs -u -k all
+  changed_when: true
+
+- name: Copy the kernels and initramfs images to both EFI system partitions
+  ansible.builtin.command: proxmox-boot-tool refresh
+  changed_when: true
+
+- name: Read the crypttab of the initramfs
+  ansible.builtin.shell: >-
+    set -o pipefail &&
+    lsinitramfs "/boot/initrd.img-$(uname -r)" | grep -x 'cryptroot/crypttab'
+  args:
+    executable: /bin/bash
+  changed_when: false
+
+- name: Show the pool
+  ansible.builtin.command: zpool status -P rpool
+  register: luks_pool_status
+  changed_when: false
+
+- name: Report the result
+  ansible.builtin.debug:
+    msg:
+      - "{{ luks_pool_status.stdout_lines }}"
+      - Reboot the host and type the passphrase in the remote console of the BMC.

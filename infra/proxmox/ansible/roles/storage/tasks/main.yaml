@@ -1,0 +1,19 @@
+---
+# OpenTofu creates the directory storages, and its provider has no setting for is_mountpoint. The
+# tasks skip a storage that does not exist yet, so the tag runs again after the first pass of
+# OpenTofu. Reading the storages runs in check mode too, because the next task decides from it.
+- name: Read the storages
+  ansible.builtin.command: pvesh get /storage --output-format json
+  register: storage_config
+  check_mode: false
+  changed_when: false
+
+- name: Require a mounted dataset for the directory storages
+  ansible.builtin.command: pvesm set {{ item }} --is_mountpoint yes
+  vars:
+    storage: >-
+      {{ storage_config.stdout | from_json | selectattr('storage', 'equalto', item) | first
+      | default({}) }}
+  loop: "{{ storage_mountpoint_storages }}"
+  when: storage | length > 0 and storage.is_mountpoint | default('') != 'yes'
+  changed_when: true

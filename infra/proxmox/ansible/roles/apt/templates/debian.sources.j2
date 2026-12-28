@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+Types: deb
+URIs: {{ debian_mirror }}
+Suites: {{ debian_suite }} {{ debian_suite }}-updates
+Components: {{ debian_components }}
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: {{ debian_security_mirror }}
+Suites: {{ debian_suite }}-security
+Components: {{ debian_components }}
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

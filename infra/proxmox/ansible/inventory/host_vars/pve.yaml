@@ -1,0 +1,192 @@
+---
+# Settings of the Proxmox VE host. Personal values, such as e-mail addresses, are in local.yaml,
+# and secrets come from the environment (secrets.env).
+
+pve_node_name: pve
+pve_fqdn: pve.wyde.network
+pve_address: 192.168.20.10
+pve_prefix: 24
+pve_gateway: 192.168.20.1
+
+# Locales that locale-gen builds next to en_US.UTF-8 of the installer, for templates/locale.conf.j2.
+locales:
+  - en_GB.UTF-8
+  - sv_SE.UTF-8
+
+# The two ports of the ConnectX-3, as the kernel names them on this hardware. The unused onboard
+# ports and the Host Interface of the BMC are left out of /etc/network/interfaces.
+pve_bond_members:
+  - enp66s0
+  - enp66s0d1
+
+# VLANs of the bridge vmbr0. The ConnectX-3 filters at most about 126 VLANs in hardware, so the
+# installer default 2-4094 fails at every boot and network reload. Only the Server network is used.
+pve_bridge_vids:
+  - 20
+
+# LUKS containers on partition 3 of the two NVMe SSDs, whose serial numbers come from local.yaml.
+# The order of the list is the order of the conversion.
+luks_disks:
+  - name: rpool-nvme0
+    device: /dev/disk/by-id/nvme-Samsung_SSD_980_PRO_1TB_{{ nvme_serials[0] }}
+  - name: rpool-nvme1
+    device: /dev/disk/by-id/nvme-Samsung_SSD_980_PRO_1TB_{{ nvme_serials[1] }}
+# Third field of /etc/crypttab: decrypt_keyctl caches the passphrase under this name, so that one
+# passphrase unlocks both containers.
+luks_key_id: rpool
+
+kernel_cmdline: root=ZFS=rpool/ROOT/pve-1 boot=zfs iommu=pt
+
+vfio_modules:
+  - vfio
+  - vfio_iommu_type1
+  - vfio_pci
+
+# The Debian repositories as the documentation of Proxmox VE shows them. The ZFS packages come from
+# the Proxmox VE repository, so contrib is not needed, and non-free-firmware holds firmware such as
+# the CPU microcode.
+debian_mirror: http://deb.debian.org/debian/
+debian_security_mirror: http://security.debian.org/debian-security/
+debian_suite: trixie
+debian_components: main non-free-firmware
+
+# moreutils, python3-apt and python3-prometheus-client are what the collector scripts need, as the
+# Debian package prometheus-node-exporter-collectors depends on them.
+base_packages:
+  - ipmitool
+  - lm-sensors
+  - moreutils
+  - python3-apt
+  - python3-prometheus-client
+  - rsyslog
+  - vim
+
+# Exporters that Ansible installs from a pinned release on GitHub, with the units that their
+# repositories ship. Renovate updates each version through the comment above it. The units start
+# in the order of the list, a socket before its service.
+github_exporters:
+  - name: node_exporter
+    repository: prometheus/node_exporter
+    # renovate: datasource=github-releases depName=prometheus/node_exporter
+    version: v1.13.1
+    files:
+      - src: node_exporter.service.j2
+        dest: /etc/systemd/system/node_exporter.service
+      - src: node_exporter.socket.j2
+        dest: /etc/systemd/system/node_exporter.socket
+      - src: node_exporter.default.j2
+        dest: /etc/default/node_exporter
+    units:
+      - node_exporter.socket
+      - node_exporter.service
+  - name: smartctl_exporter
+    repository: prometheus-community/smartctl_exporter
+    # renovate: datasource=github-releases depName=prometheus-community/smartctl_exporter
+    version: v0.15.0
+    files:
+      - src: smartctl_exporter.service.j2
+        dest: /etc/systemd/system/smartctl_exporter.service
+    units:
+      - smartctl_exporter.service
+
+# Collector scripts of node-exporter-textfile-collector-scripts, the source of the Debian package
+# prometheus-node-exporter-collectors. The repository has no releases, so the scripts come from a
+# fixed commit and are checked against their checksums. Each name gives the units
+# prometheus-node-exporter-<name>.service and .timer of the Debian package. The scripts for NVMe and
+# smartmon read what smartctl_exporter reports, and the one for Mellanox needs the proprietary MFT
+# tools of NVIDIA.
+textfile_collectors_repository: prometheus-community/node-exporter-textfile-collector-scripts
+textfile_collectors_commit: 7ce4dfc54e9ab6bf9d2066caf7320f172fae432e
+textfile_collectors:
+  - name: apt
+    script: apt_info.py
+    sha256: 90f4a5950c2479914cf95bd7db87dbc644d72eea60e5f06d6c192b1560f80267
+  - name: ipmitool-sensor
+    script: ipmitool
+    sha256: 84c93116738192e6403ef0d4343cc54c6a4a89fe2848f044c064ead8587f783e
+
+syslog_host: syslog.wyde.network
+syslog_port: 5140
+
+admin_user: patrik
+admin_uid: 1000
+admin_shell: /bin/bash
+admin_groups:
+  - adm
+  - cdrom
+  - sudo
+  - dip
+  - plugdev
+
+# Accounts that may log in over SSH, the AllowUsers line of sshd.
+ssh_allow_users:
+  - "{{ admin_user }}"
+
+# Hybrid post-quantum key exchanges, one of which must come first in the effective sshd
+# configuration.
+ssh_pq_kex_algorithms:
+  - mlkem768x25519-sha256
+  - sntrup761x25519-sha512
+  - sntrup761x25519-sha512@openssh.com
+
+# ZFS properties of the pool and the datasets for the directory storages. Only values that differ
+# from the defaults of OpenZFS and the installer: xattr=sa is the default, and the installer sets
+# acltype=posix on the root file system.
+zfs_pool_properties:
+  atime: "off"
+  # The monthly trim job of Debian trims a pool by default only if lsblk names NVMe as the
+  # transport of each device, and lsblk names none for a LUKS device.
+  "org.debian:periodic-trim": enable
+# One dataset for each directory storage, which inherits zstd from rpool/data.
+zfs_datasets:
+  - name: rpool/data
+    properties:
+      mountpoint: /data
+      compression: zstd
+  # Records of the size of a qcow2 cluster. The ARC of the host caches only the metadata of the VM
+  # disks, because each guest caches its own data, as TrueNAS does in its own ARC.
+  - name: rpool/data/images
+    properties:
+      recordsize: 64K
+      primarycache: metadata
+  # Large records for files that are written and read in one go. The quota keeps the backups from
+  # filling the pool, which the host and the VMs need. The ARC caches only the metadata of the
+  # backups, because each one is written once and rarely read and would push other data out.
+  - name: rpool/data/backups
+    properties:
+      recordsize: 1M
+      quota: 200G
+      primarycache: metadata
+  # Large records, as for the backups.
+  - name: rpool/data/iso
+    properties:
+      recordsize: 1M
+
+# Directory storages that stay offline while their dataset is not mounted, so that Proxmox VE
+# writes nothing into the empty directory on the root file system.
+storage_mountpoint_storages:
+  - local-nvme-images
+  - local-nvme-backups
+  - local-nvme-iso
+
+acme_account_name: LetsEncrypt
+acme_directory: https://acme-v02.api.letsencrypt.org/directory
+acme_plugin_name: CloudflareDNS
+acme_plugin_api: cf
+
+smtp_target_name: Mailgun
+smtp_server: smtp.eu.mailgun.org
+# Port 465 is blocked on the way to the Internet, so the target uses submission with STARTTLS,
+# which defaults to port 587. pvesh of Proxmox VE 9.3 rejects an explicit port.
+smtp_mode: starttls
+# The account logs in with its e-mail address, which comes from local.yaml.
+smtp_username: "{{ smtp_address }}"
+smtp_from_address: "{{ smtp_address }}"
+
+# Proxmox VE account that OpenTofu uses through an API token.
+tofu_user: tofu@pve
+tofu_role: Administrator
+# API token of OpenTofu, which the role pve creates and stores in this item of 1Password.
+tofu_token_name: iac
+onepassword_vault: Infrastructure
+tofu_token_item: pve-tofu-token
