@@ -17,14 +17,22 @@ permissions:
   contents: read
 
 env:
+  # renovate: datasource=pypi depName=ansible
+  ANSIBLE_VERSION: "15.1.0"
+  # renovate: datasource=pypi depName=ansible-lint
+  ANSIBLE_LINT_VERSION: "26.11.1"
   # renovate: datasource=github-releases depName=home-operations/flate
   FLATE_VERSION: "0.8.3"
   # renovate: datasource=github-releases depName=charmbracelet/gum
   GUM_VERSION: "2.0.2"
   # renovate: datasource=github-releases depName=mitsuhiko/minijinja
   MINIJINJA_VERSION: "3.1.0"
+  # renovate: datasource=github-releases depName=opentofu/opentofu
+  OPENTOFU_VERSION: "1.13.14"
   # renovate: datasource=custom.talos-factory depName=siderolabs/talos
   TALOS_VERSION: v1.14.8
+  # renovate: datasource=github-releases depName=astral-sh/uv
+  UV_VERSION: "0.14.0"
 
 jobs:
   image-pull-extract:
@@ -108,6 +116,49 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: mise --no-hooks exec "github:home-operations/flate@${FLATE_VERSION}" -- flate test all -p ./kubernetes/apps
 
+  infra:
+    name: Infra
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          cache: false
+          install: false
+
+      # init fetches only the providers that validate needs, checked against the lock file.
+      - name: Check OpenTofu
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          for dir in infra/*/tofu; do
+            mise --no-hooks exec "opentofu@${OPENTOFU_VERSION}" -- \
+              tofu -chdir="${dir}" fmt -check -diff
+            mise --no-hooks exec "opentofu@${OPENTOFU_VERSION}" -- \
+              tofu -chdir="${dir}" init -backend=false -input=false -lockfile=readonly
+            mise --no-hooks exec "opentofu@${OPENTOFU_VERSION}" -- tofu -chdir="${dir}" validate
+          done
+
+      # The package ansible brings the collections, and .ansible-lint turns off any download.
+      - name: Check Ansible
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          for dir in infra/*/ansible; do
+            (cd "${dir}" && mise --no-hooks exec "uv@${UV_VERSION}" -- uvx \
+              --from "ansible-lint==${ANSIBLE_LINT_VERSION}" --with "ansible==${ANSIBLE_VERSION}" \
+              ansible-lint)
+          done
+
   talos:
     name: Talos
     runs-on: ubuntu-26.04
@@ -158,6 +209,7 @@ jobs:
       - flate
       - image-pull-extract
       - image-pull
+      - infra
       - talos
       - zizmor
     runs-on: ubuntu-26.04
