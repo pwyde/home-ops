@@ -31,9 +31,10 @@ fixed order, such as the two passes of OpenTofu, the playbook or the variable th
 
 - Secrets reach OpenTofu and Ansible only as environment values from `op run`, with the
   `op://` references of `tofu.env` and `secrets.env`, and only the owner runs those commands.
-- Personal values, such as e-mail addresses, names and hardware identifiers, stay in
-  `terraform.tfvars` and `local.yaml`, which Git ignores. Their `.example` files list each key
-  with a placeholder value, and a new personal value adds its key there.
+- Personal values, such as e-mail addresses, names and hardware identifiers, are fields of the
+  1Password item of the host. `op inject` writes them from `local.yaml.example` to `local.yaml`,
+  which Git ignores, and `op run` passes them to OpenTofu as the `TF_VAR_` values of `tofu.env`. A
+  new personal value adds its `op://` reference to the `.example` file.
 - `terraform.tfstate` and the `*.tfplan` files are encrypted, but they hold API tokens. Git ignores
   them, and an agent never reads, prints, copies or commits them, nor runs `tofu output`,
   `tofu show` or `tofu state`.
