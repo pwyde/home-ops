@@ -25,7 +25,7 @@ spec:
       extensions:
         - name: pgvector
           image:
-            reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-19-trixie@sha256:aec92589c266c6795fedaa2e3b91bdbc6f6027d5bf9f5753c25aa421b9933731
+            reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-19-trixie@sha256:ecbda7ca906eb1901d5db0cf6bfdd8029a6ff1b2a5179a1a81e514a6333ba7c7
         # tensorchord builds no VectorChord for PostgreSQL 19, so this image comes from PGSTY.
         - name: vchord
           image:
