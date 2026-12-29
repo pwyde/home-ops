@@ -57,6 +57,13 @@
       allowedVersions: "/^\\d+\\.\\d+\\.\\d+$/",
     },
     {
+      // Galaxy is offline, and a failed lookup there aborts the whole run of Renovate. Remove this
+      // rule when Galaxy is back.
+      description: "Skip the lookups of Ansible collections on Galaxy",
+      matchDatasources: ["galaxy-collection"],
+      enabled: false,
+    },
+    {
       // The preset gives the updates of actions the type ci, which the root AGENTS.md does not
       // list for a change under .github/.
       description: "Title the updates of actions chore(ci)",
