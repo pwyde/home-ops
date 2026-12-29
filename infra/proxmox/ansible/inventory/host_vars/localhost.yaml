@@ -2,4 +2,4 @@
 # Tasks with delegate_to: localhost run on the workstation. Their temporary files go to the XDG
 # cache directory, because Ansible uses ~/.ansible/tmp by default and ANSIBLE_HOME does not move it.
 ansible_remote_tmp: >-
-  {{ lookup('ansible.builtin.env', 'XDG_CACHE_HOME', default='~/.cache') }}/ansible/tmp
+  {{ lookup('ansible.builtin.env', 'XDG_CACHE_HOME') | default('~/.cache', true) }}/ansible/tmp
