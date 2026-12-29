@@ -17,62 +17,10 @@ spec:
       create: false
     config:
       pluginsDir: /build/plugins
+      # Headlamp signs in with the token of its ServiceAccount instead of asking for one.
+      unsafeUseServiceAccountToken: true
     fullnameOverride: *app
     initContainers:
-      # Generate a kubeconfig file until this issue is resolved:
-      # https://github.com/kubernetes-sigs/headlamp/issues/1826
-      - image: docker.io/rancher/shell:v0.9.2@sha256:7d0ed947b7ecf8595817517cd8cb4c8aa11ed18d391cbf82186f56d3e081acc8
-        command:
-          - /bin/sh
-          - "-c"
-          # The kubectl of the image is kuberlr, which fails without access to its home folder.
-          - |
-            umask 077
-            cat > "$KUBECONFIG" <<EOF
-            apiVersion: v1
-            kind: Config
-            clusters:
-              - name: main
-                cluster:
-                  server: https://kubernetes.default.svc
-                  certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-            users:
-              - name: main
-                user:
-                  token: $(cat /tmp/sa-token/token)
-            contexts:
-              - name: main
-                context:
-                  cluster: main
-                  user: main
-            current-context: main
-            EOF
-        env:
-          - name: KUBERNETES_SERVICE_HOST
-            valueFrom:
-              fieldRef:
-                fieldPath: status.hostIP
-          - name: KUBERNETES_SERVICE_PORT
-            value: "6443"
-          - name: KUBECONFIG
-            value: /home/headlamp/.config/Headlamp/kubeconfigs/config
-        name: create-kubeconfig
-        securityContext:
-          capabilities:
-            drop:
-              - ALL
-          privileged: false
-          allowPrivilegeEscalation: false
-          runAsNonRoot: true
-          runAsUser: 100
-          runAsGroup: 1001
-          readOnlyRootFilesystem: true
-        volumeMounts:
-          - mountPath: /home/headlamp/.config/Headlamp/kubeconfigs
-            name: kubeconfig
-          - mountPath: /tmp/sa-token
-            name: sa-token
-            readOnly: true
       - # Install Flux plugin.
         image: ghcr.io/headlamp-k8s/headlamp-plugin-flux:v0.1.0-beta-2@sha256:c63dc4e10d7ddb95c966194b5e6fbe2012feb7f932bafa24692daed3cf6c248a
         command:
@@ -119,21 +67,10 @@ spec:
     volumes:
       - name: headlamp-plugins
         emptyDir: {}
-      - name: kubeconfig
-        emptyDir: {}
-      - name: sa-token
-        secret:
-          defaultMode: 420
-          secretName: headlamp-admin
       - name: tmp
         emptyDir: {}
     volumeMounts:
       - mountPath: /build/plugins
         name: headlamp-plugins
-      # The chart sets XDG_CONFIG_HOME to /tmp/.config on a read-only root filesystem.
-      - mountPath: /tmp/.config/Headlamp/kubeconfigs/config
-        name: kubeconfig
-        readOnly: true
-        subPath: config
       - mountPath: /tmp
         name: tmp
