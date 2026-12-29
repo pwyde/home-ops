@@ -21,7 +21,7 @@ spec:
           extension_control_path:
             - /usr/share/postgresql/18/
     - major: 19
-      image: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
+      image: ghcr.io/cloudnative-pg/postgresql:19.0-minimal-trixie@sha256:6d49d27c46357c97e4e6b3226c5a7128abf20f342ee8efb5571ac501c64ba800
       extensions:
         - name: pgvector
           image:
