@@ -106,12 +106,13 @@ kstatus does not read the `Ready` condition of a `Cluster`.
 
 ## HelmReleases
 
-- Applications use the bjw-s `app-template` chart, except `kritika`, `memini`, `nextcloud` and
-  `recyclarr`, which use their official charts. Operators and cluster infrastructure use their
-  upstream charts.
+- Applications use the bjw-s `app-template` chart, except `forgejo`, `kritika`, `memini`,
+  `nextcloud` and `recyclarr`, which use their official charts. Operators and cluster infrastructure
+  use their upstream charts.
 - A HelmRelease defines its chart source with `chart.kind: OCIRepository`, and `chart.spec.ref.tag`
   pins the chart. Container images use `tag@sha256:<digest>`, unless the chart pins the image of
-  its own release, as for `memini`.
+  its own release, as for `memini`. The image of `forgejo` uses only a tag, because its chart
+  appends a suffix that breaks a tag with a digest.
 - A controller that reads a Secret or ConfigMap carries `reloader.stakater.com/auto: "true"`, so
   that it restarts when they change.
 - Probes follow `kubernetes/apps/default/sonarr/app/helmrelease.yaml`. Liveness uses the default
