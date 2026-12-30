@@ -29,6 +29,10 @@ spec:
       env:
         - name: TZ
           value: &timezone Europe/Stockholm
+        # The version is set here, because a change to only the script does not restart Forgejo.
+        - name: GITHUB_THEME_VERSION
+          # renovate: datasource=github-releases depName=whereareiam/forgejo-github-theme
+          value: 2.0.2
     gitea:
       additionalConfigFromEnvs:
         # Only the first start writes this key to app.ini. A later change has no effect.
@@ -58,6 +62,8 @@ spec:
         openid:
           ENABLE_OPENID_SIGNIN: false
         repository:
+          DEFAULT_MIRROR_REPO_UNITS: repo.code,repo.releases
+          DEFAULT_REPO_UNITS: repo.code,repo.releases,repo.issues,repo.pulls
           FORCE_PRIVATE: true
         repository.pull-request:
           DEFAULT_MERGE_STYLE: squash
@@ -72,6 +78,9 @@ spec:
           REQUIRE_SIGNIN_VIEW: true
         time:
           DEFAULT_UI_LOCATION: *timezone
+        ui:
+          DEFAULT_THEME: github-auto
+          THEMES: github-auto,github-light,github-dark,github-soft-dark,forgejo-auto
       livenessProbe:
         initialDelaySeconds: 0
         periodSeconds: 30
@@ -100,6 +109,17 @@ spec:
           memory: 256Mi
         limits:
           memory: 1Gi
+    # The volume keeps the last theme, so that Forgejo also starts when the download fails.
+    initPreScript: |
+      theme_url=https://github.com/whereareiam/forgejo-github-theme/releases/download
+      theme_dir=/data/gitea/public/assets/css
+      mkdir -p "$${theme_dir}"
+      if curl -fsSL --retry 2 --max-time 30 -o /tmp/theme.tar.gz \
+        "$${theme_url}/$${GITHUB_THEME_VERSION}/theme-github-base.tar.gz"; then
+        tar -xzf /tmp/theme.tar.gz -C "$${theme_dir}"
+      else
+        [[ -f "$${theme_dir}/theme-github-auto.css" ]]
+      fi
     persistence:
       create: false
       claimName: forgejo
