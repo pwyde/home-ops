@@ -13,6 +13,7 @@ resources:
   - ./audiobookshelf/ks.yaml
   - ./bazarr/ks.yaml
   - ./cyberchef/ks.yaml
+  - ./forgejo/ks.yaml
   - ./immich-folder-album-creator/ks.yaml
   - ./immich/ks.yaml
   - ./it-tools/ks.yaml
