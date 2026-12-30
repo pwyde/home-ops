@@ -1,0 +1,123 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: forgejo
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://code.forgejo.org/forgejo-helm/forgejo
+      ref:
+        tag: 17.3.5
+  interval: 1h
+  values:
+    image:
+      # Renovate finds the image only with both default values stated here.
+      registry: code.forgejo.org
+      repository: forgejo/forgejo
+      # The chart breaks a tag that contains a digest, so the tag stands alone.
+      tag: 17.0.5-rootless
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: { drop: ["ALL"] }
+    deployment:
+      annotations:
+        secret.reloader.stakater.com/reload: &secret forgejo-secret
+      env:
+        - name: TZ
+          value: &timezone Europe/Stockholm
+    gitea:
+      additionalConfigFromEnvs:
+        # Only the first start writes this key to app.ini. A later change has no effect.
+        - name: FORGEJO__SECURITY__SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: *secret
+              key: FORGEJO_SECRET_KEY
+      admin:
+        existingSecret: *secret
+        email: forgejo@wyde.network
+        # The default resets the password to the Secret at every start.
+        passwordMode: initialOnlyNoReset
+      # The chart writes these settings to app.ini on the volume at every start. A setting that is
+      # removed here therefore stays in app.ini until it is removed there too.
+      config:
+        actions:
+          # Without a runner, workflows would only wait in the queue.
+          ENABLED: false
+        cron.gc_lfs:
+          ENABLED: true
+        cron.update_checker:
+          ENABLED: false
+        database:
+          DB_TYPE: sqlite3
+          SQLITE_JOURNAL_MODE: WAL
+        openid:
+          ENABLE_OPENID_SIGNIN: false
+        repository:
+          FORCE_PRIVATE: true
+        repository.pull-request:
+          DEFAULT_MERGE_STYLE: squash
+        security:
+          # Envoy Gateway connects from a pod address and passes on the address of the client.
+          REVERSE_PROXY_TRUSTED_PROXIES: 10.42.0.0/16
+        server:
+          LFS_START_SERVER: true
+          SSH_DOMAIN: &sshHostname forgejo-ssh.wyde.network
+        service:
+          DISABLE_REGISTRATION: true
+          REQUIRE_SIGNIN_VIEW: true
+        time:
+          DEFAULT_UI_LOCATION: *timezone
+      livenessProbe:
+        initialDelaySeconds: 0
+        periodSeconds: 30
+        timeoutSeconds: 5
+        failureThreshold: 5
+      readinessProbe:
+        initialDelaySeconds: 0
+        timeoutSeconds: 5
+        failureThreshold: 5
+      startupProbe:
+        enabled: true
+        initialDelaySeconds: 0
+        periodSeconds: 5
+        failureThreshold: 30
+    httpRoute:
+      enabled: true
+      hostnames:
+        - forgejo.wyde.network
+      parentRefs:
+        - name: envoy-internal
+          namespace: networking
+    initContainers:
+      resources: &resources
+        requests:
+          cpu: 10m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+    persistence:
+      create: false
+      claimName: forgejo
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+    resources: *resources
+    service:
+      ssh:
+        type: LoadBalancer
+        annotations:
+          external-dns.kubernetes.io/hostname: *sshHostname
+          lbipam.cilium.io/ips: 192.168.20.42
+    # The own account mounts no API token, unlike the default account of the namespace.
+    serviceAccount:
+      create: true
+    test:
+      enabled: false
