@@ -47,8 +47,13 @@ own included, and only the installation below brings the instance back.
 
 The main instance runs with self-update on. When it deploys a change to its own stack, a copy of its
 container replaces it. The copy keeps the environment variables and mounts of the container but not
-the files that Compose copies into it, so the poll settings are in `POLL_CONFIG` and the 1Password
-token is a file on the NAS that the secret `1pw_token` mounts.
+the files that Compose copies into it, so the poll settings are in `POLL_CONFIG` and the secrets
+`1pw_token` and `webhook_secret` mount files on the NAS.
+
+The instance replaces itself only when its service, networks, volumes or image change. The path of a
+secret file is not part of the service, so after a change of that path the old container stays in
+place with the old file. The container is then removed with `docker rm -f doco-cd`, and the playbook
+under [Install or Rebuild](#install-or-rebuild) creates it again.
 
 The volume `doco-cd_data` is external, so that it outlasts every update, and Docker Compose
 therefore does not create it. The volume holds only the cache of the repository and the journal of
@@ -81,28 +86,36 @@ that Traefik serves on the NAS.
 
 ### Install or Rebuild
 
-A new or rebuilt host starts the main instance once by hand, and the instance then keeps itself up
-to date.
+The playbook in [`infra/truenas/ansible/`](../infra/truenas/ansible/) starts the instance on a new
+or rebuilt host, and the instance then keeps itself up to date. The playbook creates the dataset
+`ssd-data/Doco-CD` with the two secret files, the network `apps` and the volume `doco-cd_data`.
+Where no container `doco-cd` exists, it then runs the bootstrap of Doco-CD, which deploys each stack
+in `docker/truenas/` once and exits.
 
-1. Create the token file and the webhook secret file at the paths that the secrets `1pw_token` and
-   `webhook_secret` name in `docker-compose.yml`. The token file holds the token of the
-   1Password service account in `op://Kubernetes/doco-cd/DOCOCD_OP_SERVICE_ACCOUNT_TOKEN`, and the
-   webhook secret file holds the Doco-CD secret of the 1Password item `webhook` that the relay
-   uses.
-2. Create the volume and the network `apps`, download the compose file and start the project in a
-   shell on the NAS:
+The playbook needs the pool `ssd-data`, a running Docker service and an SSH login of the admin
+account, which is a member of the groups `builtin_administrators` and `docker`.
+
+1. Copy the secret references once on the workstation. They name the 1Password items, so the copy
+   holds no secrets:
 
    ```bash
-   docker volume create doco-cd_data
-   docker network create apps
-   url=https://raw.githubusercontent.com/pwyde/home-ops/main/docker/truenas/00-doco-cd/docker-compose.yml
-   compose_dir=$(mktemp -d) &&
-     curl -fsSLo "$compose_dir/docker-compose.yml" "$url" &&
-     docker compose -p doco-cd -f "$compose_dir/docker-compose.yml" up -d
+   cd infra/truenas/ansible
+   cp secrets.env.example secrets.env
    ```
 
-3. Check that `docker inspect doco-cd` shows the state `healthy` and that the job `dococd` in
-   VictoriaMetrics reports the instance. Its first poll deploys the stacks in `docker/truenas/`.
+2. Run the playbook, which waits until the instance is healthy:
+
+   ```bash
+   op run --env-file=secrets.env -- ansible-playbook playbooks/site.yaml
+   ```
+
+3. Check that the job `dococd` in VictoriaMetrics reports the instance.
+
+### Replace a Secret
+
+After a change of the 1Password token or of the webhook secret in 1Password, the same playbook
+rewrites the file of the secret and restarts the instance. The relay in the cluster receives a new
+webhook secret through its `ExternalSecret`.
 
 ### Networks and Volumes
 

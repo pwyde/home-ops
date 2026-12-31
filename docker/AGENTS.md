@@ -13,8 +13,8 @@ These rules add to the root `AGENTS.md` for everything under `docker/`.
 
 - Auto-discovery treats each directory in `docker/truenas/` as one stack.
 - A directory name starts with a number, so that a stack sorts after the stacks that it needs.
-- A stack that uses the `apps` network joins it with `external: true`. The install in
-  `docs/truenas.md` creates it by hand, so that Doco-CD can start on a new host before it deploys
+- A stack that uses the `apps` network joins it with `external: true`. The playbook in
+  `infra/truenas/ansible/` creates it, so that Doco-CD can start on a new host before it deploys
   `01-traefik`.
 - A web interface gets Traefik labels with a `Host()` rule on `wyde.network`, the `https`
   entrypoint and TLS, as in `docker/truenas/03-rustfs/docker-compose.yml`.
@@ -31,6 +31,10 @@ A compose file reads a secret as `${VARIABLE}`. The `external_secrets` map in th
 `.doco-cd.yaml` of the stack resolves each variable from an `op://` reference, and the owner creates
 the 1Password field. The root `docker/truenas/.doco-cd.yaml` holds none, because Doco-CD resolves
 every inherited reference before it deploys a stack, its own included.
+
+The stack `00-doco-cd` reads its own two secrets from files that the playbook in
+`infra/truenas/ansible/` writes. The self-update ignores a changed path of these files, so the owner
+then removes the container and runs the playbook again.
 
 ## Data Risks
 
