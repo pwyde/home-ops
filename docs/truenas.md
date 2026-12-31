@@ -23,6 +23,63 @@ answer to the interface that holds the address:
 The settings exist only in the TrueNAS configuration, so a new installation needs them again. The
 container of Traefik has its own network namespace and still answers for `192.168.20.97`.
 
+## OpenTofu
+
+The OpenTofu code in [`infra/truenas/tofu/`](../infra/truenas/tofu/) connects to TrueNAS and reads
+the pools `hdd-data`, `hdd-media` and `ssd-data`. It manages no setting yet, and a missing pool
+stops every plan. The virtual machine itself belongs to
+[`infra/proxmox/tofu/`](../infra/proxmox/tofu/).
+
+The provider signs in with an API key of the TrueNAS user `tofu`, and a passphrase encrypts the
+state and the saved plans. Both are items of the 1Password vault `Infrastructure`:
+
+| 1Password item       | Field        | Purpose                                                   |
+| -------------------- | ------------ | --------------------------------------------------------- |
+| `truenas-tofu-token` | `credential` | The API key of the user `tofu`.                           |
+| `truenas-tofu-state` | `password`   | The passphrase of the state, with at least 16 characters. |
+
+### Create the User
+
+The API key belongs to TrueNAS, so a new installation needs the user and a new key before the first
+plan.
+
+1. Create the group, the user and the privilege under **System > Shell**:
+
+   ```bash
+   group="$(midclt call group.create '{"name": "tofu", "gid": 1050, "smb": false}')"
+   midclt call user.create "{\"username\": \"tofu\", \"full_name\": \"OpenTofu\", \"uid\": 1050,
+     \"group\": ${group}, \"home\": \"/var/empty\", \"shell\": \"/usr/sbin/nologin\",
+     \"password_disabled\": true, \"smb\": false}"
+   midclt call privilege.create '{"name": "OpenTofu", "local_groups": [1050],
+     "roles": ["FULL_ADMIN"], "web_shell": false}'
+   ```
+
+2. Select `tofu` under **Credentials > Users**, create a key with **Add API Key** and save it in
+   `truenas-tofu-token`. TrueNAS shows the key only once.
+
+> [!IMPORTANT]
+> The form under **Credentials > Users** suggests the path of the SMB share `Home` as the home
+> directory of a new user. With **Create Home Directory** unticked, TrueNAS then gives the share to
+> the new user and removes its ACL. An account without a home directory needs `/var/empty` there.
+
+### Plan and Apply
+
+1. Copy the secret references once on the workstation, and download the provider. The copy names the
+   1Password items, so it holds no secrets:
+
+   ```bash
+   cd infra/truenas/tofu
+   cp tofu.env.example tofu.env
+   op run --env-file=tofu.env -- tofu init
+   ```
+
+2. Review the plan, and apply it only when it shows the expected changes:
+
+   ```bash
+   op run --env-file=tofu.env -- tofu plan -out=truenas.tfplan
+   op run --env-file=tofu.env -- tofu apply truenas.tfplan
+   ```
+
 ## Traefik
 
 Traefik reads the Docker API through the socket proxy of its stack, which passes only the read
