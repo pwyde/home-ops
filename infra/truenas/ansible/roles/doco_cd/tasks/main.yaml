@@ -11,6 +11,13 @@
   ansible.builtin.set_fact:
     doco_cd_service: "{{ doco_cd_compose.services['doco-cd'] }}"
 
+# The restart handler, which force_handlers runs even after a failed task, and the bootstrap act on
+# an instance that ran before this play.
+- name: Look up the instance of Doco-CD
+  community.docker.docker_container_info:
+    name: "{{ doco_cd_service.container_name }}"
+  register: doco_cd_instance
+
 # The bootstrap mounts the directory of the secret files as /run/secrets, where Compose mounts each
 # secret under its name.
 - name: Check the secrets and their files
@@ -115,11 +122,6 @@
 - name: Create the data volume of Doco-CD
   community.docker.docker_volume:
     name: "{{ doco_cd_compose.volumes.data.name }}"
-
-- name: Look up the instance of Doco-CD
-  community.docker.docker_container_info:
-    name: "{{ doco_cd_service.container_name }}"
-  register: doco_cd_instance
 
 # The bootstrap deploys like the instance, with its image, environment, volumes and secrets, so that
 # the instance that it creates carries the labels by which it finds its own stack later.
