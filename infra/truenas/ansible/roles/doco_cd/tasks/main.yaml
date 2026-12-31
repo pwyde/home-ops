@@ -1,0 +1,163 @@
+---
+# Writes the secret files of Doco-CD and starts the first instance with the bootstrap of Doco-CD,
+# which deploys every stack in docker/truenas/ once and exits. The instance then updates itself, so
+# a later run only replaces a changed secret file and restarts the instance.
+
+- name: Read the stack of Doco-CD
+  ansible.builtin.set_fact:
+    doco_cd_compose: "{{ lookup('ansible.builtin.file', doco_cd_compose_file) | from_yaml }}"
+
+- name: Select the service of Doco-CD
+  ansible.builtin.set_fact:
+    doco_cd_service: "{{ doco_cd_compose.services['doco-cd'] }}"
+
+# The restart handler, which force_handlers runs even after a failed task, and the bootstrap act on
+# an instance that ran before this play.
+- name: Look up the instance of Doco-CD
+  community.docker.docker_container_info:
+    name: "{{ doco_cd_service.container_name }}"
+  register: doco_cd_instance
+
+# The bootstrap mounts the directory of the secret files as /run/secrets, where Compose mounts each
+# secret under its name.
+- name: Check the secrets and their files
+  ansible.builtin.assert:
+    that:
+      - lookup('ansible.builtin.env', doco_cd_secret_env[item.key]) | length > 0
+      - item.value.file == doco_cd_secrets_dir ~ '/' ~ item.key
+    fail_msg: >-
+      {{ doco_cd_secret_env[item.key] }} is empty, or the file of the secret {{ item.key }} is not
+      {{ doco_cd_secrets_dir }}/{{ item.key }}. Run the playbook through op run with secrets.env.
+    quiet: true
+  loop: "{{ doco_cd_compose.secrets | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# midclt authenticates the admin account through the socket of the middleware, which creates the
+# dataset as the web interface does.
+- name: Look up the dataset of the secrets
+  ansible.builtin.command:
+    argv:
+      - midclt
+      - call
+      - pool.dataset.query
+      - "{{ [['id', '=', doco_cd_dataset]] | to_json }}"
+  register: doco_cd_dataset_query
+  changed_when: false
+  check_mode: false
+
+- name: Create the dataset of the secrets
+  ansible.builtin.command:
+    argv:
+      - midclt
+      - call
+      - pool.dataset.create
+      - "{{ {'name': doco_cd_dataset, 'share_type': 'GENERIC'} | to_json }}"
+  when: doco_cd_dataset_query.stdout | from_json | length == 0
+  changed_when: true
+
+- name: Read the owner and the mode of the dataset
+  ansible.builtin.stat:
+    path: "{{ doco_cd_secrets_dir }}"
+  register: doco_cd_dir
+
+# The mountpoint of a new dataset belongs to root, so the middleware changes its owner.
+- name: Restrict the dataset to the admin account
+  ansible.builtin.command:
+    argv:
+      - midclt
+      - call
+      - --job
+      - --job-print
+      - description
+      - filesystem.setperm
+      - "{{ doco_cd_permissions | to_json }}"
+  vars:
+    doco_cd_permissions:
+      path: "{{ doco_cd_secrets_dir }}"
+      mode: "700"
+      uid: "{{ admin_uid }}"
+      gid: "{{ admin_gid }}"
+  when: >-
+    not doco_cd_dir.stat.exists or doco_cd_dir.stat.uid != admin_uid
+    or doco_cd_dir.stat.gid != admin_gid or doco_cd_dir.stat.mode != '0700'
+  changed_when: true
+
+- name: Read the checksums of the secret files
+  ansible.builtin.stat:
+    path: "{{ doco_cd_secrets_dir }}/{{ item }}"
+    checksum_algorithm: sha256
+  loop: "{{ doco_cd_compose.secrets.keys() | list }}"
+  register: doco_cd_secret_files
+
+# Each secret travels on stdin, so it appears on no command line, and the new file replaces the old
+# one only once it is complete.
+- name: Write the secret files
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      tmp=$(mktemp -p {{ doco_cd_secrets_dir | quote }})
+      cat > "$tmp"
+      chmod 0400 "$tmp"
+      mv -f "$tmp" {{ (doco_cd_secrets_dir ~ '/' ~ item.item) | quote }}
+    stdin: "{{ lookup('ansible.builtin.env', doco_cd_secret_env[item.item]) }}"
+    stdin_add_newline: false
+    executable: /bin/bash
+  loop: "{{ doco_cd_secret_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: >-
+    not item.stat.exists or item.stat.checksum
+    != lookup('ansible.builtin.env', doco_cd_secret_env[item.item]) | hash('sha256')
+  changed_when: true
+  no_log: true
+  notify: Restart Doco-CD
+
+# Doco-CD and Traefik join the network apps, which therefore exists before the bootstrap deploys
+# either of them.
+- name: Create the network apps
+  community.docker.docker_network:
+    name: apps
+
+- name: Create the data volume of Doco-CD
+  community.docker.docker_volume:
+    name: "{{ doco_cd_compose.volumes.data.name }}"
+
+# The bootstrap deploys like the instance, with its image, environment, volumes and secrets, so that
+# the instance that it creates carries the labels by which it finds its own stack later.
+- name: Bootstrap Doco-CD
+  community.docker.docker_container:
+    name: doco-cd-bootstrap
+    image: "{{ doco_cd_service.image }}"
+    command:
+      - apply-self
+      - --bootstrap
+    env: "{{ doco_cd_bootstrap_env }}"
+    volumes: "{{ doco_cd_bootstrap_volumes + [doco_cd_secrets_dir ~ ':/run/secrets:ro'] }}"
+    detach: false
+    cleanup: true
+  vars:
+    doco_cd_environment: "{{ doco_cd_service.environment }}"
+    # docker_container takes only strings, and YAML reads the values true and 8120 of the stack as
+    # other types.
+    doco_cd_bootstrap_env: >-
+      {{ dict(doco_cd_environment.keys() | zip(doco_cd_environment.values() | map('string')
+      | map('regex_replace', '^True$', 'true') | map('regex_replace', '^False$', 'false'))) }}
+    # The stack names the data volume by its key, which Compose maps to the name of the volume.
+    doco_cd_bootstrap_volumes: >-
+      {{ doco_cd_service.volumes
+      | map('regex_replace', '^data:', doco_cd_compose.volumes.data.name ~ ':') | list }}
+  when: not doco_cd_instance.exists
+
+- name: Restart Doco-CD after a changed secret
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until Doco-CD is healthy
+  community.docker.docker_container_info:
+    name: "{{ doco_cd_service.container_name }}"
+  register: doco_cd_health
+  until: >-
+    doco_cd_health.exists and doco_cd_health.container.State.Health.Status == 'healthy'
+  retries: 30
+  delay: 10
+  when: not ansible_check_mode
