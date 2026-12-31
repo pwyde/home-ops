@@ -69,9 +69,9 @@ services:
 # which the bootstrap of Doco-CD relies on.
 secrets:
   1pw_token:
-    file: /mnt/ssd-data/doco-cd/1pw_token
+    file: /mnt/ssd-data/Doco-CD/1pw_token
   webhook_secret:
-    file: /mnt/ssd-data/doco-cd/webhook_secret
+    file: /mnt/ssd-data/Doco-CD/webhook_secret
 
 volumes:
   data:
