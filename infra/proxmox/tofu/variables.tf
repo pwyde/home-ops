@@ -48,14 +48,24 @@ variable "state_passphrase" {
   }
 }
 
+variable "truenas_mac_address_0" {
+  description = "MAC address of the first network device of the TrueNAS VM."
+  type        = string
+}
+
+variable "truenas_mac_address_1" {
+  description = "MAC address of the second network device of the TrueNAS VM."
+  type        = string
+}
+
 variable "truenas_restored" {
-  description = "Manage the firewall and the daily backup of the TrueNAS VM after its restore."
+  description = "Import the TrueNAS VM and manage its firewall and daily backup after its restore."
   type        = bool
   default     = false
 }
 
 variable "truenas_vm_id" {
-  description = "ID of the TrueNAS VM, which is restored from a backup and not managed here."
+  description = "ID of the TrueNAS VM, which its backup keeps."
   type        = number
   default     = 105
 }
