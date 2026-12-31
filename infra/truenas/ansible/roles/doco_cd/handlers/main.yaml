@@ -1,0 +1,11 @@
+---
+# Doco-CD reads its secret files at start. An instance that the bootstrap created in the same run
+# has read them already.
+- name: Restart Doco-CD
+  ansible.builtin.command:
+    argv:
+      - docker
+      - restart
+      - "{{ doco_cd_service.container_name }}"
+  when: doco_cd_instance.exists
+  changed_when: true

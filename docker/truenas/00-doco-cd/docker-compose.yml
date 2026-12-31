@@ -65,11 +65,13 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - data:/data
 
+# infra/truenas/ansible writes the files into a dataset of their own, with the names of the secrets,
+# which the bootstrap of Doco-CD relies on.
 secrets:
   1pw_token:
-    file: /mnt/hdd-data/Home/patrik/.config/doco-cd/1pw_token
+    file: /mnt/ssd-data/doco-cd/1pw_token
   webhook_secret:
-    file: /mnt/hdd-data/Home/patrik/.config/doco-cd/webhook_secret
+    file: /mnt/ssd-data/doco-cd/webhook_secret
 
 volumes:
   data:

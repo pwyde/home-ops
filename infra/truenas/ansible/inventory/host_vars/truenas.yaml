@@ -1,0 +1,20 @@
+---
+# Settings of the TrueNAS VM. Secrets come from the environment (secrets.env).
+
+# The admin account, which may use Docker and the middleware of TrueNAS without sudo.
+admin_user: patrik
+admin_uid: 1000
+admin_gid: 1000
+ansible_user: "{{ admin_user }}"
+
+# Dataset of the secret files of Doco-CD, which no share serves and no snapshot task copies. It
+# inherits the encryption of the pool.
+doco_cd_dataset: ssd-data/doco-cd
+doco_cd_secrets_dir: /mnt/{{ doco_cd_dataset }}
+# The stack of Doco-CD, from which the bootstrap takes the image, the environment, the volumes and
+# the secrets, so that Renovate updates a single file.
+doco_cd_compose_file: "{{ playbook_dir }}/../../../../docker/truenas/00-doco-cd/docker-compose.yml"
+# The variable of secrets.env that holds the content of each secret of the stack.
+doco_cd_secret_env:
+  1pw_token: DOCOCD_OP_SERVICE_ACCOUNT_TOKEN
+  webhook_secret: DOCOCD_WEBHOOK_SECRET
