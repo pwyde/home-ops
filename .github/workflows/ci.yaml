@@ -22,7 +22,7 @@ env:
   # renovate: datasource=pypi depName=ansible-lint
   ANSIBLE_LINT_VERSION: "26.11.1"
   # renovate: datasource=github-releases depName=home-operations/flate
-  FLATE_VERSION: "0.8.3"
+  FLATE_VERSION: "0.8.4"
   # renovate: datasource=github-releases depName=charmbracelet/gum
   GUM_VERSION: "2.0.2"
   # renovate: datasource=github-releases depName=mitsuhiko/minijinja
