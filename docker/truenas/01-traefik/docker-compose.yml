@@ -24,6 +24,8 @@ networks:
   socket_proxy:
     name: socket-proxy
     internal: true
+    # TrueNAS turns IPv6 on for every new bridge network.
+    enable_ipv6: false
 
 services:
   # Traefik reads the Docker API through the proxy, which allows only the read requests that the
