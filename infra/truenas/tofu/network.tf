@@ -18,28 +18,6 @@ resource "truenas_network_interface" "ens18" {
 }
 
 import {
-  for_each = var.truenas_restored ? toset(["br0"]) : toset([])
-
-  to = truenas_network_interface.br0
-  id = each.key
-}
-
-resource "truenas_network_interface" "br0" {
-  name            = "br0"
-  type            = "BRIDGE"
-  description     = "Used by Docker networking"
-  bridge_members  = ["ens19"]
-  stp             = true
-  enable_learning = true
-  ipv4_dhcp       = false
-  ipv6_auto       = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-import {
   to = truenas_network_config.this
   id = "network_config"
 }

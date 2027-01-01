@@ -49,12 +49,7 @@ variable "state_passphrase" {
 }
 
 variable "truenas_mac_address_0" {
-  description = "MAC address of the first network device of the TrueNAS VM."
-  type        = string
-}
-
-variable "truenas_mac_address_1" {
-  description = "MAC address of the second network device of the TrueNAS VM."
+  description = "MAC address of the network device of the TrueNAS VM."
   type        = string
 }
 

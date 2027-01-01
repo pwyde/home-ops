@@ -52,17 +52,6 @@ locals {
   sysctls = {
     "net.ipv4.tcp_rmem" = { id = 1, value = "4096 524288 16777216", comment = "" }
     "net.ipv4.tcp_wmem" = { id = 2, value = "4096 16384 16777216", comment = "" }
-    # Both interfaces are in one network and would otherwise answer ARP requests for each other.
-    "net.ipv4.conf.all.arp_ignore" = {
-      id      = 3
-      value   = "1"
-      comment = "Only answer on the port that holds the address"
-    }
-    "net.ipv4.conf.all.arp_announce" = {
-      id      = 4
-      value   = "2"
-      comment = "Use the right port's address when asking"
-    }
   }
 }
 
