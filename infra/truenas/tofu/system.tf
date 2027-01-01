@@ -35,6 +35,30 @@ resource "truenas_tunable" "sysctl" {
   enabled = true
 }
 
+# The network uses no IPv6. The setting "default" covers each interface that is created later, such
+# as the bridge of a Docker network.
+resource "truenas_tunable" "ipv6" {
+  for_each = toset(["all", "default"])
+
+  type    = "SYSCTL"
+  var     = "net.ipv6.conf.${each.key}.disable_ipv6"
+  value   = "1"
+  comment = "Turn off IPv6"
+  enabled = true
+}
+
+# The setting "all" also covers the loopback interface, where TrueNAS resolves localhost to ::1. Its
+# own setting therefore has to follow.
+resource "truenas_tunable" "ipv6_loopback" {
+  type    = "SYSCTL"
+  var     = "net.ipv6.conf.lo.disable_ipv6"
+  value   = "0"
+  comment = "Keep IPv6 on the loopback interface"
+  enabled = true
+
+  depends_on = [truenas_tunable.ipv6]
+}
+
 data "truenas_ntp_server" "restored" {
   count = var.truenas_restored ? 1 : 0
 
