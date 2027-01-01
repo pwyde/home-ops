@@ -82,6 +82,69 @@ default name of Compose:
 On a new or rebuilt host, Traefik starts with an empty `traefik_certs` and requests the wildcard
 certificate again through the DNS challenge of Cloudflare, which takes about 90 seconds.
 
+## Ansible Playbook
+
+The playbook
+[`infra/truenas/ansible/playbooks/site.yaml`](../infra/truenas/ansible/playbooks/site.yaml) installs
+Doco-CD on TrueNAS, which cannot deploy itself the first time. It runs from the workstation and
+changes only what differs from the code:
+
+1. It creates the dataset for the secret files of Doco-CD and writes both files from 1Password.
+2. It creates the network `apps` and the volume `doco-cd_data`.
+3. If no container `doco-cd` exists, it starts the bootstrap of Doco-CD, which deploys every stack
+   in `docker/truenas/` once.
+4. If a secret file changed, it restarts Doco-CD.
+5. It waits until Doco-CD is healthy.
+
+Doco-CD updates itself and the other stacks afterwards, so the playbook runs again only in these
+cases:
+
+| Case                                                      | Before the Run                                                                      |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| TrueNAS is installed again                                | Nothing                                                                             |
+| A secret of Doco-CD changed in 1Password                  | Nothing                                                                             |
+| The path of a secret file changed in the stack of Doco-CD | Merge the change, update the local `main` and run `docker rm -f doco-cd` on TrueNAS |
+| The role `doco_cd` or its variables changed               | Merge the change and update the local `main`                                        |
+
+### Requirements
+
+- The workstation has Ansible and the 1Password CLI `op`, which is signed in.
+- TrueNAS has the pool `ssd-data` and a running Docker service.
+- The account `admin_user` in
+  [`truenas.yaml`](../infra/truenas/ansible/inventory/host_vars/truenas.yaml) can log in to TrueNAS
+  over SSH, administer it and use Docker.
+
+### Run the Playbook
+
+1. Open the directory of the playbook in the clone of this repository:
+
+   ```bash
+   cd infra/truenas/ansible
+   ```
+
+2. Create `secrets.env` once. It holds only references to 1Password, and Git ignores it:
+
+   ```bash
+   cp secrets.env.example secrets.env
+   ```
+
+3. On an existing installation, show what the playbook would change, without changing it:
+
+   ```bash
+   op run --env-file=secrets.env -- ansible-playbook playbooks/site.yaml --check --diff
+   ```
+
+4. Run the playbook:
+
+   ```bash
+   op run --env-file=secrets.env -- ansible-playbook playbooks/site.yaml
+   ```
+
+5. Read the last line of the output. `failed=0` and `unreachable=0` mean that the run succeeded, and
+   `changed` counts the changes.
+
+6. Check that the target `dococd` under [Monitoring](#monitoring) is up.
+
 ## Monitoring
 
 VictoriaMetrics in the cluster scrapes TrueNAS through the `ScrapeConfig` resources in
