@@ -114,10 +114,12 @@
   notify: Restart Doco-CD
 
 # Doco-CD and Traefik join the network apps, which therefore exists before the bootstrap deploys
-# either of them.
+# either of them. TrueNAS turns IPv6 on for every new bridge network. When a setting of the network
+# changes, the module creates it again and reconnects its containers.
 - name: Create the network apps
   community.docker.docker_network:
     name: apps
+    enable_ipv6: false
 
 - name: Create the data volume of Doco-CD
   community.docker.docker_volume:

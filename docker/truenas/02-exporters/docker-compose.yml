@@ -5,6 +5,8 @@ networks:
   # on the new network instead of reconnecting it.
   exporters:
     name: exporters
+    # TrueNAS turns IPv6 on for every new bridge network.
+    enable_ipv6: false
 
 services:
   node-exporter:
