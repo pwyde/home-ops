@@ -32,7 +32,7 @@ spec:
         # The version is set here, because a change to only the script does not restart Forgejo.
         - name: GITHUB_THEME_VERSION
           # renovate: datasource=github-releases depName=whereareiam/forgejo-github-theme
-          value: 2.0.2
+          value: 2.1.0
     gitea:
       additionalConfigFromEnvs:
         # Only the first start writes this key to app.ini. A later change has no effect.
