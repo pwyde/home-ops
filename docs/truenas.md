@@ -6,6 +6,9 @@ Compose stacks in `docker/`. `docker/AGENTS.md` describes how Doco-CD deploys th
 
 ## Traefik
 
+Traefik publishes the ports 80 and 443 on `192.168.20.16`, the second address of TrueNAS, because
+the web UI of TrueNAS uses the same ports on `192.168.20.15`.
+
 Traefik reads the Docker API through the socket proxy of its stack, which passes only the read
 requests of the Docker provider. The middlewares in
 [`allowlists.yml`](../docker/truenas/01-traefik/config/dynamic/allowlists.yml) limit the dashboard
@@ -72,7 +75,6 @@ default name of Compose:
 | Resource        | Type             | Stack          | Purpose                                                                                                            |
 | --------------- | ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `apps`          | Network `bridge` | `01-traefik`   | Connects Traefik to Doco-CD and the web interfaces of the other stacks. Created before the first start of Doco-CD. |
-| `traefik_lan`   | Network `ipvlan` | `01-traefik`   | Gives Traefik the address `192.168.20.97` on `br0`.                                                                |
 | `socket-proxy`  | Network `bridge` | `01-traefik`   | Connects Traefik to its socket proxy, without a route out of the host.                                             |
 | `exporters`     | Network `bridge` | `02-exporters` | Publishes smartctl-exporter. node-exporter and cAdvisor use the host network.                                      |
 | `doco-cd`       | Network `bridge` | `doco-cd`      | Publishes the metrics port `9120` of Doco-CD.                                                                      |
