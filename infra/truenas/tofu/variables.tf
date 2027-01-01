@@ -20,3 +20,20 @@ variable "truenas_username" {
   type        = string
   default     = "tofu"
 }
+
+variable "truenas_restored" {
+  description = "Import the tasks and system settings. False on a fresh TrueNAS, which lacks them."
+  type        = bool
+  default     = true
+}
+
+variable "smart_test_disks" {
+  description = "Identifiers of the disks that the S.M.A.R.T. tests cover, as a JSON list."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can([for disk in jsondecode(var.smart_test_disks) : regex("^{\\w+}", disk)])
+    error_message = "The value must be a JSON list of disk identifiers, such as [\"{serial}ABC\"]."
+  }
+}
