@@ -87,13 +87,6 @@ resource "proxmox_virtual_environment_vm" "truenas" {
     firewall    = true
   }
 
-  network_device {
-    bridge      = "vmbr0"
-    vlan_id     = 20
-    mac_address = var.truenas_mac_address_1
-    firewall    = true
-  }
-
   lifecycle {
     prevent_destroy = true
     # Only root@pam may set rng, and the VM must not start before its firewall exists.

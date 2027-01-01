@@ -269,8 +269,6 @@ resource "proxmox_virtual_environment_firewall_options" "truenas" {
   input_policy  = "DROP"
   output_policy = "ACCEPT"
   log_level_in  = "info"
-  # Traefik answers with the MAC address of a bridge inside TrueNAS.
-  macfilter = false
   # Unset, the firewall allows DHCP, although the documentation gives 0 as the default.
   dhcp = false
   # Would need an IP set with every address of TrueNAS and its apps.
