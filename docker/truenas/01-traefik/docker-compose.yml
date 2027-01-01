@@ -9,17 +9,6 @@ networks:
   # start before it deploys this stack.
   apps:
     external: true
-  traefik_lan:
-    name: traefik_lan
-    driver: ipvlan
-    driver_opts:
-      parent: br0
-    ipam:
-      driver: default
-      config:
-        - subnet: 192.168.20.0/24
-          ip_range: 192.168.20.96/27
-          gateway: 192.168.20.1
   # Only Traefik and the socket proxy, without a route out of the host.
   socket_proxy:
     name: socket-proxy
@@ -84,11 +73,13 @@ services:
     depends_on:
       socket-proxy:
         condition: service_healthy
+    ports:
+      # The web UI of TrueNAS uses the same ports on 192.168.20.15.
+      - 192.168.20.16:80:80
+      - 192.168.20.16:443:443
     networks:
-      traefik_lan:
-        ipv4_address: 192.168.20.97
-      apps:
-      socket_proxy:
+      - apps
+      - socket_proxy
     volumes:
       - ./config/dynamic:/dynamic
       - traefik_certs:/certs
