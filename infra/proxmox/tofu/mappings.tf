@@ -1,6 +1,5 @@
-# PCI mappings of the two disk controllers of the TrueNAS VM. With a mapping, an account that holds
-# Mapping.Use on it may attach the device to a VM, while a raw PCI address needs root@pam. The IOMMU
-# groups and subsystem IDs come from lspci -nn and /sys/bus/pci/devices/<address>/.
+# A raw PCI address needs root@pam, a mapping only the privilege Mapping.Use. The IDs and IOMMU
+# groups come from lspci -nn and /sys/bus/pci/devices/<address>/.
 
 resource "proxmox_hardware_mapping_pci" "sas3008" {
   name    = "sas3008"

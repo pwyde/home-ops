@@ -1,6 +1,5 @@
 ---
-# Doco-CD reads its secret files at start. An instance that the bootstrap created in the same run
-# has read them already.
+# An instance that the bootstrap created in the same run has read the new secrets already.
 - name: Restart Doco-CD
   ansible.builtin.command:
     argv:

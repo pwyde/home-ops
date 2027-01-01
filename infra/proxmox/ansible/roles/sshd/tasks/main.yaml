@@ -26,12 +26,11 @@
     owner: root
     group: root
     mode: "0644"
-    # Checks the file on its own before it replaces the old one, so that a broken file never stops
-    # sshd from starting at the next boot.
+    # A broken file would stop sshd from starting at the next boot.
     validate: /usr/sbin/sshd -t -f %s
   notify: Check the SSH server configuration
 
-# sshd -T prints the configuration that the files on disk give, so the check needs no restart.
+# sshd -T reads the files on disk, so the check needs no restart.
 - name: Read the effective SSH server configuration
   ansible.builtin.command: sshd -T
   register: sshd_effective_config

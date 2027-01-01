@@ -81,8 +81,6 @@ resource "proxmox_cluster_firewall_security_group" "pve_management" {
   name    = "pve-management"
   comment = "Management of the Proxmox VE host"
 
-  # 3128 is the SPICE proxy, which serves the console of a VM with a SPICE display (qxl). It accepts
-  # only a ticket that the API on 8006 issues after a login.
   rule {
     type    = "in"
     action  = "ACCEPT"
@@ -233,7 +231,6 @@ resource "proxmox_cluster_firewall_security_group" "truenas_web" {
   depends_on = [proxmox_virtual_environment_firewall_ipset.this]
 }
 
-# Host: the security groups apply only to the Server network on vmbr0.20.
 resource "proxmox_node_firewall" "pve" {
   node_name    = var.node_name
   enabled      = true
@@ -261,9 +258,8 @@ resource "proxmox_virtual_environment_firewall_rules" "pve" {
   }
 }
 
-# TrueNAS VM: these resources need the VM, so they wait for truenas_restored. The firewall file
-# that the restore brings back is deleted before, because the provider would add its rules to
-# the existing ones.
+# The provider adds its rules to existing ones, so the firewall file from the backup of the VM is
+# deleted before the first apply.
 resource "proxmox_virtual_environment_firewall_options" "truenas" {
   count = var.truenas_restored ? 1 : 0
 
@@ -275,15 +271,12 @@ resource "proxmox_virtual_environment_firewall_options" "truenas" {
   log_level_in  = "info"
   # Traefik answers with the MAC address of a bridge inside TrueNAS.
   macfilter = false
-  # TrueNAS has a static address. Unset, the firewall would allow DHCP, although the documentation
-  # gives 0 as the default.
+  # Unset, the firewall allows DHCP, although the documentation gives 0 as the default.
   dhcp = false
-  # Would need every address of TrueNAS and its apps in an IP set, because the IP set of a VM gets
-  # no addresses on its own.
+  # Would need an IP set with every address of TrueNAS and its apps.
   ipfilter = false
-  # Unlike the default, because the networks use no IPv6.
-  ndp = false
-  # Matches the unset value, written out for clarity.
+  # On by default, but the networks use no IPv6.
+  ndp  = false
   radv = false
 }
 
@@ -310,10 +303,7 @@ resource "proxmox_virtual_environment_firewall_rules" "truenas" {
   }
 }
 
-# Turned on last: the datacenter firewall activates every rule above, and the alias local_network
-# limits the built-in management access to the host itself. The policies are the fallback of
-# pve-firewall, written out because the input policy decides the fate of every packet that no rule
-# allows.
+# Comes last, because it activates every rule above.
 resource "proxmox_virtual_environment_cluster_firewall" "this" {
   enabled       = true
   input_policy  = "DROP"

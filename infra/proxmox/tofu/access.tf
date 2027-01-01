@@ -1,5 +1,4 @@
-# root@pam comes with the installation and is not managed here. Ansible creates the account of
-# OpenTofu itself, tofu@pve, and its API token.
+# Ansible creates the account tofu@pve and its API token.
 
 resource "proxmox_virtual_environment_group" "admins" {
   group_id = "admins"
@@ -47,7 +46,6 @@ resource "proxmox_virtual_environment_role" "proxmox_mcp_notifications" {
   privileges = ["Mapping.Audit", "Mapping.Modify"]
 }
 
-# The Linux account comes from Ansible.
 resource "proxmox_virtual_environment_user" "admin" {
   user_id    = "patrik@pam"
   email      = var.admin_email

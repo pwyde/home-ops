@@ -1,8 +1,6 @@
 # {{ ansible_managed }}
-# The disks are listed instead of DEVICESCAN, because until VM 105 starts, the host also sees the
-# disks of the TrueNAS VM. Every disk takes the DEFAULT line: health, error and self-test logs, wear
-# and spare blocks, temperature, a short self-test daily at 02 and an extended one monthly on day
-# 01 at 04. Mail to root reaches the notification system of Proxmox VE.
+# No DEVICESCAN, because the host also sees the disks of TrueNAS until VM 105 starts. -s runs a
+# short self-test daily at 02 and an extended one on the first day of each month at 04.
 DEFAULT -H -f -p -u -l error -l selftest -W 5,60,65 \
   -s (S/../.././02|L/../01/./04) -m root -M exec /usr/share/smartmontools/smartd-runner
 {% for disk in luks_disks %}

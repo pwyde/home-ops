@@ -1,6 +1,4 @@
-# Answer file of the automated installer of Proxmox VE. build-iso.sh replaces the @...@ placeholders
-# with values from local.yaml, from its prompts and from its own settings and embeds the result in
-# the installation ISO.
+# build-iso.sh fills in the @...@ placeholders.
 
 [global]
 keyboard = "se"
@@ -10,7 +8,7 @@ mailto = "@MAILTO@"
 timezone = "Europe/Stockholm"
 root-password-hashed = "@ROOT_PASSWORD_HASH@"
 root-ssh-keys = ["@ROOT_SSH_KEY@"]
-# Power off instead of rebooting, so that the virtual media can be ejected before the first boot.
+# Leaves time to eject the virtual media before the first boot.
 reboot-mode = "power-off"
 
 [network]
@@ -19,33 +17,26 @@ cidr = "192.168.20.10/24"
 dns = "192.168.20.1"
 gateway = "192.168.20.1"
 
-# Both ports of the ConnectX-3 form the LACP bond bond0, with the bridge vmbr0 on top of it.
 [network.bond]
 members = ["@BOND_MAC_1@", "@BOND_MAC_2@"]
 mode = "802.3ad"
 hash-policy = "layer2+3"
 
-# The host address goes on vmbr0.20 of the VLAN-aware bridge vmbr0.
 [network.vlan]
 vid = 20
 
 [disk-setup]
 filesystem = "zfs"
-# Selects only the two NVMe SSDs, not the disks behind the controllers of the TrueNAS VM.
+# Must not match the disks of the TrueNAS VM.
 filter.ID_MODEL = "@DISK_MODEL@"
 zfs.raid = "raid1"
-# The next four values and arc-max are the defaults of the installer, written out so that a later
-# release cannot change them unnoticed. 4 KiB blocks match the sectors of the LUKS containers that
-# luks.yaml creates, and the pool keeps them when the containers replace the partitions.
+# Defaults of the installer, written out so that a later release cannot change them unnoticed.
 zfs.ashift = 12
-# lz4 reads back fastest, which suits the root file system. The datasets of rpool/data use zstd.
 zfs.compress = "lz4"
-# fletcher4, the fastest checksum. Stronger ones only pay off with deduplication.
 zfs.checksum = "on"
-# The mirror already keeps two copies of every block.
 zfs.copies = 1
-# 900 GiB of 931.5 GiB: luks.yaml recreates partition 3 up to the end of the disk, so that the LUKS
-# device that replaces it is not smaller than the old partition.
+# Leaves space at the end of the disk, so that the LUKS device is not smaller than the partition
+# that it replaces.
 zfs.hdsize = 900
-# 16 GiB in MiB, the installer default for this host.
+# The installer default for this host, in MiB.
 zfs.arc-max = 16384

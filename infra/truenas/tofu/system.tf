@@ -1,5 +1,4 @@
-# These settings exist on every TrueNAS installation, so their import needs no condition. OpenTofu
-# never deletes them. A setting that is not listed keeps its current value.
+# These settings exist on every TrueNAS installation, so their import needs no condition.
 import {
   to = truenas_system_general.this
   id = "system_general"
@@ -46,11 +45,9 @@ resource "truenas_docker_config" "this" {
 
 locals {
   sysctls = {
-    # Buffer sizes of a TCP connection in bytes: minimum, default and maximum.
     "net.ipv4.tcp_rmem" = { id = 1, value = "4096 524288 16777216", comment = "" }
     "net.ipv4.tcp_wmem" = { id = 2, value = "4096 16384 16777216", comment = "" }
-    # Both network interfaces are in the same network, and each of them would otherwise answer ARP
-    # requests for the address of the other one.
+    # Both interfaces are in one network and would otherwise answer ARP requests for each other.
     "net.ipv4.conf.all.arp_ignore" = {
       id      = 3
       value   = "1"
@@ -101,8 +98,7 @@ import {
   id = tostring(each.value.id)
 }
 
-# The network uses no IPv6. The setting "default" covers each interface that is created later, such
-# as the bridge of a Docker network.
+# "default" covers the interfaces that are created later, such as Docker bridges.
 resource "truenas_tunable" "ipv6" {
   for_each = toset(["all", "default"])
 
@@ -113,8 +109,7 @@ resource "truenas_tunable" "ipv6" {
   enabled = true
 }
 
-# The setting "all" also covers the loopback interface, where TrueNAS resolves localhost to ::1. Its
-# own setting therefore has to follow.
+# Follows "all", which also covers the loopback interface, where TrueNAS resolves localhost to ::1.
 resource "truenas_tunable" "ipv6_loopback" {
   type    = "SYSCTL"
   var     = "net.ipv6.conf.lo.disable_ipv6"

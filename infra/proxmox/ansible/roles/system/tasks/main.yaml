@@ -12,7 +12,7 @@
     name: "{{ locales }}"
     state: present
 
-# /etc/default/locale, which PAM reads for logins, SSH and cron, is a link to this file.
+# /etc/default/locale is a link to this file.
 - name: Write /etc/locale.conf
   ansible.builtin.template:
     src: locale.conf.j2
@@ -21,8 +21,6 @@
     group: root
     mode: "0644"
 
-# The setting default covers the interfaces that appear later, such as the bridge and the taps of
-# the VMs.
 - name: Turn off IPv6
   ansible.builtin.template:
     src: 40-disable-ipv6.conf.j2
@@ -32,7 +30,7 @@
     mode: "0644"
   notify: Apply the IPv6 settings
 
-# Postfix listens on the loopback address of every protocol and fails to start when ::1 is gone.
+# Postfix fails to start when ::1 is gone.
 - name: Limit Postfix to IPv4
   ansible.builtin.lineinfile:
     path: /etc/postfix/main.cf

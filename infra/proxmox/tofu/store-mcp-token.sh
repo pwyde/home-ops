@@ -55,8 +55,7 @@ main() {
   check_tools
   token_id="$(tofu output -raw proxmox_mcp_token_id)"
   token="$(tofu output -raw proxmox_mcp_token_value)"
-  # The provider returns <token ID>=<secret>, and the MCP server takes the secret alone, because
-  # its settings name the account and the token.
+  # The provider returns <token ID>=<secret>, but the MCP server takes only the secret.
   if [[ -z "${token_id}" || "${token}" != "${token_id}="?* ]]; then
     err "The state holds no token value of the form ${token_id}=<secret>."
     exit 1
@@ -64,11 +63,8 @@ main() {
   secret="${token#"${token_id}="}"
   unset token
 
-  # The item goes through jq unchanged apart from the one field, and jq reads the secret from the
-  # environment. op returns hidden fields with their values only with --reveal; an empty hidden
-  # field of the item's own, such as PROXMOX_MCP_TOKEN, would be written back empty, so jq stops
-  # instead. Built-in fields, which have a purpose, may be empty. op item edit runs only after jq
-  # has succeeded, because it replaces the whole item with its input.
+  # op item edit replaces the whole item, so jq stops if another hidden field came back empty.
+  # Built-in fields, which have a purpose, may be empty.
   item="$(op item get "${ITEM}" --vault "${VAULT}" --format json --reveal)"
   updated="$(printf '%s\n' "${item}" | MCP_SECRET="${secret}" jq --arg field "${FIELD}" '
     if ([.fields[] | select(.label == $field)] | length) != 1 then

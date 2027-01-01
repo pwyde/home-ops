@@ -1,6 +1,5 @@
 ---
-# Configures the Proxmox VE host after luks.yaml and bootstrap.yaml. Runs as the admin account
-# with sudo, with the secrets in the environment:
+# Runs after luks.yaml and bootstrap.yaml:
 #   op run --env-file=secrets.env -- \
 #     ansible-playbook playbooks/site.yaml -e @local.yaml
 - name: Configure the Proxmox VE host
@@ -10,7 +9,6 @@
   vars:
     acme_cf_token: "{{ lookup('ansible.builtin.env', 'CF_TOKEN') }}"
     smtp_password: "{{ lookup('ansible.builtin.env', 'SMTP_PASSWORD') }}"
-    # sudo takes the password of the admin account, which bootstrap.yaml set.
     ansible_become_password: "{{ lookup('ansible.builtin.env', 'ADMIN_PASSWORD') }}"
 
   roles:

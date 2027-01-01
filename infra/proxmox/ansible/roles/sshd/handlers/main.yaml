@@ -1,7 +1,7 @@
 ---
 - name: Check the SSH server configuration
   ansible.builtin.command: sshd -t
-  # Reports a change, because a handler notifies the next one only then.
+  # A handler notifies the next one only after a change.
   changed_when: true
   notify: Restart the SSH server
 

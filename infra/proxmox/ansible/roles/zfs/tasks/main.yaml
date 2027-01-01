@@ -14,8 +14,7 @@
   loop_control:
     label: "{{ item.name }}"
 
-# The installer adds the storage local-zfs on rpool/data. The VM disks are qcow2 files on the
-# directory storage local-nvme-images instead, which OpenTofu creates. The check runs in check mode
+# The installer adds local-zfs on rpool/data, which local-nvme-images replaces. Runs in check mode
 # too, because a skipped command reports the exit code 0.
 - name: Check for the storage local-zfs
   ansible.builtin.command: pvesm status --storage local-zfs

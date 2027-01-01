@@ -1,6 +1,4 @@
 ---
-# Installs the release that the version of one entry of github_exporters pins, checked against the
-# sha256sums.txt of that release. The tag starts with v, and the file names do not.
 - name: "Name the files of the release | {{ exporter.name }}"
   ansible.builtin.set_fact:
     monitoring_exporter_archive: >-
@@ -18,7 +16,7 @@
     mode: "0600"
   register: monitoring_exporter_download
 
-# A dry run downloads nothing, so it skips the steps that need a new release.
+# A dry run downloads nothing.
 - name: "Unpack the release | {{ exporter.name }}"
   ansible.builtin.unarchive:
     src: /root/{{ monitoring_exporter_archive }}.tar.gz
@@ -50,8 +48,6 @@
     label: "{{ item.dest }}"
   register: monitoring_exporter_files
 
-# Restarts the units after a change of the binary or of a file. A restart of a socket stops its
-# service too, so a socket comes before its service in the list.
 - name: "Enable and start the units | {{ exporter.name }}"
   ansible.builtin.systemd_service:
     name: "{{ item }}"
@@ -63,9 +59,7 @@
     daemon_reload: true
   loop: "{{ exporter.units }}"
 
-# Each release unpacks into its own directory under /root, so a version change leaves the files of
-# the previous release behind. The files of the pinned release stay, so that the next run downloads
-# nothing.
+# The files of the pinned release stay, so that the next run downloads nothing.
 - name: "Find the files of other releases | {{ exporter.name }}"
   ansible.builtin.find:
     paths: /root

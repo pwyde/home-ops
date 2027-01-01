@@ -1,5 +1,4 @@
 locals {
-  # Daily, weekly on Sunday and monthly on the first day, each at midnight.
   snapshot_schedules = {
     daily   = { dom = "*", dow = "*" }
     weekly  = { dom = "*", dow = "0" }
@@ -22,7 +21,7 @@ locals {
     "ssd-data"  = { id = 5 }
   }
 
-  # TrueNAS has no setting for S.M.A.R.T. tests anymore, so cron jobs start them.
+  # TrueNAS has no setting for S.M.A.R.T. tests, so cron jobs start them.
   smart_tests = {
     short = { id = 1, type = "SHORT", dom = "5,12,19,26", description = "S.M.A.R.T. Test Short" }
     long  = { id = 2, type = "LONG", dom = "8,22", description = "S.M.A.R.T. Test Long" }
@@ -67,7 +66,7 @@ resource "truenas_scrub_task" "this" {
   for_each = local.scrub_tasks
 
   pool = data.truenas_pool.this[each.key].id
-  # Skips a scrub when the last one is less than 10 days old.
+  # Minimum number of days between two scrubs.
   threshold = 10
   enabled   = true
 

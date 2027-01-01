@@ -1,5 +1,4 @@
-# The UI certificate from Let's Encrypt. TrueNAS solves the DNS challenge through Cloudflare and
-# renews the certificate in place, so OpenTofu takes no part in a renewal.
+# TrueNAS renews the UI certificate itself, without OpenTofu.
 import {
   for_each = var.truenas_restored ? toset(["3"]) : toset([])
 

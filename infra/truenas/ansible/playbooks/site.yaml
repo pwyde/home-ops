@@ -1,7 +1,4 @@
 ---
-# Configures TrueNAS after the installation. Runs as the admin account, with the secrets in the
-# environment:
-#   op run --env-file=secrets.env -- ansible-playbook playbooks/site.yaml
 - name: Configure TrueNAS
   hosts: truenas
   gather_facts: false

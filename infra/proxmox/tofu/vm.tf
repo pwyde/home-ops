@@ -1,5 +1,4 @@
-# The TrueNAS VM comes back from a backup, so OpenTofu imports it once truenas_restored is set. A
-# backup keeps the VM ID, the MAC addresses and the disks.
+# The VM comes back from a backup, so OpenTofu imports it instead of creating it.
 import {
   for_each = var.truenas_restored ? toset(["${var.node_name}/${var.truenas_vm_id}"]) : toset([])
 
@@ -16,11 +15,9 @@ resource "proxmox_virtual_environment_vm" "truenas" {
   machine   = "q35"
   bios      = "ovmf"
 
-  # A change that needs a restart fails or waits for the owner, because the provider would otherwise
-  # restart the NAS on its own.
+  # The provider would otherwise restart the NAS on its own.
   reboot_after_update = false
 
-  # The first VM to start. Any other VM waits one minute.
   on_boot = true
   startup {
     order    = 1
@@ -44,7 +41,7 @@ resource "proxmox_virtual_environment_vm" "truenas" {
     type  = "host"
   }
 
-  # Without ballooning, because PCI passthrough pins the whole memory of the VM.
+  # Without ballooning, because PCI passthrough pins the whole memory.
   memory {
     dedicated = 65536
   }
@@ -55,7 +52,6 @@ resource "proxmox_virtual_environment_vm" "truenas" {
     type         = "4m"
   }
 
-  # Boot pool. The data pools are on the two disk controllers below.
   disk {
     interface    = "scsi0"
     datastore_id = proxmox_storage_directory.nvme_images.id
@@ -66,7 +62,6 @@ resource "proxmox_virtual_environment_vm" "truenas" {
     ssd          = true
   }
 
-  # Empty drive, for the installation image.
   cdrom {
     interface = "ide2"
     file_id   = "none"
@@ -101,8 +96,7 @@ resource "proxmox_virtual_environment_vm" "truenas" {
 
   lifecycle {
     prevent_destroy = true
-    # Only root@pam may set rng. The power state belongs to the owner, because the VM must not start
-    # before its firewall exists.
+    # Only root@pam may set rng, and the VM must not start before its firewall exists.
     ignore_changes = [rng, started]
   }
 }

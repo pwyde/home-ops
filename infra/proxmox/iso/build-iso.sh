@@ -29,11 +29,9 @@ readonly OUTPUT_DIR
 readonly ISO_BASE_URL="https://enterprise.proxmox.com/iso"
 readonly ISO_NAME="proxmox-ve_${ISO_VERSION}.iso"
 readonly AUTO_ISO_NAME="proxmox-ve_${ISO_VERSION}-auto-pve.iso"
-# The disk filter of the answer file and the check of check_disk_filter.
 readonly DISK_MODEL="Samsung SSD 980 PRO 1TB"
 export DISK_MODEL
 
-# render_answer_file sets ANSWER_FILE, and read_settings sets the values that it renders.
 ANSWER_FILE=""
 MAILTO=""
 BOND_MAC_1=""
@@ -77,8 +75,7 @@ check_tools() {
 #######################################
 download_iso() {
   cd "${OUTPUT_DIR}"
-  # The download goes to a temporary name, so that an interrupted one is not taken for the ISO on
-  # the next run.
+  # An interrupted download must not pass for the ISO on the next run.
   if [[ ! -f "${ISO_NAME}" ]]; then
     curl --fail --location --output "${ISO_NAME}.part" "${ISO_BASE_URL}/${ISO_NAME}"
     mv -- "${ISO_NAME}.part" "${ISO_NAME}"
@@ -166,8 +163,7 @@ read_settings() {
     fi
   done
 
-  # IFS= keeps spaces at the start and the end of the password. A password on stdin needs no
-  # confirmation, and || true keeps a last line without a newline for the check below.
+  # IFS= keeps spaces at both ends, and || true keeps a last line without a newline.
   if [[ -t 0 ]]; then
     IFS= read -r -s -p "Password of root: " password
     echo
@@ -200,8 +196,7 @@ read_settings() {
 render_answer_file() {
   ANSWER_FILE="$(mktemp --tmpdir answer.XXXXXX.toml)"
   chmod 600 "${ANSWER_FILE}"
-  # awk takes the values from the environment and inserts them literally, so that characters such
-  # as $, / and & in the values need no escaping.
+  # awk inserts the values literally, so that characters such as $, / and & need no escaping.
   awk '
     function replace(line, token, value,    pos) {
       while ((pos = index(line, token)) > 0) {
@@ -242,7 +237,7 @@ prepare_iso() {
     --fetch-from iso \
     --answer-file "${ANSWER_FILE}" \
     --output "${AUTO_ISO_NAME}"
-  # The ISO holds the password hash of root, as the answer file does.
+  # The ISO holds the password hash of root.
   chmod 600 -- "${AUTO_ISO_NAME}"
   proxmox-auto-install-assistant inspect-iso "${AUTO_ISO_NAME}"
   sha256sum "${AUTO_ISO_NAME}"

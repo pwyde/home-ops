@@ -1,5 +1,4 @@
-# The services and their settings exist on every TrueNAS installation, so their import needs no
-# condition. OpenTofu never deletes them. A setting that is not listed keeps its current value.
+# These settings exist on every TrueNAS installation, so their import needs no condition.
 import {
   for_each = toset(["cifs", "nfs", "ssh"])
 

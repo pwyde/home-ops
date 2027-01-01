@@ -1,6 +1,5 @@
 ---
-# Used by luks.yaml and site.yaml, because the enterprise repositories of a fresh installation make
-# apt update fail without a subscription.
+# luks.yaml needs this too, because the enterprise repositories fail without a subscription.
 - name: Write the Debian repositories
   ansible.builtin.template:
     src: debian.sources.j2

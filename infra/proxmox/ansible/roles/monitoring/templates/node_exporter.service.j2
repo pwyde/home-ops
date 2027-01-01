@@ -1,7 +1,5 @@
 # {{ ansible_managed }}
-# The unit of the node_exporter repository, examples/systemd/node_exporter.service, with the path
-# of the binary that Ansible installs instead of /usr/sbin and the options file in /etc/default, the
-# place of Debian, instead of /etc/sysconfig.
+# From examples/systemd/ of node_exporter, with other paths of the binary and the options file.
 [Unit]
 Description=Node Exporter
 Requires=node_exporter.socket

@@ -9,8 +9,6 @@ terraform {
     }
   }
 
-  # The state can hold secret values of TrueNAS, so it is always encrypted. The passphrase comes
-  # from TF_VAR_state_passphrase.
   encryption {
     key_provider "pbkdf2" "state" {
       passphrase = var.state_passphrase

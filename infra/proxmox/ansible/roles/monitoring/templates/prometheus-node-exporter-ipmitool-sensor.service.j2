@@ -1,6 +1,5 @@
 # {{ ansible_managed }}
-# The unit of the Debian package prometheus-node-exporter-collectors, with the script that Ansible
-# installs from the upstream repository in /usr/local/share instead of /usr/share.
+# From the Debian package prometheus-node-exporter-collectors, with another path of the script.
 [Unit]
 Description=Collect ipmitool sensor metrics for prometheus-node-exporter
 After=systemd-modules-load.service

@@ -1,5 +1,4 @@
 ---
-# Creates the admin account that site.yaml connects with, and sets its password from 1Password.
 # Runs as root after luks.yaml, while root may still log in over SSH:
 #   op run --env-file=secrets.env -- \
 #     ansible-playbook playbooks/bootstrap.yaml -e ansible_user=root -e @local.yaml
@@ -38,8 +37,7 @@
         key: "{{ lookup('ansible.builtin.file', admin_public_key_file | expanduser) }}"
         exclusive: false
 
-    # chpasswd reads the password from stdin, so that it never appears on a command line, and
-    # hashes it with the method of /etc/login.defs. It sets the same password on every run.
+    # stdin keeps the password off the command line.
     - name: Set the password of the admin account
       ansible.builtin.command:
         cmd: chpasswd

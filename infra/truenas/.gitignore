@@ -1,4 +1,3 @@
-# Files with secrets, and files that the tools create.
 ansible/secrets.env
 tofu/tofu.env
 tofu/.terraform/

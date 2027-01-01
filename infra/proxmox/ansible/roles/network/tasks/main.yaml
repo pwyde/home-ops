@@ -1,7 +1,5 @@
 ---
-# The handler applies the file with ifreload, which keeps the SSH session when only the VLAN
-# interfaces and bridge settings change. The remote console of the BMC is the way back in if the
-# host loses the network.
+# If the host loses the network, the remote console of the BMC is the way back in.
 - name: Write /etc/network/interfaces
   ansible.builtin.template:
     src: interfaces.j2

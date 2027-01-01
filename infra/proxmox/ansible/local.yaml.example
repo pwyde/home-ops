@@ -1,20 +1,13 @@
 ---
-# Personal values of the installation, as references to fields of the item pve in the 1Password
-# vault Infrastructure. This command writes them to local.yaml, which stays out of version control:
+# Personal values from the 1Password item pve. This command writes them to local.yaml:
 #   op inject -i local.yaml.example -o local.yaml
-# The playbooks take the file with -e @local.yaml.
 
-# E-mail address of root@pam, the ACME account and the alerts of ZFS.
 pve_root_email: "{{ op://Infrastructure/pve/root_email }}"
-# Path of the public SSH key of the admin account on the workstation.
 admin_public_key_file: "{{ op://Infrastructure/pve/admin_public_key_file }}"
-# E-mail address of the SMTP account, which logs in with it and sends the notifications.
 smtp_address: "{{ op://Infrastructure/pve/smtp_address }}"
-# Serial numbers of the two NVMe SSDs, as in /dev/disk/by-id/nvme-Samsung_SSD_980_PRO_1TB_<serial>.
 nvme_serials:
   - "{{ op://Infrastructure/pve/nvme_serial_0 }}"
   - "{{ op://Infrastructure/pve/nvme_serial_1 }}"
-# MAC addresses of the two ports of the ConnectX-3, which build-iso.sh writes into the answer file.
 # The quotes keep YAML from reading an address of digits as a number.
 bond_mac_addresses:
   - "{{ op://Infrastructure/pve/bond_mac_address_0 }}"

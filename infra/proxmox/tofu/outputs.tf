@@ -1,5 +1,4 @@
-# The token value exists only after its creation. store-mcp-token.sh stores its secret in the
-# password vault.
+# store-mcp-token.sh reads both outputs.
 
 output "proxmox_mcp_token_id" {
   description = "ID of the API token of proxmox-mcp@pve."

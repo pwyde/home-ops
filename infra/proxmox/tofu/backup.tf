@@ -1,19 +1,14 @@
-# Settings of both jobs. snapshot is the default mode, written out for clarity. compress and
-# notes_template are not defaults of the API, which compresses nothing and writes no notes; only the
-# web UI fills them in.
+# Unlike the web UI, the API compresses nothing and writes no notes by default.
 locals {
   backup_defaults = {
-    vmid           = [tostring(var.truenas_vm_id)]
-    mode           = "snapshot"
-    compress       = "zstd"
-    notes_template = "{{guestname}}"
-    # The notification system sends through the SMTP target. The default matcher, which Ansible
-    # configures, passes only failed backups.
+    vmid              = [tostring(var.truenas_vm_id)]
+    mode              = "snapshot"
+    compress          = "zstd"
+    notes_template    = "{{guestname}}"
     notification_mode = "notification-system"
   }
 }
 
-# Daily backup to the NVMe pool, for quick restores. It waits for the restore of the VM.
 resource "proxmox_backup_job" "daily" {
   count = var.truenas_restored ? 1 : 0
 
@@ -28,14 +23,13 @@ resource "proxmox_backup_job" "daily" {
   notification_mode = local.backup_defaults.notification_mode
   prune_backups     = { "keep-daily" = "3" }
 
-  # The target is as fast as the source, so a fleecing image would gain nothing.
+  # The target is as fast as the source, so fleecing would gain nothing.
   fleecing = {
     enabled = false
   }
 }
 
-# Weekly backup to the NAS, which survives the loss of the NVMe pool. It needs the NFS storage, so
-# it waits for nas_storage_enabled, which implies a restored VM.
+# Survives the loss of the NVMe pool, unlike the daily backup.
 resource "proxmox_backup_job" "weekly" {
   count = var.nas_storage_enabled ? 1 : 0
 
@@ -51,9 +45,7 @@ resource "proxmox_backup_job" "weekly" {
   notification_mode = local.backup_defaults.notification_mode
   prune_backups     = { "keep-weekly" = "1" }
 
-  # The target lies on the HDDs of the VM that is backed up. Fleecing keeps the old data of each
-  # block that the VM writes during the backup in a thin qcow2 image on the NVMe pool, so that the
-  # writes of the VM do not wait for its own HDDs. The image lasts only as long as the backup.
+  # Without fleecing, the writes of the VM would wait for its own HDDs, which hold the target.
   fleecing = {
     enabled = true
     storage = proxmox_storage_directory.nvme_images.id

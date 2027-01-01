@@ -1,6 +1,4 @@
 ---
-# Moves one SSD of the mirror rpool onto LUKS. Included by tasks/main.yaml with the loop
-# variable luks_disk, which has the keys name and device.
 - name: "Set the partition of the pool | {{ luks_disk.name }}"
   ansible.builtin.set_fact:
     luks_partition: "{{ luks_disk.device }}-part3"
@@ -62,10 +60,9 @@
       ansible.builtin.command: zpool labelclear -f {{ luks_partition }}
       changed_when: true
 
-    # --align-end ends the partition on the last 1 MiB boundary of the disk, because LUKS2 with
-    # 4 KiB sectors needs a size that is a multiple of 4 KiB, and the disk is not one.
-    # --set-alignment is needed as well, because sgdisk otherwise takes the alignment from the
-    # existing partitions, and partition 1 of the installer starts at sector 34.
+    # LUKS2 with 4 KiB sectors needs a size that is a multiple of 4 KiB, which the disk is not, so
+    # the partition ends on a 1 MiB boundary. Without --set-alignment, sgdisk takes the alignment
+    # from partition 1, which starts at sector 34.
     - name: "Recreate partition 3 up to the end of the disk as Linux LUKS | {{ luks_disk.name }}"
       ansible.builtin.command: >-
         sgdisk --set-alignment=2048 --align-end --delete=3 --new=3:{{ luks_first_sector }}:0
@@ -81,10 +78,7 @@
         path: "{{ luks_partition }}"
         timeout: 30
 
-    # LUKS does not clear the old data of the partition, which holds the unencrypted fresh
-    # installation with its keys, and on the last part of the disk, which the installer leaves
-    # unused, older data.
-    # Overwriting is unreliable on an SSD, so the SSD is told that every block is free instead.
+    # LUKS does not clear the old data, and overwriting is unreliable on an SSD.
     - name: "Discard the old data of partition 3 | {{ luks_disk.name }}"
       ansible.builtin.command: blkdiscard --force {{ luks_partition }}
       changed_when: true
@@ -97,16 +91,14 @@
         passphrase: "{{ luks_passphrase }}"
         type: luks2
         label: "{{ luks_disk.name }}"
-        # The cipher, key size, hash and key derivation are the defaults of cryptsetup for LUKS2,
-        # written out so that a later release cannot change them unnoticed. XTS splits the 512-bit
-        # key into two AES-256 keys, and Argon2id makes each guess of the passphrase cost memory.
+        # The defaults of cryptsetup, written out so that a later release cannot change them
+        # unnoticed.
         cipher: aes-xts-plain64
         keysize: 512
         hash: sha256
         pbkdf:
           algorithm: argon2id
-        # The SSDs report 512-byte sectors, so cryptsetup would choose 512. 4 KiB sectors need an
-        # eighth of the encryption operations and match the ashift of the pool.
+        # The SSDs report 512-byte sectors, but 4 KiB is faster and matches the ashift of the pool.
         sector_size: 4096
       no_log: true
 
@@ -134,8 +126,7 @@
     mode: "0644"
   register: luks_crypttab
 
-# Runs right after each SSD and not as a handler at the end, so that the host can boot between
-# the two conversions.
+# Not a handler, so that the host can boot between the two conversions.
 - name: "Rebuild the initramfs | {{ luks_disk.name }}"
   ansible.builtin.command: update-initramfs -u -k all
   when: luks_crypttab.changed # noqa: no-handler

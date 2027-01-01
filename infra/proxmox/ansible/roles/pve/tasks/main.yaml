@@ -1,9 +1,6 @@
 ---
-# Settings that OpenTofu cannot manage: the ACME account and plugin, which only root@pam may
-# change, the notification targets and the account and API token of OpenTofu itself. Runs as
-# root through sudo, which pvesh and pvenode treat as root@pam. The installer writes the
-# datacenter option keyboard, and the other datacenter options keep their defaults. The tasks
-# that only read run in check mode too, because the tasks after them decide from their output.
+# Settings that OpenTofu cannot manage, such as the ACME account, which only root@pam may change.
+# The tasks that only read also run in check mode, because later tasks depend on their output.
 
 - name: Read the accounts of Proxmox VE
   ansible.builtin.command: pveum user list --output-format json
@@ -32,16 +29,15 @@
     | list | length == 0
   changed_when: true
 
-# Proxmox VE shows the secret of a token only once, so the token goes from the host straight into
-# 1Password, as JSON on the stdin of op on the workstation. A token without its item, or an item
-# without its token, is a leftover of an earlier run, and the playbook stops instead of guessing.
+# Proxmox VE shows the secret of a token only once, so it goes straight into 1Password. A token
+# without its item, or an item without its token, is a leftover of a failed run.
 - name: Read the API tokens of OpenTofu
   ansible.builtin.command: pveum user token list {{ tofu_user }} --output-format json
   register: pve_tofu_tokens
   check_mode: false
   changed_when: false
 
-# The list holds the titles of the items, but none of their secrets.
+# The list contains no secrets.
 - name: Read the items of the 1Password vault
   ansible.builtin.command: op item list --vault {{ onepassword_vault }} --format json
   delegate_to: localhost
@@ -114,8 +110,7 @@
       when: pve_tofu_token is defined and pve_tofu_token is succeeded
       changed_when: true
 
-    # The error output of pveum and op holds no secret, which only their standard output and
-    # input carry.
+    # Only the standard output and input of pveum and op carry the secret.
     - name: Stop after the failed attempt
       ansible.builtin.fail:
         msg: >-
@@ -173,7 +168,7 @@
         that: acme_cf_token | length > 0
         fail_msg: CF_TOKEN is empty. Run the playbook through op run with secrets.env.
 
-    # pvenode reads the plugin data from a file, so that the token never appears on a command line.
+    # A file keeps the token off the command line.
     - name: Write the plugin data to a temporary file
       ansible.builtin.copy:
         content: "CF_Token={{ acme_cf_token }}\n"
@@ -201,7 +196,6 @@
   check_mode: false
   changed_when: false
 
-# The node returns both values in the form in which pvenode sets them.
 - name: Set the ACME account and domain of the node
   vars:
     pve_node_acme: account={{ acme_account_name }}
@@ -269,7 +263,7 @@
       no_log: true
       changed_when: true
 
-    # The result above stays hidden, because its command line holds the password.
+    # The task above hides its result, because its command line holds the password.
     - name: Stop at an error of the SMTP target
       ansible.builtin.fail:
         msg: "{{ pve_smtp_create.stderr | replace(smtp_password, '********') }}"
@@ -282,8 +276,7 @@
   check_mode: false
   changed_when: false
 
-# A successful backup has the type vzdump and the severity info, a failed one the severity error.
-# The matcher returns its expression as a JSON string, and the built-in one has mode all.
+# A successful backup has the severity info, a failed one the severity error.
 - name: Route every notification except successful backups to the SMTP target
   vars:
     pve_matcher: "{{ pve_default_matcher.stdout | from_json }}"

@@ -12,11 +12,11 @@ resource "truenas_mail" "this" {
   smtp           = true
   user           = var.smtp_username
   pass           = var.smtp_password
-  # OpenTofu cannot read the password back, so a new password also needs a higher number here.
+  # Needs a higher number with each new password, which OpenTofu cannot read back.
   pass_wo_version = 1
 }
 
-# Every TrueNAS installation has this service with the same ID.
+# Exists on every TrueNAS installation with this ID.
 import {
   to = truenas_alert_service.email
   id = "2"

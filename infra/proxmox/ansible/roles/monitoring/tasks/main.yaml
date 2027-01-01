@@ -1,5 +1,4 @@
 ---
-# The account that the unit of node_exporter expects, without a login or a home directory.
 - name: Create the account of node_exporter
   ansible.builtin.user:
     name: node_exporter
@@ -8,7 +7,6 @@
     home: /nonexistent
     create_home: false
 
-# The path of the Debian package of node-exporter, where the collector scripts write their files.
 - name: Create the textfile directory of node-exporter
   ansible.builtin.file:
     path: /var/lib/prometheus/node-exporter
@@ -50,7 +48,6 @@
   loop_control:
     label: prometheus-node-exporter-{{ item.0.name }}.{{ item.1 }}
 
-# The timers run their collector at once, because OnBootSec=0 has passed.
 - name: Enable the timers of the collectors
   ansible.builtin.systemd_service:
     name: prometheus-node-exporter-{{ item.name }}.timer
@@ -61,7 +58,7 @@
   loop_control:
     label: prometheus-node-exporter-{{ item.name }}.timer
 
-# Tasks of a dynamic include do not inherit the tag of the role, so apply passes it on.
+# A dynamic include does not pass on the tag of the role.
 - name: Install the exporters from GitHub
   ansible.builtin.include_tasks:
     file: exporter.yaml
