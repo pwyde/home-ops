@@ -11,7 +11,7 @@ locals {
     "pc-admin"    = { cidr = "192.168.30.2", comment = "Admin PC" }
     "phone-admin" = { cidr = "192.168.30.20", comment = "Admin phone" }
     "pve"         = { cidr = "192.168.20.10", comment = "Proxmox VE host" }
-    "traefik"     = { cidr = "192.168.20.97", comment = "Traefik on TrueNAS" }
+    "traefik"     = { cidr = "192.168.20.16", comment = "Traefik on TrueNAS" }
     "truenas"     = { cidr = "192.168.20.15", comment = "TrueNAS VM" }
   }
 
