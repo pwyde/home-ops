@@ -37,3 +37,39 @@ variable "smart_test_disks" {
     error_message = "The value must be a JSON list of disk identifiers, such as [\"{serial}ABC\"]."
   }
 }
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API token for the DNS challenge of the UI certificate."
+  type        = string
+  sensitive   = true
+}
+
+variable "smtp_username" {
+  description = "User name at the SMTP server."
+  type        = string
+  sensitive   = true
+}
+
+variable "smtp_password" {
+  description = "Password at the SMTP server."
+  type        = string
+  sensitive   = true
+}
+
+variable "mail_from_address" {
+  description = "Sender address of the e-mails."
+  type        = string
+  sensitive   = true
+}
+
+variable "mail_from_name" {
+  description = "Sender name of the e-mails."
+  type        = string
+  sensitive   = true
+}
+
+variable "alert_email" {
+  description = "Address that receives the alerts."
+  type        = string
+  sensitive   = true
+}

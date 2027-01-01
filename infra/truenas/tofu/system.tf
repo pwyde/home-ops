@@ -1,3 +1,49 @@
+# These settings exist on every TrueNAS installation, so their import needs no condition. OpenTofu
+# never deletes them. A setting that is not listed keeps its current value.
+import {
+  to = truenas_system_general.this
+  id = "system_general"
+}
+
+resource "truenas_system_general" "this" {
+  timezone          = "Europe/Stockholm"
+  kbdmap            = "se"
+  ui_certificate    = truenas_certificate.ui.id
+  ui_httpsredirect  = true
+  ui_httpsprotocols = ["TLSv1.2", "TLSv1.3"]
+  ui_consolemsg     = false
+  usage_collection  = false
+}
+
+import {
+  to = truenas_system_advanced.this
+  id = "system_advanced"
+}
+
+resource "truenas_system_advanced" "this" {
+  fqdn_syslog   = true
+  syslog_audit  = true
+  syslogservers = [{ host = "syslog.wyde.network:5140", transport = "UDP" }]
+}
+
+import {
+  to = truenas_system_dataset.this
+  id = "system_dataset"
+}
+
+resource "truenas_system_dataset" "this" {
+  pool = data.truenas_pool.this["ssd-data"].name
+}
+
+import {
+  to = truenas_docker_config.this
+  id = "docker_config"
+}
+
+resource "truenas_docker_config" "this" {
+  pool = data.truenas_pool.this["ssd-data"].name
+}
+
 locals {
   sysctls = {
     # Buffer sizes of a TCP connection in bytes: minimum, default and maximum.
@@ -33,6 +79,26 @@ resource "truenas_tunable" "sysctl" {
   value   = each.value.value
   comment = each.value.comment
   enabled = true
+}
+
+data "truenas_tunable" "ipv6" {
+  for_each = var.truenas_restored ? toset(["all", "default", "lo"]) : toset([])
+
+  var = "net.ipv6.conf.${each.key}.disable_ipv6"
+}
+
+import {
+  for_each = { for key, tunable in data.truenas_tunable.ipv6 : key => tunable if key != "lo" }
+
+  to = truenas_tunable.ipv6[each.key]
+  id = tostring(each.value.id)
+}
+
+import {
+  for_each = { for key, tunable in data.truenas_tunable.ipv6 : key => tunable if key == "lo" }
+
+  to = truenas_tunable.ipv6_loopback
+  id = tostring(each.value.id)
 }
 
 # The network uses no IPv6. The setting "default" covers each interface that is created later, such
