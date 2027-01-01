@@ -5,6 +5,8 @@ import {
 }
 
 resource "truenas_system_general" "this" {
+  # Leaves the ports 80 and 443 of 192.168.20.16 to Traefik.
+  ui_address        = ["192.168.20.15"]
   timezone          = "Europe/Stockholm"
   kbdmap            = "se"
   ui_certificate    = truenas_certificate.ui.id
@@ -12,6 +14,9 @@ resource "truenas_system_general" "this" {
   ui_httpsprotocols = ["TLSv1.2", "TLSv1.3"]
   ui_consolemsg     = false
   usage_collection  = false
+
+  # The restart of the web server would interrupt the change of the interface.
+  depends_on = [truenas_network_interface.ens18]
 }
 
 import {
