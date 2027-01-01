@@ -10,8 +10,8 @@ name: doco-cd
 networks:
   # A changed network needs a new key and name. Both change the service, so the self-update
   # replaces the container instead of reconnecting it, which the applier would roll back.
-  metrics:
-    name: doco-cd-metrics
+  doco:
+    name: doco-cd
     # TrueNAS turns IPv6 on for every new bridge network.
     enable_ipv6: false
   apps:
@@ -58,7 +58,7 @@ services:
     ports:
       - 9120:9120
     networks:
-      - metrics
+      - doco
       # Traefik reaches the webhook through apps, with the route in its dynamic configuration.
       - apps
     security_opt:
