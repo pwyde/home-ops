@@ -53,7 +53,8 @@ resource "truenas_ssh_config" "this" {
   passwordauth          = false
   password_login_groups = []
   tcpfwd                = false
-  weak_ciphers          = ["AES128-CBC"]
   sftp_log_level        = "INFO"
   sftp_log_facility     = "AUTH"
+  # TrueNAS allows AES128-CBC by default, for old clients.
+  weak_ciphers = []
 }

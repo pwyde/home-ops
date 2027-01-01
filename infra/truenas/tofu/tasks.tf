@@ -23,8 +23,8 @@ locals {
 
   # TrueNAS has no setting for S.M.A.R.T. tests, so cron jobs start them.
   smart_tests = {
-    short = { id = 1, type = "SHORT", dom = "5,12,19,26", description = "S.M.A.R.T. Test Short" }
-    long  = { id = 2, type = "LONG", dom = "8,22", description = "S.M.A.R.T. Test Long" }
+    short = { id = 1, type = "SHORT", dom = "5,12,19,26" }
+    long  = { id = 2, type = "LONG", dom = "8,22" }
   }
 }
 
@@ -89,7 +89,7 @@ import {
 resource "truenas_cronjob" "smart_test" {
   for_each = local.smart_tests
 
-  description = "S.M.A.R.T. Test: ${each.value.description}"
+  description = "S.M.A.R.T. Test: ${title(each.key)}"
   command     = "midclt call disk.smart_test ${each.value.type} '${var.smart_test_disks}'"
   user        = "root"
   enabled     = true
