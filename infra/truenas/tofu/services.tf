@@ -34,7 +34,7 @@ resource "truenas_smb_config" "this" {
   netbiosname      = "TRUENAS"
   netbiosalias     = ["NAS"]
   workgroup        = "WORKGROUP"
-  description      = "TrueNAS SCALE Server"
+  description      = "TrueNAS"
   bindip           = ["192.168.20.15"]
   localmaster      = true
   minimum_protocol = "SMB2"
