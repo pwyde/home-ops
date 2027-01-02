@@ -22,8 +22,7 @@ fixed order, such as the two passes of OpenTofu, the playbook or the variable th
   the owner applies the change from the admin workstation with `tofu apply` or `ansible-playbook`,
   each through `op run`.
 - Until the owner applies it, `main` and the host differ. `tofu plan` and
-  `ansible-playbook site.yaml --check --diff` show the difference, so a pull request states which
-  of the two the owner runs after the merge and what they are expected to change.
+  `ansible-playbook site.yaml --check --diff` show the difference.
 - An agent runs no command against a host, including `tofu plan`, because each one needs the API
   token or an SSH login of the owner.
 
