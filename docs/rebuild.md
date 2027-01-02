@@ -13,7 +13,10 @@ Every application stops from the teardown until Flux, Kopiur and CloudNativePG h
 - The reset wipes the volumes `STATE`, `EPHEMERAL`, `local-hostpath` and `openebs-zpool` and keeps
   the installed Talos image with its schematic. It covers most rebuilds.
 - The complete wipe erases the system disk and the disk of the ZFS pool, so Talos installs again
-  from the ISO. It suits a changed disk layout or a node that no longer boots.
+  from the ISO. It suits a changed disk layout.
+- A node that no longer boots cannot run either command. The boot menu of the ISO has the entry
+  **Reset system disk** for it, which erases the system disk, keeps the disk of the ZFS pool and
+  reboots. The rebuild then continues under [Boot](#boot) as after a complete wipe.
 
 ## Preparation
 

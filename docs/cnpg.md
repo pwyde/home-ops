@@ -123,6 +123,13 @@ After the restore, `flux resume kustomization <app> -n default` recreates the HP
 the application again. An application without the component starts again with
 `kubectl -n default scale deployment <app> --replicas 1`.
 
+The CronJob `nextcloud-cron` also uses the database of Nextcloud, so a restore of that database
+suspends it first. After the restore, the same command with `false` starts it again:
+
+```bash
+kubectl -n default patch cronjob nextcloud-cron -p '{"spec":{"suspend":true}}'
+```
+
 ### Rebuild a Cluster from Its Backup
 
 The default bootstrap restores a deleted cluster. Deleting the `Cluster` also deletes its volumes.
@@ -149,4 +156,16 @@ gunzip -c <dump>.sql.gz \
   | kubectl -n default exec -i <primary> -c postgres -- psql -U postgres -d <app>
 ```
 
+A dump of Immich needs the command below instead of the last one. It changes the search path in the
+dump, as the [Immich documentation][immich-restore] describes, and loads nothing when a statement
+fails:
+
+```bash
+gunzip -c <dump>.sql.gz \
+  | sed "s/config('search_path', '', false)/config('search_path', 'public, pg_catalog', true)/" \
+  | kubectl -n default exec -i <primary> -c postgres -- \
+    psql -U postgres -d immich --single-transaction --set ON_ERROR_STOP=on
+```
+
 [barman-cloud]: https://cloudnative-pg.io/plugin-barman-cloud/
+[immich-restore]: https://docs.immich.app/administration/backup-and-restore/

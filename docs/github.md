@@ -120,13 +120,15 @@ The Apps live under **Settings > Developer settings > GitHub Apps** of the accou
 private, because **Where can this GitHub App be installed?** is **Only on this account**, and each
 has the permission **Metadata: Read-only**, which GitHub requires.
 
-| App                 | Used by              | 1Password item | Webhook                                     |
-| ------------------- | -------------------- | -------------- | ------------------------------------------- |
-| `deploy-demon`      | Renovate and Labeler | `github-bot`   | None                                        |
-| `critical-creature` | kritika              | `kritika`      | `https://kritika.wyde.network/hooks/github` |
+| App                 | Used by              | 1Password item   | Webhook                                     |
+| ------------------- | -------------------- | ---------------- | ------------------------------------------- |
+| `deploy-demon`      | Renovate and Labeler | `github-bot`     | None                                        |
+| `critical-creature` | kritika              | `kritika`        | `https://kritika.wyde.network/hooks/github` |
+| `black-mass-runner` | `home-ops-runner`    | `actions-runner` | None                                        |
 
-The self-hosted runner `home-ops-runner` registers with a third App, whose ID, installation ID and
-private key are in the 1Password item `actions-runner`.
+The self-hosted runner `home-ops-runner` registers with `black-mass-runner`, which has the
+permission **Administration: Read and write** on this repository only. The 1Password item holds its
+App ID, installation ID and private key.
 
 ### deploy-demon
 
@@ -291,6 +293,19 @@ permissions:
 3. Verify the new token in a new terminal. `gh pr list --repo <account>/<repository>` asks for the
    approval of 1Password and lists the open pull requests, and `command gh auth status` shows the
    account as logged in from the keyring.
+
+### Token of Flux
+
+Flux writes the result of each Kustomization as a commit status, through the `Provider` in
+`kubernetes/components/alerts/github-status/`. It uses the fine-grained token `flux-commit-status`
+with these settings:
+
+- **Repository access**: **Only select repositories** with this repository
+- **Permissions**: **Commit statuses**: Read and write. GitHub adds **Metadata**: Read-only itself.
+
+The token is in the field `FLUX_GITHUB_TOKEN` of the 1Password item `flux`. After a change of the
+token, `mise run //kubernetes:sync es` loads it into the cluster, and the next deployment shows
+whether its commit gets a status.
 
 ## Secrets
 
