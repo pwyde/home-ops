@@ -1,0 +1,83 @@
+# Each host is a directory of infra/.
+[task_templates.host]
+usage = '''
+arg "<host>" help="Host in infra/" {
+  choices "proxmox" "truenas"
+}
+'''
+
+[tasks.ansible-apply]
+description = "Run the playbook of a host"
+extends = "host"
+confirm = { message = "Run the playbook on {{ usage.host }}?", default = "no" }
+usage = 'arg "[args]" var=#true help="Extra arguments for ansible-playbook"'
+run = '''
+eval "args=(${usage_args:-})"
+cd "${usage_host}/ansible"
+if [[ -f local.yaml.example ]]; then args+=(-e @local.yaml); fi
+op run --env-file=secrets.env -- ansible-playbook playbooks/site.yaml "${args[@]}"
+'''
+
+[tasks.ansible-check]
+description = "Show what the playbook of a host would change"
+extends = "host"
+usage = 'arg "[args]" var=#true help="Extra arguments for ansible-playbook"'
+run = '''
+eval "args=(${usage_args:-})"
+cd "${usage_host}/ansible"
+if [[ -f local.yaml.example ]]; then args+=(-e @local.yaml); fi
+op run --env-file=secrets.env -- ansible-playbook playbooks/site.yaml --check --diff "${args[@]}"
+'''
+
+# A failed apply can still have changed the host, so the state is saved in both cases.
+[tasks.tofu-apply]
+description = "Plan the OpenTofu changes of a host, apply them and save the state in 1Password"
+extends = "host"
+interactive = true
+run = '''
+cd "${usage_host}/tofu"
+plan="${usage_host}.tfplan"
+trap 'rm -f "$plan"' EXIT
+rm -f "$plan"
+op run --env-file=tofu.env -- tofu plan -out="$plan"
+[[ -f "$plan" ]] || mise run //:log fatal "No plan to apply" host "$usage_host"
+if ! gum confirm --default=no "Apply this plan to ${usage_host}?"; then
+    mise run //:log info "Applied nothing" host "$usage_host"
+    exit 0
+fi
+status=0
+op run --env-file=tofu.env -- tofu apply "$plan" || status=$?
+mise run //infra:tofu-save "$usage_host"
+exit "$status"
+'''
+
+[tasks.tofu-init]
+description = "Install the OpenTofu provider of a host, such as after its update"
+extends = "host"
+run = '''
+cd "${usage_host}/tofu"
+op run --env-file=tofu.env -- tofu init
+'''
+
+[tasks.tofu-plan]
+description = "Show what OpenTofu would change on a host"
+extends = "host"
+run = '''
+cd "${usage_host}/tofu"
+op run --env-file=tofu.env -- tofu plan
+'''
+
+[tasks.tofu-save]
+description = "Save the OpenTofu state of a host in 1Password"
+extends = "host"
+run = '''
+case "$usage_host" in
+    proxmox) document=pve-tfstate ;;
+    truenas) document=truenas-tfstate ;;
+esac
+if ! op document edit "$document" "${usage_host}/tofu/terraform.tfstate" --vault Infrastructure \
+    > /dev/null; then
+    mise run //:log fatal "Failed to save the state" host "$usage_host" document "$document"
+fi
+mise run //:log info "Saved the state in 1Password" host "$usage_host" document "$document"
+'''
